@@ -1,1 +1,3 @@
-start "" Game.exe C:\Work -p4 -b57600 -r -cFE -tTNC426B
+@echo off
+rem Starts the original game. Game.exe takes no arguments.
+start "" "%~dp0Game.exe"
