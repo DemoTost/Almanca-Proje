@@ -1,0 +1,10 @@
+name: hoppel_frontend
+description: Hoppel arayüzü — Dart + GSAP, C# (WebView2) içinde çalışır.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  web: ^1.1.0

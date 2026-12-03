@@ -1,0 +1,11 @@
+1 : giysiler
+2 : yemekler
+3 : meslekler
+4 : eşyalar
+5 : hayvanlar
+6 : renkler
+7 : tarihler
+8 : sayılar
+9 : araçlar
+10 : mobilyalar
+11 : sıfatlar

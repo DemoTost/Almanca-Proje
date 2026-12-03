@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoppel — Stil Rehberi</title>
+<meta name="description" content="Hoppel style guide: screens, the four buttons, the bunny and the meadow.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- shared drawings -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs id="sprite">
+    <symbol id="cloud" viewBox="0 0 200 90"><g fill="#fff"><circle cx="52" cy="58" r="30"/><circle cx="98" cy="44" r="42"/><circle cx="148" cy="58" r="30"/><rect x="52" y="56" width="96" height="34"/></g></symbol>
+    <symbol id="tree" viewBox="0 0 80 150"><rect x="35" y="84" width="10" height="66" rx="5" fill="#9A5B2E"/><rect x="8" y="0" width="64" height="100" rx="26" fill="#2EA457"/><circle cx="26" cy="30" r="5" fill="#23904A"/><circle cx="52" cy="58" r="5" fill="#23904A"/><circle cx="30" cy="76" r="4" fill="#23904A"/></symbol>
+    <symbol id="flower" viewBox="0 0 30 30"><g fill="#fff"><circle cx="15" cy="7" r="6"/><circle cx="23" cy="15" r="6"/><circle cx="15" cy="23" r="6"/><circle cx="7" cy="15" r="6"/></g><circle cx="15" cy="15" r="5" fill="#FFC531"/></symbol>
+    <symbol id="carrot" viewBox="0 0 90 140"><path d="M44 40 C30 30 22 16 26 4 C38 10 46 24 46 38 Z" fill="#34BE62"/><path d="M46 38 C46 22 50 8 58 2 C64 14 58 30 48 40 Z" fill="#1F9147"/><path d="M48 41 C56 28 70 22 82 24 C78 36 64 42 50 43 Z" fill="#34BE62"/><path d="M20 44 C30 36 62 36 72 46 C70 70 56 110 48 132 C46 137 42 137 40 132 C32 110 20 70 20 44 Z" fill="#FF8A1F"/><path d="M46 39 C58 39 68 41 72 46 C70 70 56 110 48 132 C46 137 44 137 43 134 C52 104 60 70 46 39 Z" fill="#E8730C"/><path d="M30 62 h12 M50 78 h12 M36 98 h10" stroke="#C95C00" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="carrot-bitten" viewBox="0 0 90 140"><path d="M44 40 C30 30 22 16 26 4 C38 10 46 24 46 38 Z" fill="#34BE62"/><path d="M46 38 C46 22 50 8 58 2 C64 14 58 30 48 40 Z" fill="#1F9147"/><path d="M48 41 C56 28 70 22 82 24 C78 36 64 42 50 43 Z" fill="#34BE62"/><path d="M20 44 C30 36 62 36 72 46 C71 58 68 70 64 82 C59 77 53 79 52 86 C47 81 41 85 41 92 C36 91 32 95 33 100 C27 82 20 62 20 44 Z" fill="#FF8A1F"/><path d="M30 62 h12" stroke="#C95C00" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="dust" viewBox="0 0 96 44"><g fill="#fff"><circle cx="22" cy="28" r="14"/><circle cx="46" cy="20" r="18"/><circle cx="72" cy="28" r="13"/></g></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 l-7 7 l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9 h4 l5 -4 v14 l-5 -4 h-4 z" fill="currentColor"/><path d="M16.5 8.5 q3 3.5 0 7 M19 6 q6 6 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18 V5 l11 -2 v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3.5" fill="currentColor"/><circle cx="17.5" cy="16" r="3.5" fill="currentColor"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#34BE62"/><circle cx="32" cy="32" r="30" fill="none" stroke="#fff" stroke-width="5"/><path d="M19 33 l9 9 l18 -20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-no" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#FF5A4E"/><circle cx="32" cy="32" r="30" fill="none" stroke="#fff" stroke-width="5"/><path d="M22 22 l20 20 M42 22 l-20 20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></symbol>
+
+    <!-- meadow: the world every game screen lives in -->
+    <symbol id="meadow" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <rect width="1920" height="1080" fill="#A6E5FC"/>
+      <g fill="#8BDAF8"><rect x="-40" y="560" width="220" height="600" rx="110"/><rect x="220" y="470" width="220" height="700" rx="110"/><rect x="480" y="600" width="220" height="600" rx="110"/><rect x="740" y="520" width="220" height="600" rx="110"/><rect x="1000" y="610" width="220" height="600" rx="110"/><rect x="1260" y="480" width="220" height="700" rx="110"/><rect x="1520" y="570" width="220" height="600" rx="110"/><rect x="1780" y="500" width="220" height="700" rx="110"/></g>
+      <use href="#cloud" x="40" y="560" width="150" height="68"/><use href="#cloud" x="1610" y="250" width="210" height="95"/>
+      <path d="M0 780 C120 730 240 730 360 780 S600 830 720 780 S960 730 1080 780 S1320 830 1440 780 S1680 730 1800 780 S1900 800 1920 790 V1080 H0Z" fill="#52C873"/>
+      <use href="#tree" x="330" y="660" width="60" height="112"/><use href="#tree" x="1490" y="676" width="54" height="101"/>
+      <path d="M0 885 C160 855 320 855 480 885 S800 915 960 885 S1280 855 1440 885 S1760 915 1920 885 V1080 H0Z" fill="#38B660"/>
+      <g fill="#fff" opacity=".75"><rect x="150" y="830" width="34" height="12" rx="6"/><rect x="1120" y="820" width="30" height="12" rx="6"/><rect x="620" y="1040" width="38" height="12" rx="6"/><rect x="1500" y="1046" width="34" height="12" rx="6"/></g>
+      <use href="#flower" x="420" y="1016" width="26" height="26"/><use href="#flower" x="1330" y="1022" width="26" height="26"/><use href="#flower" x="80" y="1000" width="22" height="22"/>
+    </symbol>
+    <symbol id="meadow-duo" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <rect width="1920" height="1080" fill="#A6E5FC"/>
+      <g fill="#8BDAF8"><rect x="-40" y="600" width="220" height="600" rx="110"/><rect x="220" y="540" width="220" height="700" rx="110"/><rect x="480" y="640" width="220" height="600" rx="110"/><rect x="740" y="580" width="220" height="600" rx="110"/><rect x="1000" y="650" width="220" height="600" rx="110"/><rect x="1260" y="550" width="220" height="700" rx="110"/><rect x="1520" y="620" width="220" height="600" rx="110"/><rect x="1780" y="560" width="220" height="700" rx="110"/></g>
+      <use href="#cloud" x="1630" y="290" width="200" height="90"/><use href="#cloud" x="70" y="330" width="160" height="72"/>
+      <path d="M0 800 C160 770 320 770 480 800 S800 830 960 800 S1280 770 1440 800 S1760 830 1920 800 V1080 H0Z" fill="#52C873"/>
+      <path d="M0 940 C160 920 320 920 480 940 S800 960 960 940 S1280 920 1440 940 S1760 960 1920 940 V1080 H0Z" fill="#38B660"/>
+      <use href="#flower" x="560" y="1050" width="22" height="22"/><use href="#flower" x="1240" y="900" width="20" height="20"/>
+    </symbol>
+    <symbol id="meadow-sun" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+      <rect width="1920" height="1080" fill="#FFC531"/>
+      <g fill="#FFD45E"><rect x="-40" y="560" width="220" height="600" rx="110"/><rect x="220" y="470" width="220" height="700" rx="110"/><rect x="480" y="600" width="220" height="600" rx="110"/><rect x="1260" y="480" width="220" height="700" rx="110"/><rect x="1520" y="570" width="220" height="600" rx="110"/><rect x="1780" y="500" width="220" height="700" rx="110"/></g>
+      <use href="#cloud" x="120" y="380" width="170" height="77"/><use href="#cloud" x="1620" y="360" width="190" height="86"/>
+      <path d="M0 800 C120 760 240 760 360 800 S600 840 720 800 S960 760 1080 800 S1320 840 1440 800 S1680 760 1800 800 S1900 815 1920 808 V1080 H0Z" fill="#52C873"/>
+      <path d="M0 900 C160 870 320 870 480 900 S800 930 960 900 S1280 870 1440 900 S1760 930 1920 900 V1080 H0Z" fill="#38B660"/>
+      <use href="#tree" x="250" y="700" width="60" height="112"/><use href="#tree" x="1640" y="690" width="60" height="112"/>
+    </symbol>
+    <symbol id="plane" viewBox="0 0 260 130">
+      <rect x="122" y="2" width="13" height="40" rx="6.5" fill="#fff" transform="rotate(-14 128 40)"/><rect x="125.5" y="8" width="6" height="26" rx="3" fill="#FFB3C1" transform="rotate(-14 128 40)"/>
+      <rect x="138" y="4" width="13" height="38" rx="6.5" fill="#fff" transform="rotate(10 144 40)"/><rect x="141.5" y="10" width="6" height="24" rx="3" fill="#FFB3C1" transform="rotate(10 144 40)"/>
+      <path d="M30 66 L14 20 Q12 9 24 10 L38 13 Q47 15 51 25 L68 58 Z" fill="#D96806"/>
+      <path d="M24 64 C24 50 40 40 70 38 L170 36 C204 36 230 50 230 66 C230 82 206 94 172 94 L70 92 C42 90 24 80 24 64 Z" fill="#FF8A1F"/>
+      <path d="M24 66 C30 77 46 82 70 82 L172 84 C204 84 226 76 230 66 C230 82 206 94 172 94 L70 92 C42 90 26 80 24 66 Z" fill="#D96806"/>
+      <rect x="66" y="56" width="120" height="9" rx="4.5" fill="#fff"/>
+      <path d="M116 38 Q140 26 164 37 Z" fill="#263049" opacity=".25"/>
+      <circle cx="196" cy="54" r="11" fill="#A6E5FC"/><circle cx="192" cy="50" r="3.5" fill="#fff"/>
+      <path d="M100 70 L152 70 Q162 70 158 79 L146 104 Q142 110 132 110 L108 110 Q98 110 100 101 Z" fill="#D96806"/>
+      <ellipse cx="44" cy="70" rx="22" ry="7" fill="#B95A05"/>
+      <path d="M226 50 Q242 56 242 66 Q242 76 226 82 Z" fill="#586180"/>
+      <ellipse cx="246" cy="66" rx="5" ry="34" fill="#586180" opacity=".35"/><circle cx="244" cy="66" r="6" fill="#263049"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="guide">
+  <header class="guide-head">
+    <div>
+      <h1>Hoppel — Stil Rehberi</h1>
+      <p>A flat cartoon meadow, four colored buttons and a bunny that hops to its carrot. Every screen below is drawn at projector size (1920×1080) and scales down with your window. Parts and colors from the <a href="https://www.figma.com/design/HD6ley5SpOHxr0gPZQbPNP">Figma file</a> carry over; the references switched the look to flat shapes with no black outlines.</p>
+    </div>
+  </header>
+
+  <h2>Screens</h2>
+  <p class="lead">The interface text is Turkish by default (TR/EN toggle); the German words never change.</p>
+
+  <!-- START -->
+  <h3>1 · Start</h3>
+  <figure class="screen" style="margin:0" aria-label="Start screen">
+    <div class="stage">
+      <svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
+      <div class="logo p" style="--x:120;--y:140" role="img" aria-label="Hoppel">
+        <span class="t1">H</span><span class="t2">O</span><span class="t3">P</span><span class="t4">P</span><span class="t1">E</span><span class="t2">L</span>
+      </div>
+      <p class="tagline p" style="--x:124;--y:330">Resme bak, Almanca kelimeyi bul.</p>
+      <div class="menu p" style="--x:120;--y:430;width:calc(var(--u)*968)">
+        <button class="answer"><span class="key k1">1</span><span class="label"><b>Tek oyuncu</b><i>Havuca kadar zıpla</i></span></button>
+        <button class="answer"><span class="key k2">2</span><span class="label"><b>İki oyuncu</b><i>Sırayla oynayın</i></span></button>
+        <button class="answer"><span class="key k3">3</span><span class="label"><b>Konular</b><i>5 konu seçili</i></span></button>
+        <button class="answer"><span class="key k4">4</span><span class="label"><b>Ayarlar</b><i>Ses, müzik, dil</i></span></button>
+      </div>
+      <div class="hint p" style="--x:120;--y:830">Renkli düğmelerden birine bas <span class="dots"><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i></span></div>
+      <div class="lang p" style="--x:1500;--y:44"><span class="on">TR</span><span>EN</span></div>
+      <button class="round p" style="--x:1776;--y:44" aria-label="Ses açık"><svg><use href="#i-sound"/></svg></button>
+      <div class="flight" data-flight><div class="bob">
+        <svg class="rope" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"><path d="M1374 220 L1472 275 L1374 350"/></svg>
+        <div class="sign p sz" style="--x:1130;--y:170;--w:250;--h:230;--iw:130;--ih:180"><svg viewBox="0 0 90 140" role="img" aria-label="Havuç"><use href="#carrot"/></svg></div>
+        <div class="plane p sz" style="--x:1450;--y:214;--w:240;--h:120" aria-hidden="true"><svg viewBox="0 0 260 130"><use href="#plane"/></svg></div>
+      </div></div>
+      <div class="bunny p sz" style="--x:1169;--y:587;--w:323;--h:400" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-happy"/></svg></div>
+      <div class="carrot p sz" style="--x:1640;--y:740;--w:170;--h:265" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
+    </div>
+  </figure>
+  <p class="note">Even the menu is played with the four buttons, so nobody needs a mouse in class. A little plane tows a carrot banner across the sky, the same way pictures arrive during the game. Mouse and touch still work.</p>
+
+  <!-- SOLO -->
+  <h3>2 · Solo question: playable</h3>
+  <figure class="screen" id="solo" style="margin:0" aria-label="Solo question screen">
+    <div class="stage">
+      <svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
+      <button class="round p" style="--x:48;--y:40" aria-label="Ana menü"><svg><use href="#i-back"/></svg></button>
+      <div class="pill p" style="--x:168;--y:40"><svg class="carrot-mini" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg><span id="solo-score">9</span><small>/ 20</small></div>
+      <div class="chip p" style="--x:1468;--y:48">Yiyecekler</div>
+      <button class="round p" style="--x:1776;--y:40" aria-label="Ses açık"><svg><use href="#i-sound"/></svg></button>
+      <div class="flight" data-flight><div class="bob">
+        <svg class="rope" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"><path d="M1074 190 L1181 348 L1074 510"/></svg>
+        <div class="sign p sz" style="--x:440;--y:140;--w:640;--h:420;--iw:580;--ih:360"><img id="solo-img" src="../game/sorular/de/2/die%20Zwiebel.png" alt="Soru resmi"></div>
+        <div class="plane p sz" style="--x:1150;--y:262;--w:340;--h:170" aria-hidden="true"><svg viewBox="0 0 260 130"><use href="#plane"/></svg></div>
+      </div></div>
+      <div class="answers p" id="solo-answers" style="--x:112;--y:620;width:calc(var(--u)*1696)">
+        <button class="answer" data-k="1"><span class="key k1">1</span><span class="word">die Kartoffel</span><svg class="mark mark-ok"><use href="#i-ok"/></svg><svg class="mark mark-no"><use href="#i-no"/></svg></button>
+        <button class="answer" data-k="2"><span class="key k2">2</span><span class="word">die Zwiebel</span><svg class="mark mark-ok"><use href="#i-ok"/></svg><svg class="mark mark-no"><use href="#i-no"/></svg></button>
+        <button class="answer" data-k="3"><span class="key k3">3</span><span class="word">die Tomate</span><svg class="mark mark-ok"><use href="#i-ok"/></svg><svg class="mark mark-no"><use href="#i-no"/></svg></button>
+        <button class="answer" data-k="4"><span class="key k4">4</span><span class="word">der Apfel</span><svg class="mark mark-ok"><use href="#i-ok"/></svg><svg class="mark mark-no"><use href="#i-no"/></svg></button>
+      </div>
+      <div class="track" data-x0="230" data-x1="1640" data-y="975" data-done="9" data-id="solo"></div>
+      <div class="carrot p sz" id="solo-carrot" style="--x:1700;--y:815;--w:108;--h:168" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
+      <div class="dust p sz" id="solo-dust" style="--w:120;--h:55" aria-hidden="true"><svg viewBox="0 0 96 44" width="100%" height="100%"><use href="#dust"/></svg></div>
+      <div class="bunny p sz" id="solo-bunny" style="--w:177;--h:220" aria-hidden="true"><svg viewBox="0 0 200 248"><use id="solo-pose" href="#b-idle"/></svg></div>
+    </div>
+  </figure>
+  <div class="demo-bar">
+    <button type="button" data-demo="right">Doğru cevap</button>
+    <button type="button" data-demo="wrong">Yanlış cevap</button>
+    <button type="button" data-demo="motion" aria-pressed="false">Hareketi azalt</button>
+    <button type="button" data-demo="reset">Sıfırla</button>
+  </div>
+  <p class="note">Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> or click a card. Right: the card turns green with a ✓ and the bunny hops one stone (+5). Wrong: the card gets a red ✗, the right card lights up at the same moment, and the bunny slides back a little (−2). Nothing punishing happens. Twenty stones reach the carrot. "Hareketi azalt" shows the reduced-motion version: the bunny slides, nothing bounces.</p>
+
+  <!-- VERSUS -->
+  <h3>3 · Two players, taking turns</h3>
+  <figure class="screen" style="margin:0" aria-label="Two player question screen">
+    <div class="stage">
+      <svg class="scene" aria-hidden="true"><use href="#meadow-duo"/></svg>
+      <button class="round p" style="--x:48;--y:40" aria-label="Ana menü"><svg><use href="#i-back"/></svg></button>
+      <div class="pill p" style="--x:168;--y:40"><span class="dot" style="background:var(--b1)"></span>Mavi <span>9</span></div>
+      <div class="turn blue p" style="--x:960;--y:40"><span class="face"><svg viewBox="10 26 180 180" width="100%" height="100%" style="color:var(--b1)" aria-hidden="true"><use href="#b-happy" width="200" height="248"/></svg></span>Sıra Mavi'de</div>
+      <div class="pill p" style="--x:1500;--y:40"><span class="dot" style="background:var(--b4)"></span>Kırmızı <span>6</span></div>
+      <div class="flight" data-flight><div class="bob">
+        <svg class="rope" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"><path d="M1024 230 L1138 348 L1024 470"/></svg>
+        <div class="sign p sz" style="--x:470;--y:180;--w:560;--h:340;--iw:500;--ih:290"><img src="../game/sorular/de/5/die%20Katze.png" alt="Soru resmi"></div>
+        <div class="plane p sz" style="--x:1110;--y:272;--w:300;--h:150" aria-hidden="true"><svg viewBox="0 0 260 130"><use href="#plane"/></svg></div>
+      </div></div>
+      <div class="answers p" style="--x:112;--y:570;width:calc(var(--u)*1696)">
+        <button class="answer"><span class="key k1">1</span><span class="word">der Hund</span></button>
+        <button class="answer"><span class="key k2">2</span><span class="word">die Katze</span></button>
+        <button class="answer"><span class="key k3">3</span><span class="word">die Maus</span></button>
+        <button class="answer"><span class="key k4">4</span><span class="word">das Pferd</span></button>
+      </div>
+      <div class="track lane-blue" data-x0="230" data-x1="1640" data-y="872" data-done="9"></div>
+      <div class="track lane-red" data-x0="230" data-x1="1640" data-y="1016" data-done="6"></div>
+      <div class="carrot p sz" style="--x:1712;--y:752;--w:88;--h:137" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
+      <div class="carrot p sz" style="--x:1712;--y:896;--w:88;--h:137" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
+      <div class="bunny p sz" style="--x:801;--y:714;--w:129;--h:160;color:var(--b1)" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-idle"/></svg></div>
+      <div class="bunny p sz" style="--x:590;--y:858;--w:129;--h:160;opacity:.8;color:var(--b4)" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-idle"/></svg></div>
+    </div>
+  </figure>
+  <p class="note">Players share the same four buttons and answer one question each, in turn. The banner says whose turn it is and the waiting bunny dims slightly. Each player has a lane and a carrot; the hat color tells the bunnies apart (blue / red).</p>
+
+  <!-- RESULTS -->
+  <h3>4 · Results</h3>
+  <figure class="screen" style="margin:0" aria-label="Results screen">
+    <div class="stage">
+      <svg class="scene" aria-hidden="true"><use href="#meadow-sun"/></svg>
+      <h4 class="results-title p" style="--y:110">Havucu kaptın!</h4>
+      <p class="stats p" style="--y:280;margin:0"><span><b>20</b> doğru</span><i class="sep"></i><span><b>4</b> yanlış</span><i class="sep"></i><span>en uzun seri <b>7</b></span></p>
+      <div class="bunny p sz" style="--x:750;--y:447;--w:360;--h:447" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-celebrate"/></svg></div>
+      <div class="carrot p sz" style="--x:1140;--y:690;--w:136;--h:212" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot-bitten"/></svg></div>
+      <div class="confetti" data-confetti aria-hidden="true"></div>
+      <div class="menu p" style="--x:500;--y:925;width:calc(var(--u)*920)">
+        <button class="answer" style="height:calc(var(--u)*124)"><span class="key k1">1</span><span class="label"><b>Tekrar oyna</b></span></button>
+        <button class="answer" style="height:calc(var(--u)*124)"><span class="key k2">2</span><span class="label"><b>Ana menü</b></span></button>
+      </div>
+    </div>
+  </figure>
+  <p class="note">The page turns sunny yellow for the win. In two-player games the title names the winner ("Mavi kazandı!") and the winner's bunny celebrates. Confetti lasts under a second and is skipped with reduced motion.</p>
+
+  <h2>The four buttons</h2>
+  <p class="lead">Same colors, same order, everywhere. The number is printed on the screen, never color alone.</p>
+  <div class="buttonmap">
+    <div><span class="big k1" style="--u:1px">1</span><dl><dt>Menu</dt><dd>Tek oyuncu · Tekrar oyna</dd><dt>Question</dt><dd>Answer 1 (left)</dd></dl></div>
+    <div><span class="big k2" style="--u:1px">2</span><dl><dt>Menu</dt><dd>İki oyuncu · Ana menü</dd><dt>Question</dt><dd>Answer 2</dd></dl></div>
+    <div><span class="big k3" style="--u:1px">3</span><dl><dt>Menu</dt><dd>Konular</dd><dt>Question</dt><dd>Answer 3</dd></dl></div>
+    <div><span class="big k4" style="--u:1px">4</span><dl><dt>Menu</dt><dd>Ayarlar</dd><dt>Question</dt><dd>Answer 4 (right)</dd></dl></div>
+  </div>
+  <p class="note">Which keys the Bluetooth buttons send is still open, so the app keeps the mapping in one setting (default <kbd>1</kbd>–<kbd>4</kbd>).</p>
+
+  <h2>Parts</h2>
+  <h3>Answer card states</h3>
+  <div class="states">
+    <figure><div class="stage-static"><button class="answer" tabindex="-1"><span class="key k1">1</span><span class="word">der Hut</span></button></div><figcaption>Default: lifts 2px on hover</figcaption></figure>
+    <figure><div class="stage-static"><button class="answer is-pressed" tabindex="-1"><span class="key k2">2</span><span class="word">die Zwiebel</span></button></div><figcaption>Pressed: sinks onto its lip</figcaption></figure>
+    <figure><div class="stage-static"><button class="answer is-correct" tabindex="-1"><span class="key k3">3</span><span class="word">der Koch</span><svg class="mark mark-ok"><use href="#i-ok"/></svg></button></div><figcaption>Correct: green ring + ✓</figcaption></figure>
+    <figure><div class="stage-static"><button class="answer is-wrong" tabindex="-1"><span class="key k4">4</span><span class="word">das Pferd</span><svg class="mark mark-no"><use href="#i-no"/></svg></button></div><figcaption>Wrong: red ring + ✗</figcaption></figure>
+    <figure><div class="stage-static"><button class="answer is-locked" tabindex="-1"><span class="key k1">1</span><span class="word">die Jacke</span></button></div><figcaption>Locked: 750 ms after a new question</figcaption></figure>
+  </div>
+
+  <h3>Hoppel's moods</h3>
+  <div class="moods">
+    <figure><svg viewBox="0 0 200 248" aria-hidden="true"><use href="#b-idle"/></svg><figcaption>Idle</figcaption></figure>
+    <figure><svg viewBox="0 0 200 248" aria-hidden="true"><use href="#b-hop"/></svg><figcaption>Hop</figcaption></figure>
+    <figure><svg viewBox="0 0 200 248" aria-hidden="true"><use href="#b-happy"/></svg><figcaption>Happy</figcaption></figure>
+    <figure><svg viewBox="0 0 200 248" aria-hidden="true"><use href="#b-sad"/></svg><figcaption>Sad</figcaption></figure>
+    <figure><svg viewBox="0 0 200 248" aria-hidden="true"><use href="#b-celebrate"/></svg><figcaption>Celebrate</figcaption></figure>
+  </div>
+
+  <h3>Color</h3>
+  <div class="row">
+    <div class="swatch"><div class="chipc" style="background:#A6E5FC;--lip:#8BDAF8"></div><b>Sky</b><span>#A6E5FC</span></div>
+    <div class="swatch"><div class="chipc" style="background:#52C873;--lip:#38B660"></div><b>Meadow</b><span>#52C873 · #38B660</span></div>
+    <div class="swatch"><div class="chipc" style="background:#FFC531;--lip:#FFD45E"></div><b>Sun</b><span>#FFC531: results</span></div>
+    <div class="swatch"><div class="chipc" style="background:#FF8A1F;--lip:#D96806"></div><b>Carrot</b><span>#FF8A1F · lip #D96806</span></div>
+    <div class="swatch"><div class="chipc" style="background:#FFFFFF;--lip:#EADCC4"></div><b>Card</b><span>#FFFFFF · lip #EADCC4</span></div>
+    <div class="swatch"><div class="chipc" style="background:#263049;--lip:#151B2C"></div><b>Ink</b><span>#263049: all text</span></div>
+  </div>
+  <div class="row" style="margin-top:28px">
+    <div class="swatch"><div class="chipc" style="background:#1A9BF0;--lip:#0B72C0"></div><b>Button 1</b><span>#1A9BF0 · #0B72C0</span></div>
+    <div class="swatch"><div class="chipc" style="background:#34BE62;--lip:#1F9147"></div><b>Button 2</b><span>#34BE62 · #1F9147</span></div>
+    <div class="swatch"><div class="chipc" style="background:#FFC531;--lip:#D69600"></div><b>Button 3</b><span>#FFC531 · #D69600</span></div>
+    <div class="swatch"><div class="chipc" style="background:#FF5A4E;--lip:#CC392F"></div><b>Button 4</b><span>#FF5A4E · #CC392F</span></div>
+  </div>
+  <p class="note">Flat shapes, no black outlines. Depth comes from a darker lip in each shape's own color, like the letter tiles in the reference. Text is always ink (#263049) for contrast. The colored logo tiles are the only white lettering.</p>
+
+  <h3>Type</h3>
+  <div class="panel">
+    <div class="type-row"><span>Fredoka Bold: logo, big moments</span><div style="font:700 64px/1 var(--font-display)">Havucu kaptın!</div></div>
+    <div class="type-row"><span>Fredoka SemiBold: titles, banners, menu</span><div style="font:600 40px/1.15 var(--font-display)">Sıra Mavi'de · Tek oyuncu</div></div>
+    <div class="type-row"><span>Lexend SemiBold: German answers</span><div style="font:600 40px/1.2 var(--font-body)">die Zwiebel · der Gürtel · das Brot</div></div>
+    <div class="type-row"><span>Lexend Regular: sentences</span><div style="font:400 24px/1.5 var(--font-body)">Resme bak, Almanca kelimeyi bul. Doğru cevap yeşil olur.</div></div>
+    <div class="type-row"><span>Glyph check</span><div style="font:600 28px/1.4 var(--font-body)">ä ö ü ß Ä Ö Ü · ç ğ ı İ ö ş ü</div></div>
+  </div>
+</main>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

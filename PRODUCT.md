@@ -1,0 +1,85 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+The front end is Dart (`package:web`, compiled to JavaScript) with GSAP 3.15.1 for animation. GSAP comes from a local file copied from `Projects\Website\libs\gsap`; no CDN.
+
+It runs inside a C# .NET 9 WinForms host (`HoppelHost`) through WebView2. The host holds a C# copy of the game rules and talks to the front end with JSON web messages. The contract is in `app/ENTEGRASYON.md`, written in Turkish.
+
+The original game (`game/Game.exe`, a compiled C# WinForms app by another author, no source) is left untouched.
+
+## Users
+
+Turkish‑speaking high‑school students, aged 14–18, who are beginners in German as a foreign language.
+
+They play:
+- solo, or
+- two players taking turns;
+
+and they play either:
+- in a classroom on a projector or TV, where classmates watch from about 2–6 m away, or
+- on a laptop or desktop.
+
+## Product Purpose
+
+Learn German nouns with their articles (der/die/das) by matching a picture to its word.
+
+Success means students:
+- want to play another round;
+- recognize the word and its article faster.
+
+## Positioning
+
+A picture‑quiz game for German vocabulary, played with 4 physical round Bluetooth buttons (blue, green, yellow, red). This makes it a shared, physical classroom game rather than a solo phone app.
+
+## Operating Context
+
+- **Input:** 4 physical round buttons, each mapped to answer 1–4. Which keys the buttons send is not decided yet, so the mapping must be configurable (default keys 1–4). Mouse and touch also work.
+- **Modes:**
+  - **Solo.**
+  - **Versus:** blue player against red player. They take turns on the same 4 buttons.
+- **Rules,** kept from the original game:
+  - +5 per correct answer, −2 per wrong answer (never below 0), first to reach 100 wins;
+  - a 750 ms lock on each new question.
+- **Menu language:** a TR/EN toggle.
+
+## Capabilities and Constraints
+
+- **Content:** 74 picture questions in the topics Clothes, Foods, Jobs, Animals and Colors. Six topics have no content yet: Items, Dates, Numbers, Vehicles, Furniture and Adjectives.
+- **Question format:** the file name is the answer, article included. Wrong answers come from `a.txt`.
+- **Progress display:** progress is shown as a bunny hopping toward a carrot.
+- **Readability:** text must be legible on a projector from far away and on a laptop up close.
+
+## Brand Commitments
+
+- **Name:** "Hoppel" (working name).
+- **Mascot:** a bunny and a carrot.
+- **Answer buttons:** round, colored blue, green, yellow and red, matching the physical buttons.
+- **Tone:** fun and not crowded, easy to read and learn. Suited to high‑school students: playful but not childish.
+
+## Evidence on Hand
+
+- Question images: `game/sorular/de/{1,2,3,5,6}/`.
+- Wrong‑answer list: `game/sorular/de/a.txt`.
+- Sounds: `game/sesler/`.
+- There are no testimonials, scores or usage data. Do not invent them.
+
+## Product Principles
+
+- One task per screen: a picture, four answers, nothing else competing.
+- Mistakes teach rather than punish: always show the right answer.
+- Everything is readable from the back of a classroom.
+- Fun comes from motion and the mascot, not from clutter.
+
+## Accessibility & Inclusion
+
+- Never use color as the only cue: each answer also has its number 1–4, and results get a ✓/✗ icon.
+- Text contrast meets WCAG AA.
+- Respect reduced motion, through the system setting and an in‑app toggle.
+- The Turkish UI must render ç, ğ, ı, İ, ö, ş, ü correctly, and German text must render ä, ö, ü, ß correctly.

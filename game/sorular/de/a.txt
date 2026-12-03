@@ -1,0 +1,73 @@
+Blau
+Braun
+Gelb
+Grün
+Orange
+Rosa
+Rot
+Schwarz
+Violett
+Weiß
+die Hose
+die Jeans
+der Rock
+das T-Shirt
+die Socke
+die Jacke
+die Krawatte
+der Hut
+der Schuh
+die Tasche
+der Handschuh
+der Gürtel
+der Strumpf
+der Anzug
+der Pullover
+die Bluse
+der Jogginganzug
+der Badeanzug
+die Mütze
+das Brot
+das Salz
+der Paprika
+der Tee
+die Butter
+die Kartoffel
+die Orange
+die Wassermelone
+das Ei
+der Apfel
+der Käse
+der Pfeffer
+der Zucker
+die Erdbeere
+die Kirsche
+die Schokolade
+die Zweibel
+das Eis
+der Honig
+der Kuschen
+der Saft
+die Banane
+die Karotte
+die Milch
+die Tomote
+das Bär
+das Pferd
+der Fisch
+der Hund
+der Loewe
+der Tiger
+der Vogel
+die Katze
+die Kuh
+die Maus
+der Koch
+die Ärztin
+die Kellnerin
+der Feuerwehrmann
+der Ingenieur
+die Lehrerin
+der Polizist
+die Schneiderin
+der Pilot
