@@ -29,6 +29,21 @@
 *.suo
 
 # ---------------------------------------------------------------------------
+# Secrets and personal data: none exist today; these are a safety net.
+# Code-signing keys, environment files, logs, and a copy of the player's
+# settings file (normally kept in %APPDATA%\Hoppel\ayarlar.json).
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.pfx
+*.p12
+*.snk
+*.pem
+*.key
+*.log
+ayarlar.json
+
+# ---------------------------------------------------------------------------
 # Operating system files
 # ---------------------------------------------------------------------------
 Thumbs.db
