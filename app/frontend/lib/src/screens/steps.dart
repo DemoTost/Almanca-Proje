@@ -1,6 +1,11 @@
-/// Maçtan önce: havuca kaç adım? (5–30). 1 azaltır, 2 artırır, 3 başlatır, 4 geri.
+/// Maçtan önce: havuca kaç adım? (5–30). Tek sıra: [Geri] [5] [10] … [30].
+/// 1 azaltır (sola), 3 artırır (sağa), 2 seçili sayıyla başlatır; "Geri" seçiliyken 2 geri döner.
 /// Seçim hatırlanır (ayarlar.json → "adim"); "Tekrar oyna" aynı sayıyla başlar.
 library;
+
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
 
 import '../dom.dart';
 import '../gsap.dart';
@@ -16,13 +21,16 @@ class StepsScreen extends Screen {
 
   static const _options = Settings.adimSecenekleri;
 
+  /// 0 = Geri, 1… = _options[i - 1].
+  late int _focus = _options.indexOf(_value) + 1;
+
   int get _value => state.settings.adim;
 
   @override
   void render() {
-    final pills = StringBuffer();
-    for (final n in _options) {
-      pills.write('<button data-n="$n" aria-pressed="false">$n</button>');
+    final pills = StringBuffer('<button class="steps-back" data-f="0"><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</button>');
+    for (var i = 0; i < _options.length; i++) {
+      pills.write('<button data-f="${i + 1}" aria-pressed="false">${_options[i]}</button>');
     }
     setHtml(root, '''
 <svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
@@ -32,35 +40,36 @@ class StepsScreen extends Screen {
 <div class="steps-num" data-num aria-live="polite"></div>
 <div class="steps-opts" role="group" aria-label="${esc(t('stepsTitle'))}">$pills</div>
 <div class="steps-preview" data-preview aria-hidden="true"></div>
-<div class="legend p" style="--x:112;--y:880;width:calc(var(--u)*1696)">
-  <button class="answer" data-k="1"><span class="key k1">1</span><span class="label"><b>${esc(t('fewer'))}</b></span></button>
-  <button class="answer" data-k="2"><span class="key k2">2</span><span class="label"><b>${esc(t('more'))}</b></span></button>
-  <button class="answer" data-k="3"><span class="key k3">3</span><span class="label"><b>${esc(t('play'))}</b></span></button>
-  <button class="answer" data-k="4"><span class="key k4">4</span><span class="label"><b>${esc(t('goBack'))}</b></span></button>
-</div>
+${legendHtml(prev: t('fewer'), ok: t('play'), next: t('more'))}
 ''');
     for (final b in qa(root, '.steps-opts button')) {
-      final n = int.parse(b.getAttribute('data-n')!);
-      onClick(b, () => _set(n));
+      final f = int.parse(b.getAttribute('data-f')!);
+      onClick(b, () {
+        _setFocus(f);
+        if (f == 0) onBack();
+      });
+      b.addEventListener('mouseenter', ((web.Event _) {
+        if (f == 0) _setFocus(0);
+      }).toJS);
     }
     onClick(q(root, '[data-back]'), onBack);
-    for (final b in qa(root, '.legend .answer')) {
-      final k = int.parse(b.getAttribute('data-k')!);
-      onClick(b, () => onButton(k));
-    }
+    bindLegend(this);
     _update(animate: false);
   }
 
-  /// Sayıyı, seçili hapı ve taş önizlemesini günceller.
+  /// Sayıyı, seçili hapı, odak halkasını ve taş önizlemesini günceller.
   void _update({required bool animate}) {
     final n = _value;
     final big = q(root, '[data-num]');
     big.textContent = '$n';
     for (final b in qa(root, '.steps-opts button')) {
-      final on = b.getAttribute('data-n') == '$n';
+      final f = int.parse(b.getAttribute('data-f')!);
+      final on = f > 0 && _options[f - 1] == n;
       b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', '$on');
+      b.classList.toggle('is-focus', f == _focus);
+      if (f > 0) b.setAttribute('aria-pressed', '$on');
     }
+    setLegendOk(this, _focus == 0 ? t('goBack') : t('play'));
     // Oyundaki şeridin küçük hali: tavşan → n taş → havuç
     const x0 = 420.0, x1 = 1530.0, ground = 790.0;
     final track = StringBuffer();
@@ -78,15 +87,13 @@ $track
     }
   }
 
-  void _set(int n) {
-    if (n == _value || !_options.contains(n)) return;
-    state.settings.adim = n;
-    _update(animate: true);
-  }
-
-  void _step(int dir) {
-    final i = _options.indexOf(_value) + dir;
-    if (i >= 0 && i < _options.length) _set(_options[i]);
+  /// Odak "Geri"ye ya da bir sayıya geçer; sayıya geçince o sayı seçilir.
+  void _setFocus(int f) {
+    if (f < 0 || f > _options.length) return;
+    _focus = f;
+    final changed = f > 0 && _options[f - 1] != _value;
+    if (f > 0) state.settings.adim = _options[f - 1];
+    _update(animate: changed);
   }
 
   void _play() {
@@ -96,16 +103,18 @@ $track
   }
 
   @override
-  void onButton(int button) {
+  void onButton(int button, [int set = 0]) {
     switch (button) {
-      case 1:
-        _step(-1);
-      case 2:
-        _step(1);
-      case 3:
-        _play();
-      case 4:
-        onBack();
+      case navPrev:
+        _setFocus(_focus - 1);
+      case navOk:
+        if (_focus == 0) {
+          onBack();
+        } else {
+          _play();
+        }
+      case navNext:
+        _setFocus(_focus + 1);
     }
   }
 

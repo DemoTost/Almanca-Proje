@@ -12,6 +12,10 @@
     <ApplicationIcon>hoppel.ico</ApplicationIcon>
     <!-- WebView2 paketinin WPF dll uyarısı; WinForms için önemsiz -->
     <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <!-- Depo SHA-256 git kullanıyor; .NET'in SourceLink'i bunu okuyamıyor ve derleme
+         "'objectformat' depo uzantısı desteklenmiyor" hatasıyla duruyor. Gerekli değil, kapalı. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 
   <ItemGroup>

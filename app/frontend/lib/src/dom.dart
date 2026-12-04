@@ -6,6 +6,8 @@ import 'dart:math' as math;
 
 import 'package:web/web.dart' as web;
 
+import 'gsap.dart';
+
 /// Elemanın içeriğini HTML metniyle değiştirir.
 void setHtml(web.Element el, String html) {
   el.innerHTML = html.toJS;
@@ -139,6 +141,18 @@ void fitAll(web.Element root) {
 }
 
 const confettiColors = ['#1A9BF0', '#34BE62', '#FF5A4E', '#FF8A1F', '#FFFFFF'];
+
+/// Konfeti parçalarını (cx, cy) noktasından kendi yerlerine fırlatır. Bitiş konumları açıkça
+/// verilir (CSS'ten okunmaz), böylece eleman henüz ölçülmemiş olsa da doğru yere gider.
+void burstConfetti(List<web.HTMLElement> pieces, num cx, num cy, {num duration = 0.6}) {
+  for (var i = 0; i < pieces.length; i++) {
+    final p = pieces[i];
+    final x = num.tryParse(p.style.getPropertyValue('--x')) ?? cx;
+    final y = num.tryParse(p.style.getPropertyValue('--y')) ?? cy;
+    G.fromTo(p, {'--x': cx, '--y': cy, 'scale': 0},
+        {'--x': x, '--y': y, 'scale': 1, 'duration': duration, 'ease': 'power3.out', 'delay': i * 0.01});
+  }
+}
 
 /// Sabit (rastgele olmayan) konfeti parçaları; konumları --x/--y.
 List<web.HTMLElement> confetti(web.Element host, num cx, num cy, int n, num spread) {
