@@ -12,7 +12,7 @@ A picture flies in on a plane, three answers appear, and players pick one with t
 
 This is a new front end for the original Windows quiz game in `game/`.
 
-> **Private repository.** It contains the original game, its pictures and sounds. Keep it private and share it only between the owners.
+> **`game/` is not in the repository.** The original game, its pictures and sounds belong to its author and are listed in `.gitignore`. Copy the `game/` folder into the project folder by hand before you build or preview.
 
 ## How it works
 
@@ -26,7 +26,7 @@ The front end and the C# host talk through JSON messages. The full contract is i
 
 ## Game content
 
-The original game lives in `game/` and is not changed by Hoppel. Hoppel reads its pictures, words and sounds from there:
+The original game lives in `game/` (a local copy, not in git) and is not changed by Hoppel. Hoppel reads its pictures, words and sounds from there:
 
 ```
 game/
@@ -77,7 +77,11 @@ app\exe-olustur.bat
 
 This packs everything (.NET, the front end, pictures and sounds) into `app/dist/Hoppel.exe`, about 116 MB. The target PC only needs the WebView2 Runtime. The first launch takes a few seconds while the files unpack.
 
-> **Note:** `Hoppel.exe` is not in the repository: it is a build output, and at about 116 MB it is over GitHub's 100 MB file limit. To share a ready‑made exe, attach it to a GitHub Release (up to 2 GB per file) or send it directly. It contains the game's pictures and sounds, so share it only privately as well.
+> **Note:** `Hoppel.exe` is not in the repository: it is a build output, and at about 116 MB it is over GitHub's 100 MB file limit. To share a ready‑made exe, attach it to a GitHub Release (up to 2 GB per file) or send it directly. It contains the game's pictures and sounds.
+
+## Download page
+
+`site/` is a small static page (Turkish and English) whose button downloads `Hoppel.exe` from the latest GitHub Release (`releases/latest/download/Hoppel.exe`). To publish it on Vercel, import the repository and set **Root Directory** to `site`, with no build command. The release asset must be named exactly `Hoppel.exe`.
 
 ## Controls
 

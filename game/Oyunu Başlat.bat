@@ -1,1 +1,0 @@
-start "" Game.exe C:\Work -p4 -b57600 -r -cFE -tTNC426B
