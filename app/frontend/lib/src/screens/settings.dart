@@ -1,4 +1,4 @@
-/// Ayarlar: özel satırlar (hiçbiri yerel seçici değil), 4 düğmeyle gezilir.
+/// Ayarlar: özel satırlar (hiçbiri yerel seçici değil), 3 düğmeyle gezilir: 1 önceki, 2 değiştir, 3 sonraki.
 library;
 
 import 'dart:async';
@@ -11,10 +11,13 @@ import '../dom.dart';
 import '../gsap.dart';
 import '../i18n.dart';
 import '../input.dart';
+import '../sound.dart';
 import '../state.dart';
 import 'screen.dart';
 
-const _rowIds = ['dil', 'font', 'ses', 'muzik', 'hareket', 'tam', 'tus', 'cik'];
+const _rowIds = ['dil', 'font', 'ses', 'muzik', 'hareket', 'tam', 'tus', 'cik', 'geri'];
+/// Bu satırlarda orta düğme "Değiştir", diğerlerinde "Seç".
+const _toggleRows = {'dil', 'font', 'ses', 'muzik', 'hareket', 'tam'};
 const _fonts = ['uygulama', 'opendyslexic', 'sistem'];
 
 class SettingsScreen extends Screen {
@@ -30,6 +33,13 @@ class SettingsScreen extends Screen {
         _ => t('fontApp'),
       };
 
+  /// Ses satırı: kaydırıcı (kapalıysa gri). Fareyle sürüklenir; 2. düğme 20'şer artırır
+  /// (Kapalı → %20 → … → %100 → Kapalı).
+  String _volume(String ch, bool on, int v, String label) =>
+      '<span class="setvol">${sliderHtml(ch, v, muted: !on, label: label)}</span>';
+
+  (bool, int) _nextVolume(bool on, int v) => !on || v == 0 ? (true, 20) : v >= 100 ? (false, v) : (true, ((v ~/ 20) + 1) * 20);
+
   String _onOff(bool on) => '<span class="val ${on ? 'on' : 'off'}">${esc(on ? t('on') : t('off'))}</span>';
 
   String _label(String id) => switch (id) {
@@ -40,7 +50,8 @@ class SettingsScreen extends Screen {
         'hareket' => t('motion'),
         'tam' => t('fullscreen'),
         'tus' => t('keys'),
-        _ => t('quit'),
+        'cik' => t('quit'),
+        _ => t('goBack'),
       };
 
   String _value(String id) {
@@ -51,18 +62,23 @@ class SettingsScreen extends Screen {
       case 'font':
         return '<span class="val dark f-${s.font}">${esc(_fontName(s.font))}</span>';
       case 'ses':
-        return _onOff(s.ses);
+        return _volume('ses', s.ses, s.efektSes, t('effects'));
       case 'muzik':
-        return _onOff(s.muzik);
+        return _volume('muzik', s.muzik, s.muzikSes, t('music'));
       case 'hareket':
         return _onOff(s.hareketAzalt);
       case 'tam':
         return _onOff(s.tamEkran);
       case 'tus':
+        // iki takım: mavi 1-2-3, kırmızı 1-2-3
         final caps = StringBuffer('<span class="caps">');
-        for (var i = 0; i < 4; i++) {
-          final codes = s.tuslar[i];
-          caps.write('<span class="keycap k${i + 1}">${esc(codes.isEmpty ? '?' : keyLabel(codes.first))}</span>');
+        for (var set = 0; set < buttonSets; set++) {
+          caps.write('<span class="capset ${set == 0 ? 'blue' : 'red'}">');
+          for (var b = 0; b < buttonsPerSet; b++) {
+            final codes = s.tuslar[set * buttonsPerSet + b];
+            caps.write('<span class="keycap k${b + 1}">${esc(codes.isEmpty ? '?' : keyLabel(codes.first))}</span>');
+          }
+          caps.write('</span>');
         }
         caps.write('</span>');
         return caps.toString();
@@ -76,19 +92,15 @@ class SettingsScreen extends Screen {
     final rows = StringBuffer();
     for (var i = 0; i < _rowIds.length; i++) {
       final id = _rowIds[i];
-      rows.write('<button class="setrow${id == 'cik' ? ' is-danger' : ''}" data-i="$i"><span class="lbl">${esc(_label(id))}</span>${_value(id)}</button>');
+      final back = id == 'geri' ? '<svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>' : '';
+      rows.write('<button class="setrow${id == 'cik' ? ' is-danger' : ''}${id == 'geri' ? ' is-back' : ''}" data-i="$i"><span class="lbl">$back${esc(_label(id))}</span>${_value(id)}</button>');
     }
     setHtml(root, '''
 <svg class="scene" aria-hidden="true"><use href="#meadow-duo"/></svg>
 <button class="round p" data-back style="--x:48;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
 <h2 class="title p" style="--x:168;--y:40">${esc(t('settingsTitle'))}</h2>
-<div class="rows p" style="--x:112;--y:190;width:calc(var(--u)*1696)">${rows.toString()}</div>
-<div class="legend p" style="--x:112;--y:880;width:calc(var(--u)*1696)">
-  <button class="answer" data-k="1"><span class="key k1">1</span><span class="label"><b>${esc(t('up'))}</b></span></button>
-  <button class="answer" data-k="2"><span class="key k2">2</span><span class="label"><b>${esc(t('down'))}</b></span></button>
-  <button class="answer" data-k="3"><span class="key k3">3</span><span class="label"><b>${esc(t('change'))}</b></span></button>
-  <button class="answer" data-k="4"><span class="key k4">4</span><span class="label"><b>${esc(t('goBack'))}</b></span></button>
-</div>
+<div class="rows p" style="--x:112;--y:172;width:calc(var(--u)*1696)">${rows.toString()}</div>
+${legendHtml(prev: t('prev'), ok: t('change'), next: t('next'))}
 ''');
     _rows = qa(root, '.setrow');
     for (var i = 0; i < _rows.length; i++) {
@@ -99,10 +111,8 @@ class SettingsScreen extends Screen {
       _rows[i].addEventListener('mouseenter', ((web.Event _) => _setFocus(i)).toJS);
     }
     onClick(q(root, '[data-back]'), onBack);
-    for (final b in qa(root, '.legend .answer')) {
-      final k = int.parse(b.getAttribute('data-k')!);
-      onClick(b, () => onButton(k));
-    }
+    bindLegend(this);
+    bindSliders(this);
     _setFocus(_focus);
     // Düğme tanıtma açıkken dil/yazı tipi değişirse yeniden çizmek katmanı da yok eder; yeniden kur.
     if (_overlay != null) {
@@ -116,6 +126,8 @@ class SettingsScreen extends Screen {
     for (var j = 0; j < _rows.length; j++) {
       _rows[j].classList.toggle('is-focus', j == i);
     }
+    final id = _rowIds[i];
+    setLegendOk(this, _toggleRows.contains(id) ? t('change') : id == 'geri' ? t('goBack') : t('choose'));
   }
 
   Future<void> _activate(String id) async {
@@ -130,9 +142,19 @@ class SettingsScreen extends Screen {
         await app.settingsChanged(relayout: true);
         return;
       case 'ses':
-        s.ses = !s.ses;
+        final (on, v) = _nextVolume(s.ses, s.efektSes);
+        s
+          ..ses = on
+          ..efektSes = v;
+        await app.settingsChanged();
+        if (s.ses) sound.preview(); // yeni düzeyi duysun
+        render();
+        return;
       case 'muzik':
-        s.muzik = !s.muzik;
+        final (on, v) = _nextVolume(s.muzik, s.muzikSes);
+        s
+          ..muzik = on
+          ..muzikSes = v;
       case 'hareket':
         s.hareketAzalt = !s.hareketAzalt;
       case 'tam':
@@ -149,22 +171,23 @@ class SettingsScreen extends Screen {
       case 'cik':
         app.send({'tip': 'cikis'});
         return;
+      case 'geri':
+        onBack();
+        return;
     }
     await app.settingsChanged();
     render();
   }
 
   @override
-  void onButton(int button) {
+  void onButton(int button, [int set = 0]) {
     switch (button) {
-      case 1:
-        _setFocus((_focus - 1 + _rowIds.length) % _rowIds.length);
-      case 2:
-        _setFocus((_focus + 1) % _rowIds.length);
-      case 3:
+      case navPrev:
+        _setFocus(wrapIndex(_focus - 1, _rowIds.length));
+      case navOk:
         _activate(_rowIds[_focus]);
-      case 4:
-        onBack();
+      case navNext:
+        _setFocus(wrapIndex(_focus + 1, _rowIds.length));
     }
   }
 
@@ -184,7 +207,8 @@ class SettingsScreen extends Screen {
   }
 }
 
-/// "Düğmeleri tanıt": her düğme için sıradaki tuşu yakalar. Esc vazgeçer, eski eşleme kalır.
+/// "Düğmeleri tanıt": 6 düğmenin (mavi takım 1-2-3, sonra kırmızı takım 1-2-3) her biri için
+/// sıradaki tuşu yakalar. Esc vazgeçer, eski eşleme kalır. Düğmeler önce Windows'ta eşlenmiş olmalı.
 class KeymapOverlay {
   KeymapOverlay(this.app, this.host, {required this.onClose});
 
@@ -193,12 +217,10 @@ class KeymapOverlay {
   final void Function() onClose;
 
   late web.HTMLElement el;
-  final List<String?> _codes = [null, null, null, null];
+  final List<String?> _codes = List.filled(keySlots, null);
   int _step = 0;
   bool _done = false;
   Timer? _timer;
-
-  static const _names = ['b1', 'b2', 'b3', 'b4'];
 
   void open() {
     el = h('<div class="overlay" role="dialog" aria-modal="true"></div>');
@@ -216,18 +238,25 @@ class KeymapOverlay {
   }
 
   void _build() {
-    final n = _step < 4 ? _step + 1 : 4;
-    final slots = StringBuffer();
-    for (var i = 0; i < 4; i++) {
-      final c = _codes[i];
-      slots.write('<span class="km-slot${c != null ? ' k${i + 1}' : ''}${i == _step && !_done ? ' is-now' : ''}">${c != null ? esc(keyLabel(c)) : '${i + 1}'}</span>');
+    final cur = _step < keySlots ? _step : keySlots - 1;
+    final set = cur ~/ buttonsPerSet; // 0 mavi, 1 kırmızı
+    final n = cur % buttonsPerSet + 1;
+    final groups = StringBuffer();
+    for (var g = 0; g < buttonSets; g++) {
+      groups.write('<div class="km-group ${g == 0 ? 'blue' : 'red'}"><span class="km-team">${esc(g == 0 ? t('blue') : t('red'))}</span>');
+      for (var b = 0; b < buttonsPerSet; b++) {
+        final i = g * buttonsPerSet + b;
+        final c = _codes[i];
+        groups.write('<span class="km-slot${c != null ? ' k${b + 1}' : ''}${i == _step && !_done ? ' is-now' : ''}">${c != null ? esc(keyLabel(c)) : '${b + 1}'}</span>');
+      }
+      groups.write('</div>');
     }
     setHtml(el, '''
 <svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
 <button class="round p" data-cancel style="--x:48;--y:40" aria-label="${esc(t('cancel'))}"><svg><use href="#i-back"/></svg></button>
-<h2 class="km-title">${esc(t('press', {'color': t(_names[n - 1])}))}</h2>
-<div class="km-big k$n" aria-hidden="true">$n</div>
-<div class="km-row">${slots.toString()}</div>
+<h2 class="km-title">${esc(t('pressKey', {'team': set == 0 ? t('blue') : t('red'), 'n': n}))}</h2>
+<div class="km-big k$n ${set == 0 ? 'blue' : 'red'}" aria-hidden="true">$n</div>
+<div class="km-row">${groups.toString()}</div>
 <p class="km-help"><span class="km-warn" data-warn></span>${esc(t('keysHelp'))}</p>
 ''');
     onClick(q(el, '[data-cancel]'), cancel);
@@ -252,7 +281,7 @@ class KeymapOverlay {
     }
     _codes[_step] = code;
     _step++;
-    if (_step >= 4) {
+    if (_step >= keySlots) {
       _done = true;
       _build();
       _timer = Timer(const Duration(milliseconds: 700), _finish);

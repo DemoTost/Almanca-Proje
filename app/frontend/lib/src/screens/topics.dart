@@ -1,4 +1,4 @@
-/// Konu seçimi: 11 karo, 4 düğmeyle gezilir; resmi olmayan konular "Yakında".
+/// Konu seçimi: 11 karo + "Geri" karosu (4×3), 3 düğmeyle gezilir; resmi olmayan konular "Yakında".
 library;
 
 import 'dart:js_interop';
@@ -17,6 +17,10 @@ class TopicsScreen extends Screen {
   int _focus = 0;
   List<web.HTMLElement> _tiles = [];
 
+  /// Son karo: ana menüye dönüş.
+  int get _backIndex => state.topics.length;
+  bool _selectable(int i) => i == _backIndex || state.topics[i].hasContent;
+
   @override
   void render() {
     final topics = state.topics;
@@ -30,40 +34,33 @@ class TopicsScreen extends Screen {
           '<b>${esc(tp.name)}</b><i>${esc(tp.hasContent ? t('pictures', {'n': tp.count}) : t('soon'))}</i>'
           '<svg class="mark mark-ok" aria-hidden="true"><use href="#i-ok"/></svg></button>');
     }
+    tiles.write('<button class="tile is-back" data-i="${topics.length}"><b><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</b><i>${esc(t('backSub'))}</i></button>');
     setHtml(root, '''
 <svg class="scene" aria-hidden="true"><use href="#meadow-duo"/></svg>
 <button class="round p" data-back style="--x:48;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
 <h2 class="title p" style="--x:168;--y:40">${esc(t('topicsTitle'))}</h2>
 <p class="lead p" style="--x:172;--y:146">${esc(t('topicsLead'))}</p>
 <div class="tiles p" style="--x:112;--y:224;width:calc(var(--u)*1696)">${tiles.toString()}</div>
-<div class="legend p" style="--x:112;--y:880;width:calc(var(--u)*1696)">
-  <button class="answer" data-k="1"><span class="key k1">1</span><span class="label"><b>${esc(t('prev'))}</b></span></button>
-  <button class="answer" data-k="2"><span class="key k2">2</span><span class="label"><b>${esc(t('next'))}</b></span></button>
-  <button class="answer" data-k="3"><span class="key k3">3</span><span class="label"><b>${esc(t('toggle'))}</b></span></button>
-  <button class="answer" data-k="4"><span class="key k4">4</span><span class="label"><b>${esc(t('goBack'))}</b></span></button>
-</div>
+${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
 ''');
     _tiles = qa(root, '.tile');
-    if (_focus >= topics.length || !topics[_focus].hasContent) {
+    if (_focus > _backIndex || !_selectable(_focus)) {
       final first = topics.indexWhere((x) => x.hasContent);
-      _focus = first < 0 ? 0 : first;
+      _focus = first < 0 ? _backIndex : first;
     }
     for (var i = 0; i < _tiles.length; i++) {
       final tile = _tiles[i];
       onClick(tile, () {
-        if (!state.topics[i].hasContent) return;
+        if (!_selectable(i)) return;
         _setFocus(i);
-        _toggle(i);
+        _activate();
       });
       tile.addEventListener('mouseenter', ((web.Event _) {
-        if (state.topics[i].hasContent) _setFocus(i);
+        if (_selectable(i)) _setFocus(i);
       }).toJS);
     }
     onClick(q(root, '[data-back]'), onBack);
-    for (final b in qa(root, '.legend .answer')) {
-      final k = int.parse(b.getAttribute('data-k')!);
-      onClick(b, () => onButton(k));
-    }
+    bindLegend(this);
     _setFocus(_focus);
   }
 
@@ -72,16 +69,26 @@ class TopicsScreen extends Screen {
     for (var j = 0; j < _tiles.length; j++) {
       _tiles[j].classList.toggle('is-focus', j == i);
     }
+    setLegendOk(this, i == _backIndex ? t('goBack') : t('toggle'));
   }
 
+  /// Bir sonraki seçilebilir karoya geçer (sarmalı; "Yakında" karoları atlanır).
   void _move(int dir) {
-    final n = state.topics.length;
+    final n = _tiles.length;
     for (var step = 1; step <= n; step++) {
-      final j = (_focus + dir * step) % n;
-      if (state.topics[j].hasContent) {
+      final j = wrapIndex(_focus + dir * step, n);
+      if (_selectable(j)) {
         _setFocus(j);
         return;
       }
+    }
+  }
+
+  void _activate() {
+    if (_focus == _backIndex) {
+      onBack();
+    } else {
+      _toggle(_focus);
     }
   }
 
@@ -111,16 +118,14 @@ class TopicsScreen extends Screen {
   }
 
   @override
-  void onButton(int button) {
+  void onButton(int button, [int set = 0]) {
     switch (button) {
-      case 1:
+      case navPrev:
         _move(-1);
-      case 2:
+      case navOk:
+        _activate();
+      case navNext:
         _move(1);
-      case 3:
-        _toggle(_focus);
-      case 4:
-        onBack();
     }
   }
 

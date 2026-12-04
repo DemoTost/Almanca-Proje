@@ -16,7 +16,7 @@ Almanca Proje\
       build.ps1 / build.bat  -> build\ klasörünü üretir
     HoppelHost\            C# (.NET 9 WinForms + WebView2) — arayüzü barındırır, kuralları taşır
       Content.cs           konular ve resimler
-      GameEngine.cs        kurallar (tek + sıralı iki oyuncu)
+      GameEngine.cs        kurallar (tek oyuncu + iki oyunculu yarış)
       Settings.cs          %APPDATA%\Hoppel\ayarlar.json
       Bridge.cs            mesajlaşma (bu belgenin konusu)
       MainForm.cs          WebView2, sanal adresler, tam ekran
@@ -94,8 +94,8 @@ void Send(object message) => _web.PostWebMessageAsJson(JsonSerializer.Serialize(
 |---|---|---|
 | `hazir` | Arayüz yüklenince, bir kez | — |
 | `oyunuBaslat` | Menüden oyun seçilince | `mod`: `"tek"` / `"iki"`, `konular`: id listesi |
-| `cevap` | Düğmeye ya da karta basılınca | `secim`: 1..4 |
-| `devam` | Arayüz geri bildirimi bitirince | — |
+| `cevap` | Düğmeye ya da karta basılınca | `secim`: 1..3, `oyuncu`: `"tek"` / `"mavi"` / `"kirmizi"` (basan takım) |
+| `devam` | Arayüz geri bildirimi bitirince | `oyuncu`: sırada yeni soru isteyen oyuncu |
 | `ayarlar` | Her ayar değişikliğinde | `ayarlar`: tüm ayar nesnesi |
 | `anaMenu` | Oyundan ana menüye dönünce | — |
 | `tamEkran` | F11'e basılınca | — |
@@ -104,10 +104,10 @@ void Send(object message) => _web.PostWebMessageAsJson(JsonSerializer.Serialize(
 ```json
 { "tip": "hazir" }
 { "tip": "oyunuBaslat", "mod": "iki", "konular": [1, 2, 5] }
-{ "tip": "cevap", "secim": 3 }
-{ "tip": "devam" }
-{ "tip": "ayarlar", "ayarlar": { "dil": "en", "ses": true, "muzik": false, "hareketAzalt": false, "tamEkran": false, "font": "uygulama", "adim": 20, "adim": 20,
-  "tuslar": [["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"],["Digit4","Numpad4"]], "seciliKonular": [1,2,3,5,6] } }
+{ "tip": "cevap", "secim": 3, "oyuncu": "kirmizi" }
+{ "tip": "devam", "oyuncu": "kirmizi" }
+{ "tip": "ayarlar", "ayarlar": { "dil": "en", "ses": true, "muzik": false, "muzikSes": 60, "efektSes": 70, "hareketAzalt": false, "tamEkran": false, "font": "uygulama", "adim": 20,
+  "tuslar": [["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"],["Digit4","Numpad4"],["Digit5","Numpad5"],["Digit6","Numpad6"]], "seciliKonular": [1,2,3,5,6] } }
 { "tip": "anaMenu" }
 { "tip": "tamEkran" }
 { "tip": "cikis" }
@@ -121,12 +121,14 @@ switch ((string?)msg["tip"])
     case "hazir":      SendStart(); break;
     case "oyunuBaslat": StartGame(msg); break;
     case "cevap":
-        var result = _engine.Answer((int?)msg["secim"] ?? 0);   // 750 ms kilidi ve geçersiz seçimi null döndürür
+        var result = _engine.Answer((int?)msg["secim"] ?? 0, (string?)msg["oyuncu"]);   // 750 ms kilidi ve geçersiz seçimi null döndürür
         if (result != null) SendResult(result);
         break;
     case "devam":
-        if (!_engine.AwaitingNext) break;
-        if (_engine.Winner != null) SendGameOver(); else SendQuestion(_engine.NextQuestion());
+        // her oyuncunun kendi soru akışı var: "devam" sadece o oyuncuya yeni soru getirir
+        if (_engine.Winner != null) { SendGameOver(); break; }   // bir kez gönderilir
+        var who = (string?)msg["oyuncu"];
+        if (_engine.IsRunning && _engine.IsAwaitingNext(who)) SendQuestion(_engine.NextQuestion(who));
         break;
     case "ayarlar":    ApplySettings(msg["ayarlar"] as JsonObject); break;
     case "anaMenu":    _engine.Stop(); break;
@@ -140,8 +142,8 @@ switch ((string?)msg["tip"])
 }
 ```
 
-**Akış:** `oyunuBaslat` → `soru` → (oyuncu basar) `cevap` → `sonuc` → arayüz animasyonu bitirir → `devam` → `soru` … → son `sonuc`'ta `bitti:true` → arayüz kutlama gösterir → `devam` → `oyunBitti`.
-Yani sıradaki soruyu C# kendiliğinden göndermez; **`devam` gelmeden sonraki soru gönderilmez.**
+**Akış (her oyuncu için ayrı):** `oyunuBaslat` → her oyuncuya bir `soru` (yarışta iki tane: `oyuncu: "mavi"` ve `oyuncu: "kirmizi"`) → (oyuncu basar) `cevap` → `sonuc` → arayüz animasyonu bitirir → `devam` (`oyuncu` ile) → o oyuncuya yeni `soru` … → bir `sonuc`'ta `bitti:true` → arayüz kutlama gösterir → `devam` → `oyunBitti`.
+Yani sıradaki soruyu C# kendiliğinden göndermez; **o oyuncunun `devam`ı gelmeden ona yeni soru gönderilmez.** Yarışta iki oyuncunun akışı birbirini beklemez.
 
 ### 3.2 C# → Arayüz
 
@@ -150,10 +152,10 @@ Yani sıradaki soruyu C# kendiliğinden göndermez; **`devam` gelmeden sonraki s
 ```json
 { "tip": "baslangic",
   "konular": [ { "id": 1, "ad": { "tr": "Giysiler", "en": "Clothes" }, "soruSayisi": 19 }, { "id": 4, "ad": { "tr": "Eşyalar", "en": "Things" }, "soruSayisi": 0 } ],
-  "ayarlar": { "dil": "tr", "ses": true, "muzik": true, "hareketAzalt": false, "tamEkran": false, "font": "uygulama",
-               "tuslar": [["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"],["Digit4","Numpad4"]], "seciliKonular": [1,2,3,5,6] },
+  "ayarlar": { "dil": "tr", "ses": true, "muzik": true, "muzikSes": 60, "efektSes": 70, "hareketAzalt": false, "tamEkran": false, "font": "uygulama",
+               "tuslar": [["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"],["Digit4","Numpad4"],["Digit5","Numpad5"],["Digit6","Numpad6"]], "seciliKonular": [1,2,3,5,6] },
   "sesler": { "dogru": "https://hoppel.icerik/sesler/correct.wav", "yanlis": "https://hoppel.icerik/sesler/wrong.wav", "muzik": "https://hoppel.icerik/sesler/background.wav" },
-  "kurallar": { "dogruPuan": 5, "yanlisPuan": 2, "kazanmaPuani": 100, "kilitMs": 750 } }
+  "kurallar": { "dogruPuan": 5, "yanlisPuan": 5, "kazanmaPuani": 100, "kilitMs": 750 } }
 ```
 ```csharp
 Send(new { tip = "baslangic",
@@ -168,26 +170,27 @@ Send(new { tip = "baslangic",
 
 ```json
 { "tip": "soru", "no": 7, "konu": 2, "resim": "https://hoppel.icerik/sorular/de/2/die%20Zwiebel.png",
-  "secenekler": ["die Kartoffel", "die Zwiebel", "die Tomate", "der Apfel"], "sira": "tek", "hedefPuan": 100, "kilitMs": 750 }
+  "secenekler": ["die Kartoffel", "die Zwiebel", "die Tomate"], "oyuncu": "tek", "hedefPuan": 100, "kilitMs": 750 }
 ```
 `resim` URL'si `icerik` sanal adresindedir (dosya adındaki boşluk ve özel harfler `Uri.EscapeDataString` ile kodlanır).
-`sira`: `"tek"`, `"mavi"` ya da `"kirmizi"` — cevap verecek oyuncu. `secenekler` her zaman 4 eleman; doğru cevap **herhangi bir düğmede** olabilir.
+`oyuncu`: sorunun sahibi — tek oyunculuda `"tek"`, yarışta `"mavi"` (sol yarı) ya da `"kirmizi"` (sağ yarı). Yarışta her oyuncunun sorusu ayrıdır (kendi karıştırılmış destesinden). `secenekler` her zaman 3 eleman (her oyuncunun 3 düğmesi var); doğru cevap **herhangi bir düğmede** olabilir.
 Arayüz resmi uçakla getirir ve **uçak vardıktan `kilitMs` sonra** kartların kilidini açar; bu süre içindeki basışlar yok sayılır.
 C# da kendi 750 ms kilidini uygular (`GameEngine.Answer`).
 
 ```csharp
 Send(new { tip = "soru", no = q.Number, konu = q.Item.TopicId, resim = ContentUrl(q.Item.RelativePath),
-           secenekler = q.Options, sira = q.PlayerId, kilitMs = (int)GameEngine.AnswerLock.TotalMilliseconds });
+           secenekler = q.Options, oyuncu = q.PlayerId, kilitMs = (int)GameEngine.AnswerLock.TotalMilliseconds });
 ```
 
 **`sonuc`** — her `cevap` için bir tane.
 
 ```json
 { "tip": "sonuc", "secim": 3, "dogruSecim": 2, "dogru": false, "oyuncu": "mavi",
-  "puanlar": { "mavi": 38, "kirmizi": 45 }, "seri": 0, "bitti": false }
+  "puanlar": { "mavi": 35, "kirmizi": 45 }, "seri": 0, "bitti": false }
 ```
-`puanlar` tüm oyuncuların güncel puanıdır (+5 doğru, −2 yanlış, 0'ın altına inmez). Arayüz tavşanı `floor(puan/5)` taşına göre yürütür. Taş sayısı ayarlardaki `adim` değeridir (5, 10, 15, 20, 25 veya 30; varsayılan 20). Oyuncu bunu her maçtan önce "Havuca kaç adım?" ekranında seçer; arayüz seçimi önce `ayarlar` mesajıyla kaydettirir, sonra `oyunuBaslat` gönderir. Kazanma puanı `adim × 5` (20 adım = 100 puan, orijinal oyun).
+`puanlar` tüm oyuncuların güncel puanıdır (+5 doğru = bir taş ileri, −5 yanlış = bir taş geri, 0'ın altına inmez). Arayüz tavşanı `floor(puan/5)` taşına göre yürütür. Taş sayısı ayarlardaki `adim` değeridir (5, 10, 15, 20, 25 veya 30; varsayılan 20). Oyuncu bunu her maçtan önce "Havuca kaç adım?" ekranında seçer; arayüz seçimi önce `ayarlar` mesajıyla kaydettirir, sonra `oyunuBaslat` gönderir. Kazanma puanı `adim × 5` (20 adım = 100 puan, orijinal oyun).
 `seri`: o oyuncunun art arda doğru sayısı (3 ve üstünde tavşan daha yüksek zıplar). `bitti`: kazanma puanına (`adim × 5`, `soru` mesajındaki `hedefPuan`) ulaşıldı.
+Her `cevap` o oyuncunun sorusunu bitirir (doğru ya da yanlış); arayüz doğru cevabı gösterir, sonra o oyuncu için `devam` gönderir. Yarışta öbür oyuncunun sorusu etkilenmez.
 ```csharp
 Send(new { tip = "sonuc", secim = r.Choice, dogruSecim = r.CorrectChoice, dogru = r.IsCorrect, oyuncu = r.PlayerId,
            puanlar = _engine.Players.ToDictionary(p => p.Id, p => p.Score), seri = r.Streak, bitti = r.Finished });
@@ -222,25 +225,40 @@ Send(new { tip = "oyunBitti", kazanan = _engine.Winner!.Id,
 |---|---|---|---|
 | `dil` | `"tr"` / `"en"` | `"tr"` | Menü dili (Almanca kelimeler hiç çevrilmez) |
 | `ses` | bool | `true` | Doğru/yanlış sesleri |
-| `muzik` | bool | `true` | Arka plan müziği (ses seviyesi 0.3) |
+| `muzik` | bool | `true` | Arka plan müziği |
+| `muzikSes` | 0–100 | `60` | Müzik sesi yüzdesi (kaydırıcı; %100 = eski sabit düzey 0.3) |
+| `efektSes` | 0–100 | `70` | Doğru/yanlış efekt sesi yüzdesi (kaydırıcı) |
 | `hareketAzalt` | bool | `false` | Zıplama/uçuş/konfeti yerine yumuşak geçiş |
 | `tamEkran` | bool | `false` | Tam ekran |
 | `font` | `"uygulama"` / `"opendyslexic"` / `"sistem"` | `"uygulama"` | Bkz. bölüm 6; bilinmeyen değer `"uygulama"`'ya döner |
-| `tuslar` | 4 liste | `Digit1..4`, `Numpad1..4` | Bkz. bölüm 5 |
+| `tuslar` | 6 liste | `Digit1..6`, `Numpad1..6` | Bkz. bölüm 5 |
 | `seciliKonular` | int listesi | `[1,2,3,5,6]` | Seçili konu numaraları |
 
-Ana menüdeki ses düğmesi ana sessizdir: `ses` ve `muzik` alanlarını birlikte kapatır/açar.
+Ana menüdeki ve oyundaki müzik düğmesine tıklamak müziği açar/kapatır; fareyle üzerine gelince müzik ve efekt sesi için birer kaydırıcı açılır (sürükle ya da tıkla). Ayarlar'daki "Ses efektleri" ve "Müzik" satırlarında da aynı kaydırıcı vardır; 2. düğme %20'şer artırır (Kapalı → %20 → … → %100 → Kapalı).
 
 ## 5. Düğme (tuş) eşlemesi
 
-4 fiziksel yuvarlak Bluetooth düğmesi klavye tuşu gönderir: 1 mavi, 2 yeşil, 3 sarı, 4 kırmızı.
-Hangi tuşu gönderdikleri `tuslar` ayarında tutulur: her düğme için kabul edilen `KeyboardEvent.code` değerleri.
+İki takım fiziksel yuvarlak Bluetooth düğmesi vardır: **mavi oyuncunun 3 düğmesi** ve **kırmızı oyuncunun 3 düğmesi** (her takımda 1 mavi, 2 yeşil, 3 sarı).
+Düğmeler Windows'ta (Ayarlar > Bluetooth ve cihazlar > Cihaz ekle) klavye olarak eşlenir ve basılınca bir tuş gönderir; uygulamanın kendi "bağlan" adımı yoktur.
+Hangi tuşu gönderdikleri `tuslar` ayarında tutulur: 6 giriş, sırayla mavi 1-2-3, kırmızı 1-2-3; her giriş o düğme için kabul edilen `KeyboardEvent.code` değerleri.
+4 girişli eski kayıtlar okunurken varsayılana döner.
 
 ```json
-"tuslar": [["Digit1","Numpad1"], ["Digit2","Numpad2"], ["Digit3","Numpad3"], ["Digit4","Numpad4"]]
+"tuslar": [["Digit1","Numpad1"], ["Digit2","Numpad2"], ["Digit3","Numpad3"],
+           ["Digit4","Numpad4"], ["Digit5","Numpad5"], ["Digit6","Numpad6"]]
 ```
 
-Düğmeler tuş göndermiyorsa ya da farklıysa: **Ayarlar > Düğmeleri tanıt** açılır; sırayla mavi, yeşil, sarı, kırmızı düğmeye basılır, gelen `code` kaydedilir.
+Düğmelerin işi:
+
+| Yer | 1 | 2 | 3 |
+|---|---|---|---|
+| Maçta | 1. cevap | 2. cevap | 3. cevap |
+| Menülerde | Önceki (◀) | Seç (✓) | Sonraki (▶) |
+
+Menülerde her ekranda bir "Geri" seçeneği vardır (Konular'da son karo, Ayarlar'da son satır, adım ekranında sıranın başı).
+Tek oyunculuda iki takımın düğmeleri de çalışır. İki oyunculu yarışta ekran ikiye bölünür: mavi takımın düğmeleri sol yarıyı, kırmızı takımınkiler sağ yarıyı oynar. Fareyle bir karta tıklamak o kartın olduğu yarının oyuncusu adına cevap verir. Menülerde iki takım da gezinebilir.
+
+Düğmeler farklı tuş gönderiyorsa: **Ayarlar > Düğmeleri tanıt** açılır; sırayla mavi takımın 1, 2, 3 ve kırmızı takımın 1, 2, 3 düğmesine basılır, gelen `code` kaydedilir. Yeni eşleme hemen (yeniden başlatmadan) geçerli olur.
 Esc vazgeçer (eski eşleme kalır). Bu sırada F11 ve Esc oyuna sızmaz. Bitince arayüz `ayarlar` mesajını gönderir.
 Dosyayı elle de düzenleyebilirsiniz (`code` değerleri: https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code).
 Esc her yerde "geri" demektir, F11 tam ekranı açıp kapatır; ikisi de düğme eşlemesinden bağımsızdır.
@@ -273,7 +291,7 @@ Sonra tarayıcıda: **http://localhost:5178/app/frontend/build/?mock**
 
 ## 8. Orijinal oyunda bulunan hatalar (yeni sürümde düzeltildi)
 
-1. **Doğru cevap hiçbir zaman D düğmesinde çıkmıyordu.** Yeni sürümde doğru cevap 4 düğmeden herhangi birinde olabilir.
+1. **Doğru cevap hiçbir zaman D düğmesinde çıkmıyordu.** Yeni sürümde doğru cevap 3 düğmeden herhangi birinde olabilir (Hoppel'de her oyuncunun 3 düğmesi var).
 2. **Yanlış şıklar tüm konulardan geliyordu** (örn. "Meslekler" sorusunda bir renk). Yeni sürümde yanlış şıklar aynı konudan seçilir.
 3. **Resimler bitince oyun donuyordu.** Yeni sürümde deste bitince yeniden karıştırılır (art arda aynı resim gelmez).
 4. **Ses seviyesi 0'dan başlıyordu.** Yeni sürümde müzik 0.3 seviyesinde çalar.
@@ -291,7 +309,7 @@ Almanca kelimeler dosya adlarından olduğu gibi gösterilir; **hatalar bilerek 
 
 Konu 4 (Eşyalar) ve 7–11 (Tarihler, Sayılar, Araçlar, Mobilyalar, Sıfatlar) klasörleri boştur. Arayüz bunları "Yakında" gösterir ve seçtirmez.
 Yeni resim eklemek için `icerik\sorular\de\{konu}\` içine `{doğru cevap}.png` koymanız yeter (dosya adı = cevap, artikel dahil, örn. `die Zwiebel.png`); proje derlenirken `game\sorular\de` içinden kopyalanır.
-Yanlış şıklar aynı konudan seçilir; bir konuda 3'ten az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`GameEngine.BuildOptions`). Bu yüzden bir konuda **en az 4 resim** olması önerilir.
+Yanlış şıklar aynı konudan seçilir; bir konuda 2'den az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`GameEngine.BuildOptions`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
 
 ## Tek dosya Hoppel.exe
 

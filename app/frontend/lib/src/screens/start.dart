@@ -1,5 +1,7 @@
-/// Başlangıç ekranı: logo, 2×2 menü, dil ve ses düğmeleri, havucu çeken uçak.
+/// Başlangıç ekranı: logo, 2×2 menü (3 düğmeyle gezilir), dil ve ses düğmeleri, havucu çeken uçak.
 library;
+
+import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
@@ -13,6 +15,12 @@ class StartScreen extends Screen {
   StartScreen(super.app);
 
   web.HTMLElement? _bob;
+  List<web.HTMLElement> _items = [];
+
+  /// Ana menüye dönünce son seçilen kart seçili kalır.
+  static int _focus = 0;
+
+  static const _icons = ['i-user', 'i-users', 'i-grid', 'i-sliders'];
 
   @override
   void enter() {
@@ -23,30 +31,36 @@ class StartScreen extends Screen {
     }
   }
 
+  /// Açılış logosu yerine oturdu: kendi logosunu göster.
+  void showLogo() => q(root, '.logo').style.visibility = '';
+
+  String _card(int i, String title, String sub) =>
+      '<button class="answer" data-i="$i"><span class="key ico"><svg aria-hidden="true"><use href="#${_icons[i]}"/></svg></span>'
+      '<span class="label"><b>${esc(title)}</b><i>${esc(sub)}</i></span></button>';
+
   @override
   void render() {
     if (_bob != null) G.kill(_bob!);
     final s = state.settings;
     final n = state.chosenPlayable.length;
-    final off = app.musicOff;
     setHtml(root, '''
 <svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
-<div class="logo p" style="--x:120;--y:140" role="img" aria-label="Hoppel">
+<div class="logo p" style="--x:120;--y:140${app.introRunning ? ';visibility:hidden' : ''}" role="img" aria-label="Hoppel">
   <span class="t1">H</span><span class="t2">O</span><span class="t3">P</span><span class="t4">P</span><span class="t1">E</span><span class="t2">L</span>
 </div>
 <p class="tagline p" data-fit style="--x:124;--y:330">${esc(t('tagline'))}</p>
 <div class="menu p" style="--x:120;--y:430;width:calc(var(--u)*968)">
-  <button class="answer" data-k="1"><span class="key k1">1</span><span class="label"><b>${esc(t('solo'))}</b><i>${esc(t('soloSub'))}</i></span></button>
-  <button class="answer" data-k="2"><span class="key k2">2</span><span class="label"><b>${esc(t('duo'))}</b><i>${esc(t('duoSub'))}</i></span></button>
-  <button class="answer" data-k="3"><span class="key k3">3</span><span class="label"><b>${esc(t('topics'))}</b><i>${esc(n == 1 ? t('topicsSub1') : t('topicsSub', {'n': n}))}</i></span></button>
-  <button class="answer" data-k="4"><span class="key k4">4</span><span class="label"><b>${esc(t('settings'))}</b><i>${esc(t('settingsSub'))}</i></span></button>
+  ${_card(0, t('solo'), t('soloSub'))}
+  ${_card(1, t('duo'), t('duoSub'))}
+  ${_card(2, t('topics'), n == 1 ? t('topicsSub1') : t('topicsSub', {'n': n}))}
+  ${_card(3, t('settings'), t('settingsSub'))}
 </div>
-<div class="hint p" data-fit style="--x:120;--y:830"><span>${esc(t('hint'))}</span> <span class="dots"><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i></span></div>
+${legendHtml(prev: t('prev'), ok: t('choose'), next: t('next'), x: 120, y: 858, width: 968)}
 <div class="lang p" style="--x:1380;--y:44" role="group" aria-label="Dil / Language">
   <button class="${s.dil == 'tr' ? 'on' : ''}" data-lang="tr" aria-pressed="${s.dil == 'tr'}">${esc(t('langTr'))}</button>
   <button class="${s.dil == 'en' ? 'on' : ''}" data-lang="en" aria-pressed="${s.dil == 'en'}">${esc(t('langEn'))}</button>
 </div>
-<button class="round p snd${off ? ' is-off' : ''}" style="--x:1656;--y:44" aria-label="${esc(off ? t('musicOff') : t('musicOn'))}" title="${esc(off ? t('musicOff') : t('musicOn'))}"><svg><use href="#i-music"/></svg></button>
+${volumeHtml(x: 1656, y: 44)}
 <button class="round p quit" style="--x:1776;--y:44" aria-label="${esc(t('quit'))}" title="${esc(t('quit'))}"><svg><use href="#i-exit"/></svg></button>
 <div class="flight" data-flight><div class="bob">
   <svg class="rope" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"><path d="M1434 228 L1522 275 L1434 342"/></svg>
@@ -56,10 +70,15 @@ class StartScreen extends Screen {
 <div class="bunny p sz" style="--x:1169;--y:587;--w:323;--h:400" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-happy"/></svg></div>
 <div class="carrot p sz" style="--x:1640;--y:740;--w:170;--h:265" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
 ''');
-    for (final b in qa(root, '.menu .answer')) {
-      final k = int.parse(b.getAttribute('data-k')!);
-      onClick(b, () => onButton(k));
+    _items = qa(root, '.menu .answer');
+    for (var i = 0; i < _items.length; i++) {
+      onClick(_items[i], () {
+        _setFocus(i);
+        _activate(i);
+      });
+      _items[i].addEventListener('mouseenter', ((web.Event _) => _setFocus(i)).toJS);
     }
+    bindLegend(this);
     for (final b in qa(root, '.lang button')) {
       final code = b.getAttribute('data-lang')!;
       onClick(b, () {
@@ -69,15 +88,33 @@ class StartScreen extends Screen {
       });
     }
     onClick(q(root, '.quit'), () => app.send({'tip': 'cikis'}));
-    onClick(q(root, '.snd'), () {
-      app.toggleMusic();
-      render();
-    });
+    bindVolume(this);
     _bob = q(root, '.bob');
     if (!reducedMotion) {
       G.to(_bob!, {'yPercent': -0.9, 'duration': 1.3, 'ease': 'sine.inOut', 'yoyo': true, 'repeat': -1});
     }
+    _setFocus(_focus);
     fitText(root);
+  }
+
+  void _setFocus(int i) {
+    _focus = i;
+    for (var j = 0; j < _items.length; j++) {
+      _items[j].classList.toggle('is-focus', j == i);
+    }
+  }
+
+  void _activate(int i) {
+    switch (i) {
+      case 0:
+        app.chooseSteps('tek');
+      case 1:
+        app.chooseSteps('iki');
+      case 2:
+        app.toTopics();
+      case 3:
+        app.toSettings();
+    }
   }
 
   @override
@@ -86,16 +123,14 @@ class StartScreen extends Screen {
   }
 
   @override
-  void onButton(int button) {
+  void onButton(int button, [int set = 0]) {
     switch (button) {
-      case 1:
-        app.chooseSteps('tek');
-      case 2:
-        app.chooseSteps('iki');
-      case 3:
-        app.toTopics();
-      case 4:
-        app.toSettings();
+      case navPrev:
+        _setFocus(wrapIndex(_focus - 1, _items.length));
+      case navOk:
+        _activate(_focus);
+      case navNext:
+        _setFocus(wrapIndex(_focus + 1, _items.length));
     }
   }
 

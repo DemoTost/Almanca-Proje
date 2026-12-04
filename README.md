@@ -1,13 +1,14 @@
 # Hoppel
 
 A picture quiz for learning German nouns with their articles (der / die / das), made for Turkish high‑school students.
-A picture flies in on a plane, four answers appear, and players pick one with four round colored buttons. Every right answer makes the bunny hop one stone closer to its carrot.
+A picture flies in on a plane, three answers appear, and players pick one with three round colored buttons. Every right answer makes the bunny hop one stone closer to its carrot.
 
-- **Solo** or **two players** (blue and red take turns on the same four buttons)
+- **Solo** or a **two-player race** on a split screen: blue plays the left half, red the right half, each with their own questions and their own set of three buttons
 - Before each match, choose how many steps to the carrot: 5, 10, 15, 20, 25 or 30
 - Menus in **Turkish and English**; the German words stay German
 - Designed for a classroom projector and for laptops: big text, high contrast, a **reduce motion** option and an **OpenDyslexic** font option
-- Works with four Bluetooth buttons (blue, green, yellow, red), the keyboard (1–4) or the mouse
+- Works with two sets of three Bluetooth buttons (blue, green, yellow), the keyboard (1–3 and 4–6) or the mouse
+- A short logo animation plays when the app opens (any button skips it; it is off when motion is reduced)
 
 This is a new front end for the original Windows quiz game in `game/`.
 
@@ -80,22 +81,37 @@ This packs everything (.NET, the front end, pictures and sounds) into `app/dist/
 
 ## Controls
 
-| Button | Key | In a match | In menus |
-|---|---|---|---|
-| Blue | 1 | Answer 1 | Varies by screen; shown at the bottom |
-| Green | 2 | Answer 2 | |
-| Yellow | 3 | Answer 3 | |
-| Red | 4 | Answer 4 | |
-| | Esc | Back to the menu | Back |
-| | F11 | Full screen | Full screen |
+There are **two sets of three round buttons**: one set for the blue player and one for the red player. Each set has a blue (1), a green (2) and a yellow (3) button.
 
-To use Bluetooth buttons that send other keys, open **Ayarlar → Düğmeleri tanıt** and press blue, green, yellow and red when asked.
+| Button | Blue set key | Red set key | In a match | In menus |
+|---|---|---|---|---|
+| Blue | 1 | 4 | Answer 1 | ◀ Previous |
+| Green | 2 | 5 | Answer 2 | ✓ Select |
+| Yellow | 3 | 6 | Answer 3 | ▶ Next |
+| | Esc | | Back to the menu | Back |
+| | F11 | | Full screen | Full screen |
+
+- In menus every screen has a **Back** item (the last topic tile, the last settings row, the first pill on the steps screen), so nothing needs a fourth button.
+- **Solo:** either set answers. **Two players:** the blue set answers the left half, the red set the right half. A mouse click on a card answers for the half that card is on.
+
+### Connecting the Bluetooth buttons
+
+Hoppel has no "connect" button of its own: the buttons connect to **Windows**, not to the app.
+
+1. Pair each button set once in Windows: **Settings → Bluetooth & devices → Add device → Bluetooth**. They show up as a keyboard.
+2. Open Hoppel. Every press arrives as a key press straight away; there is nothing to connect inside the app.
+3. If the buttons send keys other than 1–6, open **Ayarlar → Düğmeleri tanıt** and press the blue set's 1, 2, 3, then the red set's 1, 2, 3 when asked. The new keys work at once, without a restart, and are saved.
+
+The Hoppel window must be the active window, as with any keyboard. Buttons that work as game controllers or use their own Bluetooth app (not a keyboard) are not supported yet.
 
 ## Rules
 
-- A right answer gives +5 points (one stone). A wrong answer takes −2 points, but never below 0.
+- A right answer moves the bunny one stone forward (+5 points). A wrong answer moves it one stone back (−5 points), but never behind the start.
 - The first player to reach *steps × 5* points wins (20 steps = 100 points, as in the original game).
 - Each new question is locked for 750 ms so nobody can answer before seeing it.
+- **Two-player race:** the screen is split in two. Each player gets their own questions and plays at their own speed; nobody waits for the other. The first bunny to reach its carrot wins.
+
+Music and sound-effect volume: hover the music icon (start screen or one-player game) and drag the slider for each, or use the sliders in the "Müzik" and "Ses efektleri" rows in Settings (button 2 steps Off → 20% → … → 100% → Off).
 
 Settings are saved in `%APPDATA%\Hoppel\ayarlar.json`.
 

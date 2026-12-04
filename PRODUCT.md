@@ -20,7 +20,7 @@ Turkish‑speaking high‑school students, aged 14–18, who are beginners in Ge
 
 They play:
 - solo, or
-- two players taking turns;
+- two players racing on a split screen, each with their own questions;
 
 and they play either:
 - in a classroom on a projector or TV, where classmates watch from about 2–6 m away, or
@@ -36,16 +36,16 @@ Success means students:
 
 ## Positioning
 
-A picture‑quiz game for German vocabulary, played with 4 physical round Bluetooth buttons (blue, green, yellow, red). This makes it a shared, physical classroom game rather than a solo phone app.
+A picture‑quiz game for German vocabulary, played with two sets of 3 physical round Bluetooth buttons (blue, green, yellow), one set per player. This makes it a shared, physical classroom game rather than a solo phone app.
 
 ## Operating Context
 
-- **Input:** 4 physical round buttons, each mapped to answer 1–4. Which keys the buttons send is not decided yet, so the mapping must be configurable (default keys 1–4). Mouse and touch also work.
+- **Input:** two sets of 3 physical round buttons (one per player). In a match each button is answer 1–3; in menus 1 = previous, 2 = select, 3 = next, and every menu has a Back item. Which keys the buttons send is not decided yet, so the mapping must be configurable (default keys 1–3 for blue, 4–6 for red). Mouse and touch also work.
 - **Modes:**
   - **Solo.**
-  - **Versus:** blue player against red player. They take turns on the same 4 buttons.
-- **Rules,** kept from the original game:
-  - +5 per correct answer, −2 per wrong answer (never below 0), first to reach 100 wins;
+  - **Versus (race):** split screen, blue on the left and red on the right. Each player has their own questions and answers on their own set, independently of the other. First to reach the carrot wins.
+- **Rules:**
+  - one stone forward per correct answer (+5), one stone back per wrong answer (−5, never below 0; the user changed this from the original −2), first to reach the carrot wins;
   - a 750 ms lock on each new question.
 - **Menu language:** a TR/EN toggle.
 
@@ -60,7 +60,7 @@ A picture‑quiz game for German vocabulary, played with 4 physical round Blueto
 
 - **Name:** "Hoppel" (working name).
 - **Mascot:** a bunny and a carrot.
-- **Answer buttons:** round, colored blue, green, yellow and red, matching the physical buttons.
+- **Answer buttons:** round, colored blue, green and yellow, matching the physical buttons (red stays as the second player's color).
 - **Tone:** fun and not crowded, easy to read and learn. Suited to high‑school students: playful but not childish.
 
 ## Evidence on Hand
@@ -72,14 +72,14 @@ A picture‑quiz game for German vocabulary, played with 4 physical round Blueto
 
 ## Product Principles
 
-- One task per screen: a picture, four answers, nothing else competing.
+- One task per screen: a picture, three answers, nothing else competing.
 - Mistakes teach rather than punish: always show the right answer.
 - Everything is readable from the back of a classroom.
 - Fun comes from motion and the mascot, not from clutter.
 
 ## Accessibility & Inclusion
 
-- Never use color as the only cue: each answer also has its number 1–4, and results get a ✓/✗ icon.
+- Never use color as the only cue: each answer also has its number 1–3, and results get a ✓/✗ icon.
 - Text contrast meets WCAG AA.
 - Respect reduced motion, through the system setting and an in‑app toggle.
 - The Turkish UI must render ç, ğ, ı, İ, ö, ş, ü correctly, and German text must render ä, ö, ü, ß correctly.

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
@@ -17,6 +18,13 @@ class ResultsScreen extends Screen {
   final String mode;
   final Map<String, dynamic> message;
   Timer? _confettiTimer;
+  List<web.HTMLElement> _items = [];
+
+  /// 0 = Tekrar oyna, 1 = Ana menü.
+  int _focus = 0;
+
+  /// Maçın son cevabıyla basılan düğme hemen "Tekrar oyna"yı tetiklemesin.
+  final _shownAt = DateTime.now();
   web.HTMLElement? _host;
 
   Map<String, dynamic> _stat(String id) => ((message['istatistik'] as Map?)?[id] as Map?)?.cast<String, dynamic>() ?? {};
@@ -44,15 +52,18 @@ class ResultsScreen extends Screen {
 <p class="stats p" style="--y:280;margin:0">$stats</p>
 <div class="bunny p sz" style="--x:750;--y:447;--w:360;--h:447;color:$hat" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-celebrate"/></svg></div>
 <div class="carrot p sz" style="--x:1140;--y:690;--w:136;--h:212" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot-bitten"/></svg></div>
-<div class="menu p" style="--x:420;--y:925;width:calc(var(--u)*1080)">
-  <button class="answer" data-k="1" style="height:calc(var(--u)*124)"><span class="key k1">1</span><span class="label"><b>${esc(t('again'))}</b></span></button>
-  <button class="answer" data-k="2" style="height:calc(var(--u)*124)"><span class="key k2">2</span><span class="label"><b>${esc(t('menu'))}</b></span></button>
+<div class="menu p" style="--x:300;--y:925;width:calc(var(--u)*1000)">
+  <button class="answer" data-i="0" style="height:calc(var(--u)*124)"><span class="key ico"><svg aria-hidden="true"><use href="#i-replay"/></svg></span><span class="label"><b>${esc(t('again'))}</b></span></button>
+  <button class="answer" data-i="1" style="height:calc(var(--u)*124)"><span class="key ico"><svg aria-hidden="true"><use href="#i-home"/></svg></span><span class="label"><b>${esc(t('menu'))}</b></span></button>
 </div>
+${navPillHtml(x: 1340, y: 950)}
 ''');
-    for (final b in qa(root, '.menu .answer')) {
-      final k = int.parse(b.getAttribute('data-k')!);
-      onClick(b, () => onButton(k));
+    _items = qa(root, '.menu .answer');
+    for (var i = 0; i < _items.length; i++) {
+      onClick(_items[i], () => _activate(i));
+      _items[i].addEventListener('mouseenter', ((web.Event _) => _setFocus(i)).toJS);
     }
+    _setFocus(_focus);
     fitText(root);
   }
 
@@ -65,7 +76,7 @@ class ResultsScreen extends Screen {
     root.appendChild(host);
     _host = host;
     final pieces = confetti(host, 930, 640, 26, 300);
-    G.from(pieces, {'--x': 930, '--y': 640, 'scale': 0, 'duration': 0.7, 'ease': 'power3.out', 'stagger': 0.01});
+    burstConfetti(pieces, 930, 640, duration: 0.7);
     G.to(pieces, {'opacity': 0, 'duration': 0.3, 'delay': 0.8});
     _confettiTimer = Timer(const Duration(milliseconds: 1300), () => host.remove());
     G.fromTo(q(root, '.bunny'), {'y': 40, 'scale': 0.9}, {'y': 0, 'scale': 1, 'duration': 0.6, 'ease': 'back.out(2)'});
@@ -77,10 +88,32 @@ class ResultsScreen extends Screen {
     _host?.remove();
   }
 
+  void _setFocus(int i) {
+    _focus = i;
+    for (var j = 0; j < _items.length; j++) {
+      _items[j].classList.toggle('is-focus', j == i);
+    }
+  }
+
+  void _activate(int i) {
+    if (i == 0) {
+      app.startGame(mode);
+    } else {
+      app.toStart();
+    }
+  }
+
   @override
-  void onButton(int button) {
-    if (button == 1) app.startGame(mode);
-    if (button == 2) app.toStart();
+  void onButton(int button, [int set = 0]) {
+    if (DateTime.now().difference(_shownAt).inMilliseconds < 900) return;
+    switch (button) {
+      case navPrev:
+        _setFocus(wrapIndex(_focus - 1, _items.length));
+      case navOk:
+        _activate(_focus);
+      case navNext:
+        _setFocus(wrapIndex(_focus + 1, _items.length));
+    }
   }
 
   @override

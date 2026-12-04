@@ -22,12 +22,18 @@ class Settings {
   String dil = 'tr';
   bool ses = true;
   bool muzik = true;
+  /// Müzik sesi, yüzde 0–100.
+  int muzikSes = 60;
+  /// Doğru/yanlış efekt sesi, yüzde 0–100.
+  int efektSes = 70;
   bool hareketAzalt = false;
   bool tamEkran = false;
   String font = 'uygulama';
   /// Havuca kaç adım (doğru cevap). Kazanma puanı = adim × 5.
   int adim = 20;
   static const adimSecenekleri = [5, 10, 15, 20, 25, 30];
+  /// İki takım × 3 düğme = 6 giriş: [mavi 1, mavi 2, mavi 3, kırmızı 1, kırmızı 2, kırmızı 3].
+  /// Her giriş o düğmenin gönderdiği KeyboardEvent.code değerleri.
   List<List<String>> tuslar = defaultKeys();
   List<int> seciliKonular = [1, 2, 3, 5, 6];
 
@@ -36,12 +42,16 @@ class Settings {
         ['Digit2', 'Numpad2'],
         ['Digit3', 'Numpad3'],
         ['Digit4', 'Numpad4'],
+        ['Digit5', 'Numpad5'],
+        ['Digit6', 'Numpad6'],
       ];
 
   void read(Map<String, dynamic> j) {
     dil = j['dil'] == 'en' ? 'en' : 'tr';
     ses = j['ses'] as bool? ?? true;
     muzik = j['muzik'] as bool? ?? true;
+    muzikSes = ((j['muzikSes'] as num?)?.toInt() ?? 60).clamp(0, 100);
+    efektSes = ((j['efektSes'] as num?)?.toInt() ?? 70).clamp(0, 100);
     hareketAzalt = j['hareketAzalt'] as bool? ?? false;
     tamEkran = j['tamEkran'] as bool? ?? false;
     final f = j['font'];
@@ -49,7 +59,8 @@ class Settings {
     final a = (j['adim'] as num?)?.toInt() ?? 20;
     adim = adimSecenekleri.contains(a) ? a : 20;
     final keys = j['tuslar'];
-    if (keys is List && keys.length == 4) {
+    // Eski (4 düğmeli) kayıtlar yok sayılır: varsayılan 1-2-3 / 4-5-6 kullanılır.
+    if (keys is List && keys.length == keySlots) {
       tuslar = [for (final k in keys) [for (final c in k as List) c as String]];
     }
     final topics = j['seciliKonular'];
@@ -60,6 +71,8 @@ class Settings {
         'dil': dil,
         'ses': ses,
         'muzik': muzik,
+        'muzikSes': muzikSes,
+        'efektSes': efektSes,
         'hareketAzalt': hareketAzalt,
         'tamEkran': tamEkran,
         'font': font,
@@ -68,6 +81,11 @@ class Settings {
         'seciliKonular': seciliKonular,
       };
 }
+
+/// Takım başına fiziksel düğme sayısı ve takım sayısı.
+const buttonsPerSet = 3;
+const buttonSets = 2;
+const keySlots = buttonsPerSet * buttonSets;
 
 class AppState {
   List<TopicInfo> topics = [];

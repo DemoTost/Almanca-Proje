@@ -19,6 +19,7 @@ public sealed class Bridge
     readonly List<Topic> _topics;
     readonly Settings _settings;
     readonly GameEngine _engine = new();
+    bool _gameOverSent;
 
     public Bridge(CoreWebView2 web, MainForm form, List<Topic> topics, Settings settings)
     {
@@ -46,14 +47,15 @@ public sealed class Bridge
                 break;
 
             case "cevap":
-                var result = _engine.Answer((int?)msg["secim"] ?? 0);
+                var result = _engine.Answer((int?)msg["secim"] ?? 0, (string?)msg["oyuncu"]);
                 if (result != null) SendResult(result);
                 break;
 
             case "devam":
-                if (!_engine.AwaitingNext) break;
-                if (_engine.Winner != null) SendGameOver();
-                else SendQuestion(_engine.NextQuestion());
+                // Her oyuncunun kendi soru akışı var: "devam" sadece o oyuncuya yeni soru getirir.
+                if (_engine.Winner != null) { SendGameOver(); break; }
+                var who = (string?)msg["oyuncu"];
+                if (_engine.IsRunning && _engine.IsAwaitingNext(who)) SendQuestion(_engine.NextQuestion(who));
                 break;
 
             case "ayarlar":
@@ -116,7 +118,8 @@ public sealed class Bridge
             return;
         }
         _engine.Start(versus, chosen, _settings.Adim * GameEngine.CorrectPoints);
-        SendQuestion(_engine.NextQuestion());
+        _gameOverSent = false;
+        foreach (var p in _engine.Players) SendQuestion(_engine.NextQuestion(p.Id));
     }
 
     void SendQuestion(GameEngine.Question q)
@@ -128,7 +131,7 @@ public sealed class Bridge
             konu = q.Item.TopicId,
             resim = ContentUrl(q.Item.RelativePath),
             secenekler = q.Options,
-            sira = q.PlayerId,
+            oyuncu = q.PlayerId,
             hedefPuan = _engine.WinScore,
             kilitMs = (int)GameEngine.AnswerLock.TotalMilliseconds,
         });
@@ -151,6 +154,8 @@ public sealed class Bridge
 
     void SendGameOver()
     {
+        if (_gameOverSent) return;   // iki oyuncunun "devam"ı da gelebilir: bir kez gönder
+        _gameOverSent = true;
         Send(new
         {
             tip = "oyunBitti",
@@ -175,11 +180,13 @@ public sealed class Bridge
         _settings.Dil = incoming.Dil == "en" ? "en" : "tr";
         _settings.Ses = incoming.Ses;
         _settings.Muzik = incoming.Muzik;
+        _settings.MuzikSes = Settings.NormalizeYuzde(incoming.MuzikSes);
+        _settings.EfektSes = Settings.NormalizeYuzde(incoming.EfektSes);
         _settings.HareketAzalt = incoming.HareketAzalt;
         _settings.TamEkran = incoming.TamEkran;
         _settings.Font = Settings.NormalizeFont(incoming.Font);
         _settings.Adim = Settings.NormalizeAdim(incoming.Adim);
-        if (incoming.Tuslar.Count == 4) _settings.Tuslar = incoming.Tuslar;
+        if (incoming.Tuslar.Count == Settings.KeySlots) _settings.Tuslar = incoming.Tuslar;
         _settings.SeciliKonular = incoming.SeciliKonular;
         _settings.Save();
         if (fullscreenChanged) _form.SetFullscreen(_settings.TamEkran);

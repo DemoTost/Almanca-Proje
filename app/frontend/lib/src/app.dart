@@ -12,6 +12,7 @@ import 'gsap.dart';
 import 'i18n.dart';
 import 'input.dart';
 import 'screens/game.dart';
+import 'screens/intro.dart';
 import 'screens/results.dart';
 import 'screens/screen.dart';
 import 'screens/settings.dart';
@@ -30,6 +31,10 @@ class App {
   String lastMode = 'tek';
 
   bool _started = false;
+  bool _introShown = false;
+
+  /// Açılış logosu oynarken ana menünün kendi logosu gizli kalır.
+  bool introRunning = false;
   Timer? _toastTimer, _resizeTimer;
   web.HTMLElement? _toast;
 
@@ -87,14 +92,25 @@ class App {
     if (!_started) {
       _started = true;
       input
-        ..onButton = ((b) => current?.onButton(b))
+        ..onButton = ((b, set) => current?.onButton(b, set))
         ..onBack = (() => current?.onBack())
         ..onFullscreen = fullscreenToggle
         ..onAnyKey = _tryAudio
         ..attach();
     }
     await _preloadFonts();
-    toStart();
+    if (!_introShown && !reducedMotion) {
+      // Açılış logosu: bitince logo ana menüdeki yerine oturur (toStart'ı kendisi çağırır).
+      _introShown = true;
+      introRunning = true;
+      Intro(this, onDone: () {
+        introRunning = false;
+        final s = current;
+        if (s is StartScreen) s.showLogo();
+      }).play();
+    } else {
+      toStart();
+    }
     // Yazı tipleri sonradan yüklenirse ölçüler değişir.
     unawaited(web.document.fonts.ready.toDart.then((_) => fitAll(stage)).catchError((Object _) {}));
   }
@@ -183,8 +199,11 @@ class App {
     final old = current;
     old?.leave();
     current = next;
-    next.enter();
+    // Önce sahneye ekle, sonra çiz: enter() içindeki animasyonlar (ör. konfeti) elemanın
+    // CSS değerlerini okur; sayfaya eklenmemiş elemanda bunlar boş gelir ve parçalar 0,0'a
+    // (sol üst köşeye) uçuyordu.
     stage.appendChild(next.root);
+    next.enter();
     fitAll(next.root); // ölçüm için eleman sayfada olmalı
     if (old != null) {
       final oldRoot = old.root;
