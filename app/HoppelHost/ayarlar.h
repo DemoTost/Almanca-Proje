@@ -7,7 +7,7 @@ const int TUS_SAYISI = 6;
 inline vector<vector<string>> varsayilan_tuslar(){
     vector<vector<string>> r;
     for(int i = 1; i <= TUS_SAYISI; i++){
-        r.push_back({"Digit" + to_string(i), "Numpad" + to_string(i)});
+        r.push_back({"Digit" + to_string(i), "Numpad" + to_string(i)});//stringe ekleme amacı
     }
     return r;
 }
@@ -21,17 +21,17 @@ class ayarlar{
         int muzik_ses = 60;
         int efekt_ses = 70;
         bool hareket_azalt = false;
-        bool tam_ekran = false;
+        bool tam_ekran = true;
         string font = "uygulama";
         int adim = 20;
         vector<vector<string>> tuslar = varsayilan_tuslar();
-        vi konular = {1, 2, 3, 5, 6};
+        vi konular = {1, 2, 4, 3, 5, 6};
         bool konular_yok = false;
 };
 
 ayarlar ayar;
-fs::path ayar_yolu;
-function<void(bool)> tam_ekran_yap;
+fs::path ayar_yolu;//bak
+function<void(bool)> tam_ekran_yap;//böyle functiona gerek var mı
 int adimlar[6] = {5, 10, 15, 20, 25, 30};
 
 inline string font_duzelt(string f){
@@ -40,7 +40,9 @@ inline string font_duzelt(string f){
 }
 
 inline int yuzde_duzelt(int v){
-    return max(0, min(100, v));
+    if(v > 100) return 100;
+    if(v < 0) return 0;
+    return v;
 }
 
 inline int adim_duzelt(int a){
@@ -51,7 +53,7 @@ inline int adim_duzelt(int a){
 }
 
 inline bool int_mi(js& x, int& v){
-    if(x.is_number_unsigned()){
+    if(x.is_number_unsigned()){//signed veya float ise false
         unsigned long long a = x.get<unsigned long long>();
         if(a > INT_MAX) return false;
         v = a;
@@ -68,13 +70,13 @@ inline bool int_mi(js& x, int& v){
 
 inline bool sayi_mi(js& x, int& v){
     if(int_mi(x, v)) return true;
-    if(!x.is_string()) return false;
+    if(!x.is_string()) return false;//float da hata olmazmı
     string s = x.get<string>();
     if(s.empty()) return false;
     long long a = 0;
     int i = 0;
     bool eksi = false;
-    if(s[0] == '-' || s[0] == '+'){
+    if(s[0] == '-' || s[0] == '+'){//burayı anlamadım
         eksi = s[0] == '-';
         i = 1;
     }
@@ -82,9 +84,9 @@ inline bool sayi_mi(js& x, int& v){
     for(; i < s.size(); i++){
         if(s[i] < '0' || s[i] > '9') return false;
         a = a * 10 + (s[i] - '0');
-        if(a > 2147483648LL) return false;
+        if(a > 2147483648LL) return false;//bu neyin sınırı
     }
-    if(eksi) a = -a;
+    if(eksi) a = -a;//direk üstte abs alabilirdik
     if(a < INT_MIN || a > INT_MAX) return false;
     v = a;
     return true;
