@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ortak.h"
 #include "oyun.h"
 #include "ayarlar.h"
 

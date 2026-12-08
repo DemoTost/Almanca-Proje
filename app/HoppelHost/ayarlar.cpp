@@ -1,4 +1,5 @@
 #include "ayarlar.h"
+#include "ortak.h"
 #include "oyun.h"
 
 vector<vector<string>> varsayilan_tuslar(){

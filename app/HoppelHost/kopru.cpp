@@ -1,4 +1,7 @@
 #include "kopru.h"
+#include "ortak.h"
+#include "oyun.h"
+#include "ayarlar.h"
 
 bool oyun_bitti_gitti = false;
 

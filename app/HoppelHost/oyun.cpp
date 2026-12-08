@@ -1,4 +1,5 @@
 #include "oyun.h"
+#include "ortak.h"
 
 string adlar[11][2] = {
     {"Giysiler", "Clothes"},

@@ -6,6 +6,9 @@
 #include <WebView2.h>
 #include <WebView2EnvironmentOptions.h>
 
+#include "ortak.h"
+#include "oyun.h"
+#include "ayarlar.h"
 #include "kopru.h"
 #include "paket.h"
 

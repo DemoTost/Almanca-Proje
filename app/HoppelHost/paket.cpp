@@ -1,4 +1,5 @@
 #include "paket.h"
+#include "ortak.h"
 
 u64 paket_hash = 14695981039346656037ULL;
 

@@ -1,5 +1,6 @@
 #include <bits/stdc++.h>
 
+#include "ortak.h"
 #include "paket.h"
 
 inline int calistir(vector<string>& args){
