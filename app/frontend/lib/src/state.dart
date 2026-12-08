@@ -35,7 +35,9 @@ class Settings {
   /// İki takım × 3 düğme = 6 giriş: [mavi 1, mavi 2, mavi 3, kırmızı 1, kırmızı 2, kırmızı 3].
   /// Her giriş o düğmenin gönderdiği KeyboardEvent.code değerleri.
   List<List<String>> tuslar = defaultKeys();
-  List<int> seciliKonular = [1, 2, 3, 5, 6];
+  /// Host'un "baslangic" JSON'undaki seciliKonular; gelmezse (null) AppState.selectAllIfEmpty
+  /// host'un gönderdiği konulardan içeriği olanların hepsini seçer.
+  List<int> seciliKonular = [];
 
   static List<List<String>> defaultKeys() => [
         ['Digit1', 'Numpad1'],
@@ -97,6 +99,11 @@ class AppState {
   List<int> get chosenPlayable =>
       [for (final t in playable) if (settings.seciliKonular.contains(t.id)) t.id];
   TopicInfo? topic(int id) => topics.where((t) => t.id == id).firstOrNull;
+
+  /// Seçili konu yoksa host'tan gelen konulardan oynanabilir olanların hepsini seç.
+  void selectAllIfEmpty() {
+    if (chosenPlayable.isEmpty) settings.seciliKonular = [for (final t in playable) t.id];
+  }
 }
 
 final state = AppState();

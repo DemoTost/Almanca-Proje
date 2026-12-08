@@ -52,7 +52,8 @@ class MockBridge extends Bridge {
         ['Digit1', 'Numpad1'], ['Digit2', 'Numpad2'], ['Digit3', 'Numpad3'],
         ['Digit4', 'Numpad4'], ['Digit5', 'Numpad5'], ['Digit6', 'Numpad6'],
       ],
-      'seciliKonular': [1, 2, 3, 5, 6],
+      // Seçim gönderilmez: arayüz "baslangic"taki konulardan içeriği olanların hepsini seçer.
+      'seciliKonular': null,
     };
   }
 

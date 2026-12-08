@@ -84,6 +84,7 @@ class App {
       for (final j in m['konular'] as List) TopicInfo.fromJson(j as Map<String, dynamic>),
     ];
     state.settings.read(m['ayarlar'] as Map<String, dynamic>);
+    state.selectAllIfEmpty();
     state.sounds = {for (final e in (m['sesler'] as Map).entries) e.key as String: e.value as String};
     state.lockMs = ((m['kurallar'] as Map)['kilitMs'] as num?)?.toInt() ?? 750;
     lang = state.settings.dil;
