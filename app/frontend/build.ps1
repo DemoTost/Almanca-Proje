@@ -1,5 +1,5 @@
 # Hoppel arayüzünü derler: Dart -> JavaScript, sonra web\ dosyalarını build\ klasörüne kopyalar.
-# HoppelHost (dotnet build) build\ klasörünü ui\ olarak çıktıya kopyalar.
+# HoppelHost (cmake --build) build\ klasörünü ui\ olarak çıktıya kopyalar.
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 

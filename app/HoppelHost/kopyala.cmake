@@ -1,0 +1,6 @@
+if(NOT IS_DIRECTORY "${KAYNAK}")
+  message(WARNING "Klasor bulunamadi, kopyalanmadi: ${KAYNAK}")
+  return()
+endif()
+file(MAKE_DIRECTORY "${HEDEF}")
+file(COPY "${KAYNAK}/" DESTINATION "${HEDEF}")

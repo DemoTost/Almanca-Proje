@@ -10,7 +10,7 @@ web
 
 The front end is Dart (`package:web`, compiled to JavaScript) with GSAP 3.15.1 for animation. GSAP comes from a local file copied from `Projects\Website\libs\gsap`; no CDN.
 
-It runs inside a C# .NET 9 WinForms host (`HoppelHost`) through WebView2. The host holds a C# copy of the game rules and talks to the front end with JSON web messages. The contract is in `app/ENTEGRASYON.md`, written in Turkish.
+It runs inside a native C++ Win32 host (`HoppelHost`) through WebView2. The host holds a C++ copy of the game rules and talks to the front end with JSON web messages. The contract is in `app/ENTEGRASYON.md`, written in Turkish.
 
 The original game (`game/Game.exe`, a compiled C# WinForms app by another author, no source) is left untouched.
 

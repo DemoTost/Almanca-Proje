@@ -1,7 +1,7 @@
 # Hoppel — Entegrasyon Rehberi
 
-Bu belge, orijinal oyunun (`game\Game.exe`) sahibi için yazıldı. Amaç: **kendi C# kodunuzu bu arayüze bağlamanız.**
-Arayüz (Dart + GSAP) sadece görüntü ve düğme/tuş girişini yapar; kurallar ve içerik C# tarafındadır.
+Bu belge, orijinal oyunun (`game\Game.exe`) sahibi için yazıldı. Amaç: **kendi kodunuzu bu arayüze bağlamanız.**
+Arayüz (Dart + GSAP) sadece görüntü ve düğme/tuş girişini yapar; kurallar ve içerik host (C++) tarafındadır.
 `game\` klasörüne hiçbir şey yazılmaz, sadece okunur.
 
 ## 1. Mimari ve klasörler
@@ -14,17 +14,20 @@ Almanca Proje\
       web\                 index.html, styles.css, main.dart, fonts\, vendor\gsap.min.js
       lib\src\             app.dart, bridge.dart, input.dart, sound.dart, screens\*.dart ...
       build.ps1 / build.bat  -> build\ klasörünü üretir
-    HoppelHost\            C# (.NET 9 WinForms + WebView2) — arayüzü barındırır, kuralları taşır
-      Content.cs           konular ve resimler
-      GameEngine.cs        kurallar (tek oyuncu + iki oyunculu yarış)
-      Settings.cs          %APPDATA%\Hoppel\ayarlar.json
-      Bridge.cs            mesajlaşma (bu belgenin konusu)
-      MainForm.cs          WebView2, sanal adresler, tam ekran
+    HoppelHost\            C++ (Win32 + WebView2 + WIL + nlohmann/json) — arayüzü barındırır, kuralları taşır
+      oyun.h               konular, resimler ve kurallar (tek oyuncu + iki oyunculu yarış)
+      ayarlar.h            %APPDATA%\Hoppel\ayarlar.json
+      kopru.h              mesajlaşma (bu belgenin konusu)
+      main.cpp             pencere, WebView2, sanal adresler, tam ekran
+      ortak.h              UTF-8/UTF-16 ve yüzde kodlama yardımcıları
+      paket.h, paketle.cpp tek dosya Hoppel.exe için paketleme ve ilk açılışta açma
+      hoppel.rc, hoppel.manifest, hoppel.ico   simge ve yüksek DPI bildirimi
+      CMakeLists.txt       derleme (WebView2, WIL ve nlohmann/json'ı kendisi indirir)
     ENTEGRASYON.md         bu belge
     Hoppel'i Başlat.bat
 ```
 
-Çıktı klasörü (`HoppelHost\bin\Debug\net9.0-windows\`):
+Çıktı klasörü (`HoppelHost\build\bin\Debug\`):
 
 ```
 Hoppel.exe
@@ -36,28 +39,28 @@ icerik\
 
 ### WebView2 ve iki sanal adres
 
-Arayüz dosya olarak (`file://`) değil, WebView2'nin sanal adresleriyle açılır (`MainForm.cs`):
+Arayüz dosya olarak (`file://`) değil, WebView2'nin sanal adresleriyle açılır (`main.cpp`):
 
 | Adres | Klasör | Erişim |
 |---|---|---|
 | `https://hoppel.arayuz/` | `<exe>\ui` | `DenyCors` |
 | `https://hoppel.icerik/` | `<exe>\icerik` | `Allow` (resim ve sesler farklı kökenden okunur) |
 
-```csharp
-core.SetVirtualHostNameToFolderMapping(Bridge.UiHost, uiRoot, CoreWebView2HostResourceAccessKind.DenyCors);
-core.SetVirtualHostNameToFolderMapping(Bridge.ContentHost, contentRoot, CoreWebView2HostResourceAccessKind.Allow);
-core.Navigate($"https://{Bridge.UiHost}/index.html");
+```cpp
+w3->SetVirtualHostNameToFolderMapping(L"hoppel.arayuz", ui_dizin.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
+w3->SetVirtualHostNameToFolderMapping(L"hoppel.icerik", icerik_dizin.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);
+web->Navigate(L"https://hoppel.arayuz/index.html");
 ```
 
 Müzik ve sesler kullanıcı dokunmadan çalabilsin diye WebView2 ortamı şu argümanla oluşturulur:
 
-```csharp
-var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
-var env = await CoreWebView2Environment.CreateAsync(null, userData, options);
-await _web.EnsureCoreWebView2Async(env);
+```cpp
+auto secenek = Make<CoreWebView2EnvironmentOptions>();
+secenek->put_AdditionalBrowserArguments(L"--autoplay-policy=no-user-gesture-required");
+CreateCoreWebView2EnvironmentWithOptions(nullptr, veri_dizin.c_str(), secenek.Get(), handler);
 ```
 
-Release derlemesinde geliştirici araçları, sağ tık menüsü ve tarayıcı kısayolları kapatılır (`#if !DEBUG`).
+Release derlemesinde geliştirici araçları, sağ tık menüsü ve tarayıcı kısayolları kapatılır (`#ifndef HOPPEL_DEBUG`; Debug derlemesinde `HOPPEL_DEBUG` tanımlıdır).
 Bilgisayarda **Microsoft Edge WebView2 Runtime** kurulu olmalıdır (Windows 10/11'de genelde vardır).
 
 ## 2. Derleme
@@ -66,29 +69,37 @@ Bilgisayarda **Microsoft Edge WebView2 Runtime** kurulu olmalıdır (Windows 10/
 # 1) Arayüz (Dart SDK gerekir: winget install Google.DartSDK)
 app\frontend\build.bat            # dart pub get + dart compile js -O2 -> app\frontend\build\
 
-# 2) C# (build\ klasörünü ui\ olarak kopyalar)
-dotnet build app\HoppelHost
+# 2) C++ host (Visual Studio 2022 "C++ ile masaüstü geliştirme" + CMake gerekir).
+#    WebView2, WIL ve nlohmann/json ilk yapılandırmada otomatik indirilir (internet gerekir).
+cmake -S app\HoppelHost -B app\HoppelHost\build -A x64
+cmake --build app\HoppelHost\build --config Debug
+#    -> app\HoppelHost\build\bin\Debug\Hoppel.exe
+#    Derleme sonunda frontend\build\ -> ui\, game\sorular\de -> icerik\sorular\de, game\sesler -> icerik\sesler kopyalanır.
 
 # 3) Çalıştır
 app\Hoppel'i Başlat.bat           # gerekirse kendisi derler
 ```
 
-Dağıtım için: `dotnet publish app\HoppelHost -c Release` (önce `build.bat`).
-Çıktıda `Hoppel.exe`, `ui\` ve `icerik\` birlikte kalmalıdır.
+Dağıtım için: `app\exe-olustur.bat` (tek dosya, aşağıdaki "Tek dosya Hoppel.exe" bölümü) ya da
+`cmake --build app\HoppelHost\build --config Release` (çıktı `build\bin\Release\`; `Hoppel.exe`, `ui\` ve `icerik\` birlikte kalmalıdır).
 
 ## 3. Mesajlaşma
 
 Her mesaj bir JSON nesnesidir ve **`tip`** alanı vardır. Alan adları Türkçe ve camelCase'tir.
 
-- **Arayüz → C#:** `window.chrome.webview.postMessage(obje)` — C# tarafında `CoreWebView2.WebMessageReceived`, `e.WebMessageAsJson`.
-- **C# → Arayüz:** `CoreWebView2.PostWebMessageAsJson(json)` — arayüzde `window.chrome.webview` "message" olayı.
+- **Arayüz → host:** `window.chrome.webview.postMessage(obje)` — host tarafında `add_WebMessageReceived`, `get_WebMessageAsJson`.
+- **Host → arayüz:** `ICoreWebView2::PostWebMessageAsJson(json)` — arayüzde `window.chrome.webview` "message" olayı. Mesaj bir JSON **nesnesi** olmalı (`PostWebMessageAsString` değil).
 
-```csharp
-core.WebMessageReceived += (_, e) => _bridge.OnMessage(e.WebMessageAsJson);
-void Send(object message) => _web.PostWebMessageAsJson(JsonSerializer.Serialize(message, Settings.Json));
+```cpp
+web->add_WebMessageReceived(Callback<ICoreWebView2WebMessageReceivedEventHandler>([](ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT {
+    wil::unique_cotaskmem_string metin;
+    if(SUCCEEDED(args->get_WebMessageAsJson(metin.put())) && metin) mesaj_al(dar(metin.get()));
+    return S_OK;
+}).Get(), &belirtec);
+// gonder(js m) -> yolla(m.dump(...)) -> web->PostWebMessageAsJson(...)
 ```
 
-### 3.1 Arayüz → C#
+### 3.1 Arayüz → host
 
 | `tip` | Ne zaman | Alanlar |
 |---|---|---|
@@ -113,39 +124,35 @@ void Send(object message) => _web.PostWebMessageAsJson(JsonSerializer.Serialize(
 { "tip": "cikis" }
 ```
 
-C# tarafında (`Bridge.OnMessage`):
+Host tarafında (`mesaj_al`, `kopru.h`; özet):
 
-```csharp
-switch ((string?)msg["tip"])
-{
-    case "hazir":      SendStart(); break;
-    case "oyunuBaslat": StartGame(msg); break;
-    case "cevap":
-        var result = _engine.Answer((int?)msg["secim"] ?? 0, (string?)msg["oyuncu"]);   // 750 ms kilidi ve geçersiz seçimi null döndürür
-        if (result != null) SendResult(result);
-        break;
-    case "devam":
-        // her oyuncunun kendi soru akışı var: "devam" sadece o oyuncuya yeni soru getirir
-        if (_engine.Winner != null) { SendGameOver(); break; }   // bir kez gönderilir
-        var who = (string?)msg["oyuncu"];
-        if (_engine.IsRunning && _engine.IsAwaitingNext(who)) SendQuestion(_engine.NextQuestion(who));
-        break;
-    case "ayarlar":    ApplySettings(msg["ayarlar"] as JsonObject); break;
-    case "anaMenu":    _engine.Stop(); break;
-    case "tamEkran":
-        _settings.TamEkran = !_settings.TamEkran;
-        _form.SetFullscreen(_settings.TamEkran);
-        _settings.Save();
-        Send(new { tip = "ayarlar", ayarlar = _settings });
-        break;
-    case "cikis":      _form.Close(); break;
+```cpp
+if(tip == "hazir") baslangic_yolla();
+else if(tip == "oyunuBaslat") oyunu_baslat(m);
+else if(tip == "cevap"){
+    sonuc r;   // 750 ms kilidi ve geçersiz seçimi false döndürür, sessizce yok sayılır
+    if(cevapla(secim, kim, r)) sonuc_yolla(r);
 }
+else if(tip == "devam"){
+    // her oyuncunun kendi soru akışı var: "devam" sadece o oyuncuya yeni soru getirir
+    if(kazanan != -1){ oyun_bitti_yolla(); return; }   // bir kez gönderilir
+    if(calisiyor && bekliyor_mu(kim)){ soru q = yeni_soru(kim); soru_yolla(q); }
+}
+else if(tip == "ayarlar") ayar_uygula(m["ayarlar"]);
+else if(tip == "anaMenu") durdur();
+else if(tip == "tamEkran"){
+    ayar.tam_ekran = !ayar.tam_ekran;
+    tam_ekran_yap(ayar.tam_ekran);
+    ayar_kaydet();
+    // ardından { "tip": "ayarlar", "ayarlar": ... } gönderilir
+}
+else if(tip == "cikis") pencere_kapat();
 ```
 
 **Akış (her oyuncu için ayrı):** `oyunuBaslat` → her oyuncuya bir `soru` (yarışta iki tane: `oyuncu: "mavi"` ve `oyuncu: "kirmizi"`) → (oyuncu basar) `cevap` → `sonuc` → arayüz animasyonu bitirir → `devam` (`oyuncu` ile) → o oyuncuya yeni `soru` … → bir `sonuc`'ta `bitti:true` → arayüz kutlama gösterir → `devam` → `oyunBitti`.
-Yani sıradaki soruyu C# kendiliğinden göndermez; **o oyuncunun `devam`ı gelmeden ona yeni soru gönderilmez.** Yarışta iki oyuncunun akışı birbirini beklemez.
+Yani sıradaki soruyu host kendiliğinden göndermez; **o oyuncunun `devam`ı gelmeden ona yeni soru gönderilmez.** Yarışta iki oyuncunun akışı birbirini beklemez.
 
-### 3.2 C# → Arayüz
+### 3.2 Host → arayüz
 
 **`baslangic`** — `hazir`'a cevap.
 
@@ -157,12 +164,9 @@ Yani sıradaki soruyu C# kendiliğinden göndermez; **o oyuncunun `devam`ı gelm
   "sesler": { "dogru": "https://hoppel.icerik/sesler/correct.wav", "yanlis": "https://hoppel.icerik/sesler/wrong.wav", "muzik": "https://hoppel.icerik/sesler/background.wav" },
   "kurallar": { "dogruPuan": 5, "yanlisPuan": 5, "kazanmaPuani": 100, "kilitMs": 750 } }
 ```
-```csharp
-Send(new { tip = "baslangic",
-    konular = _topics.Select(t => new { id = t.Id, ad = new { tr = t.NameTr, en = t.NameEn }, soruSayisi = t.Items.Count }),
-    ayarlar = _settings,
-    sesler = new { dogru = ContentUrl("sesler/correct.wav"), yanlis = ContentUrl("sesler/wrong.wav"), muzik = ContentUrl("sesler/background.wav") },
-    kurallar = new { dogruPuan = GameEngine.CorrectPoints, yanlisPuan = GameEngine.WrongPoints, kazanmaPuani = _settings.Adim * GameEngine.CorrectPoints, kilitMs = 750 } });
+```cpp
+// baslangic_yolla(): konular (11 konunun hepsi, id sırasıyla), ayar_json(ayar), sesler (icerik_url ile), kurallar
+kurallar["kazanmaPuani"] = ayar.adim * DOGRU_PUAN;   // kilitMs = 750
 ```
 `soruSayisi: 0` olan konu arayüzde "Yakında" görünür ve seçilemez.
 
@@ -172,14 +176,14 @@ Send(new { tip = "baslangic",
 { "tip": "soru", "no": 7, "konu": 2, "resim": "https://hoppel.icerik/sorular/de/2/die%20Zwiebel.png",
   "secenekler": ["die Kartoffel", "die Zwiebel", "die Tomate"], "oyuncu": "tek", "hedefPuan": 100, "kilitMs": 750 }
 ```
-`resim` URL'si `icerik` sanal adresindedir (dosya adındaki boşluk ve özel harfler `Uri.EscapeDataString` ile kodlanır).
+`resim` URL'si `icerik` sanal adresindedir (dosya adındaki boşluk ve özel harfler `url_kodla` ile kodlanır: her `/` parçası ayrı ayrı, UTF-8 baytları, büyük harfli hex, boşluk `%20`).
 `oyuncu`: sorunun sahibi — tek oyunculuda `"tek"`, yarışta `"mavi"` (sol yarı) ya da `"kirmizi"` (sağ yarı). Yarışta her oyuncunun sorusu ayrıdır (kendi karıştırılmış destesinden). `secenekler` her zaman 3 eleman (her oyuncunun 3 düğmesi var); doğru cevap **herhangi bir düğmede** olabilir.
 Arayüz resmi uçakla getirir ve **uçak vardıktan `kilitMs` sonra** kartların kilidini açar; bu süre içindeki basışlar yok sayılır.
-C# da kendi 750 ms kilidini uygular (`GameEngine.Answer`).
+Host da kendi 750 ms kilidini uygular (`cevapla`, `oyun.h`).
 
-```csharp
-Send(new { tip = "soru", no = q.Number, konu = q.Item.TopicId, resim = ContentUrl(q.Item.RelativePath),
-           secenekler = q.Options, oyuncu = q.PlayerId, kilitMs = (int)GameEngine.AnswerLock.TotalMilliseconds });
+```cpp
+m["tip"] = "soru"; m["no"] = q.no; m["konu"] = havuz[q.ix].konu_id; m["resim"] = icerik_url(havuz[q.ix].yol);
+m["secenekler"] = q.sik; m["oyuncu"] = q.sahip; m["hedefPuan"] = kazan_puan; m["kilitMs"] = KILIT_MS;
 ```
 
 **`sonuc`** — her `cevap` için bir tane.
@@ -191,9 +195,9 @@ Send(new { tip = "soru", no = q.Number, konu = q.Item.TopicId, resim = ContentUr
 `puanlar` tüm oyuncuların güncel puanıdır (+5 doğru = bir taş ileri, −5 yanlış = bir taş geri, 0'ın altına inmez). Arayüz tavşanı `floor(puan/5)` taşına göre yürütür. Taş sayısı ayarlardaki `adim` değeridir (5, 10, 15, 20, 25 veya 30; varsayılan 20). Oyuncu bunu her maçtan önce "Havuca kaç adım?" ekranında seçer; arayüz seçimi önce `ayarlar` mesajıyla kaydettirir, sonra `oyunuBaslat` gönderir. Kazanma puanı `adim × 5` (20 adım = 100 puan, orijinal oyun).
 `seri`: o oyuncunun art arda doğru sayısı (3 ve üstünde tavşan daha yüksek zıplar). `bitti`: kazanma puanına (`adim × 5`, `soru` mesajındaki `hedefPuan`) ulaşıldı.
 Her `cevap` o oyuncunun sorusunu bitirir (doğru ya da yanlış); arayüz doğru cevabı gösterir, sonra o oyuncu için `devam` gönderir. Yarışta öbür oyuncunun sorusu etkilenmez.
-```csharp
-Send(new { tip = "sonuc", secim = r.Choice, dogruSecim = r.CorrectChoice, dogru = r.IsCorrect, oyuncu = r.PlayerId,
-           puanlar = _engine.Players.ToDictionary(p => p.Id, p => p.Score), seri = r.Streak, bitti = r.Finished });
+```cpp
+m["tip"] = "sonuc"; m["secim"] = r.secim; m["dogruSecim"] = r.dogru_secim; m["dogru"] = r.dogru; m["oyuncu"] = r.oyuncu;
+m["puanlar"] = /* her oyuncunun id -> puanı */; m["seri"] = r.seri; m["bitti"] = r.bitti;
 ```
 
 **`oyunBitti`** — son `sonuc`'tan sonra gelen `devam` cevabı.
@@ -202,9 +206,9 @@ Send(new { tip = "sonuc", secim = r.Choice, dogruSecim = r.CorrectChoice, dogru 
 { "tip": "oyunBitti", "kazanan": "kirmizi",
   "istatistik": { "mavi": { "puan": 72, "dogru": 20, "yanlis": 9, "enUzunSeri": 6 }, "kirmizi": { "puan": 100, "dogru": 24, "yanlis": 4, "enUzunSeri": 11 } } }
 ```
-```csharp
-Send(new { tip = "oyunBitti", kazanan = _engine.Winner!.Id,
-    istatistik = _engine.Players.ToDictionary(p => p.Id, p => new { puan = p.Score, dogru = p.Correct, yanlis = p.Wrong, enUzunSeri = p.BestStreak }) });
+```cpp
+m["tip"] = "oyunBitti"; m["kazanan"] = oyuncular[kazanan].id;
+m["istatistik"] = /* oyuncu id -> { puan, dogru, yanlis, enUzunSeri } */;   // gönderildikten sonra durdur()
 ```
 
 **`hata`** — şu an tek kod: `"konuYok"` (seçili konularda resim yok). Arayüz bildirim gösterir ve ana menüye döner.
@@ -212,14 +216,14 @@ Send(new { tip = "oyunBitti", kazanan = _engine.Winner!.Id,
 { "tip": "hata", "kod": "konuYok" }
 ```
 
-**`ayarlar`** — C# ayarları kendisi değiştirince (örn. `tamEkran`: F11) güncel ayarları arayüze yollar.
+**`ayarlar`** — Host ayarları kendisi değiştirince (örn. `tamEkran`: F11) güncel ayarları arayüze yollar.
 ```json
 { "tip": "ayarlar", "ayarlar": { "dil": "tr", "...": "..." } }
 ```
 
 ## 4. Ayar dosyası
 
-`%APPDATA%\Hoppel\ayarlar.json` (camelCase, `Settings.cs`). Bozuk ya da eksik dosyada varsayılanlarla devam edilir.
+`%APPDATA%\Hoppel\ayarlar.json` (camelCase, `ayarlar.h`). Bozuk ya da eksik dosyada varsayılanlarla devam edilir.
 
 | Alan | Tür | Varsayılan | Açıklama |
 |---|---|---|---|
@@ -279,7 +283,7 @@ OpenDyslexic'te Türkçe (ç ğ ı İ ö ş ü) ve Almanca (ä ö ü ß) harfler
 
 ## 7. Tarayıcıda önizleme (`?mock`)
 
-C# olmadan arayüzü denemek için sahte C# (`lib\src\mock.dart`, aynı kurallar) vardır. Proje kökünden:
+Host olmadan arayüzü denemek için sahte host (`lib\src\mock.dart`, aynı kurallar) vardır. Proje kökünden:
 
 ```powershell
 python -m http.server 5178 --bind 127.0.0.1
@@ -287,7 +291,7 @@ python -m http.server 5178 --bind 127.0.0.1
 
 Sonra tarayıcıda: **http://localhost:5178/app/frontend/build/?mock**
 (Resimler ve sesler `/game/...` yolundan okunur, bu yüzden sunucu proje kökünde çalıştırılmalı.) Ayarlar tarayıcının `localStorage`'ında (`hoppel-mock-ayarlar`) tutulur.
-`?mock` olmadan ve WebView2 dışında açılırsa arayüz "C# bağlantısı yok" mesajı gösterir. Not: önizlemede müzik de çalar; denemeden önce Ayarlar'dan sesi kapatın.
+`?mock` olmadan ve WebView2 dışında açılırsa arayüz "bağlantı yok" (noBridge) mesajı gösterir. Not: önizlemede müzik de çalar; denemeden önce Ayarlar'dan sesi kapatın.
 
 ## 8. Orijinal oyunda bulunan hatalar (yeni sürümde düzeltildi)
 
@@ -309,10 +313,16 @@ Almanca kelimeler dosya adlarından olduğu gibi gösterilir; **hatalar bilerek 
 
 Konu 4 (Eşyalar) ve 7–11 (Tarihler, Sayılar, Araçlar, Mobilyalar, Sıfatlar) klasörleri boştur. Arayüz bunları "Yakında" gösterir ve seçtirmez.
 Yeni resim eklemek için `icerik\sorular\de\{konu}\` içine `{doğru cevap}.png` koymanız yeter (dosya adı = cevap, artikel dahil, örn. `die Zwiebel.png`); proje derlenirken `game\sorular\de` içinden kopyalanır.
-Yanlış şıklar aynı konudan seçilir; bir konuda 2'den az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`GameEngine.BuildOptions`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
+Yanlış şıklar aynı konudan seçilir; bir konuda 2'den az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`siklar`, `oyun.h`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
 
 ## Tek dosya Hoppel.exe
 
-`exe-olustur.bat` arayüzü derler ve her şeyi (.NET, arayüz, resimler, sesler) tek bir `dist\Hoppel.exe` dosyasına paketler (yaklaşık 116 MB).
-Hedef bilgisayarda sadece Microsoft Edge WebView2 Runtime gerekir (Windows 10/11'de genelde kurulu). İlk açılışta dosyalar
-`%TEMP%\.net\Hoppel\` altına bir kez açılır; bu yüzden ilk açılış birkaç saniye sürer. Ayarlar yine `%APPDATA%\Hoppel\ayarlar.json` dosyasındadır.
+`exe-olustur.bat` arayüzü derler, host'u Release olarak derler ve her şeyi (program, arayüz, resimler, sesler) tek bir `dist\Hoppel.exe` dosyasına paketler (yaklaşık 70 MB).
+Hedef bilgisayarda sadece Microsoft Edge WebView2 Runtime gerekir (Windows 10/11'de genelde kurulu). C++ çalışma zamanı ve WebView2 yükleyicisi exe'ye gömülüdür (`/MT`, `WebView2LoaderStatic.lib`).
+
+Paketleme şöyle çalışır: normal `Hoppel.exe` derlenir, sonra `paketle.exe` (aynı CMake projesinin `tek_dosya` hedefi) `ui\`, `icerik\sorular\de\` ve `icerik\sesler\` içindeki
+tüm dosyaları sıkıştırmadan exe'nin sonuna ekler (dosya yolu + boyut + bayt; sonda `HOPPELPK` imzası, paket uzunluğu ve içerik özeti). Windows exe'nin sonundaki ek veriyi yok sayar, dosya normal bir exe olarak çalışır.
+Açılışta `Hoppel.exe` kendi sonuna bakar; paket varsa içeriği `%TEMP%\Hoppel\<özet>\` altına **bir kez** açar (`ui\` ve `icerik\` oradan sunulur; sonraki açılışlar hemen başlar, içerik değişirse özet de değişir ve yeniden açılır).
+Paket yoksa (geliştirme derlemesi) `ui\` ve `icerik\` exe'nin yanında aranır. İlk açılış, içerik açılırken birkaç saniye sürer.
+WebView2 kullanıcı verisi `%LOCALAPPDATA%\Hoppel\WebView2`, ayarlar yine `%APPDATA%\Hoppel\ayarlar.json` dosyasındadır.
+GitHub Release dosyasının adı aynen `Hoppel.exe` olmalıdır (indirme sayfası bunu kullanır).

@@ -19,10 +19,10 @@ This is a new front end for the original Windows quiz game in `game/`.
 | Part | Folder | What it is |
 |---|---|---|
 | Front end | `app/frontend` | Dart (`package:web`) compiled to JavaScript, with GSAP for animation |
-| Host | `app/HoppelHost` | A .NET 9 WinForms window that shows the front end in WebView2 and runs the game rules (a C# copy of the original game's rules) |
+| Host | `app/HoppelHost` | A native C++ Win32 window that shows the front end in WebView2 and runs the game rules (a C++ copy of the original game's rules) |
 | Style guide | `style-guide` | The approved visual design: colors, type, mascot, components, screen mockups |
 
-The front end and the C# host talk through JSON messages. The full contract is in [`app/ENTEGRASYON.md`](app/ENTEGRASYON.md), written in Turkish.
+The front end and the C++ host talk through JSON messages. The full contract is in [`app/ENTEGRASYON.md`](app/ENTEGRASYON.md), written in Turkish.
 
 ## Game content
 
@@ -41,7 +41,8 @@ To add questions, drop pictures into a topic folder, named with the answer and i
 ## Requirements
 
 - Windows 10 or 11
-- [.NET 9 SDK](https://dotnet.microsoft.com/download)
+- [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) (or Build Tools) with the "Desktop development with C++" workload
+- [CMake](https://cmake.org/download/) 3.21 or newer (`winget install Kitware.CMake`)
 - [Dart SDK](https://dart.dev/get-dart) (`winget install Google.DartSDK`)
 - Microsoft Edge WebView2 Runtime (already installed on most Windows 10/11 PCs)
 
@@ -59,9 +60,9 @@ To rebuild only the front end:
 app\frontend\build.bat
 ```
 
-### Preview in a browser (no C#)
+### Preview in a browser (no host)
 
-Add `?mock` to the address to use a small fake C# side that follows the same rules. From the project folder:
+Add `?mock` to the address to use a small fake host that follows the same rules. From the project folder:
 
 ```bat
 python -m http.server 5178 --bind 127.0.0.1
@@ -75,9 +76,9 @@ Then open <http://localhost:5178/app/frontend/build/?mock>. The preview reads pi
 app\exe-olustur.bat
 ```
 
-This packs everything (.NET, the front end, pictures and sounds) into `app/dist/Hoppel.exe`, about 116 MB. The target PC only needs the WebView2 Runtime. The first launch takes a few seconds while the files unpack.
+This builds the host in Release mode and packs everything (the program, the front end, pictures and sounds) into one `app/dist/Hoppel.exe`, about 70 MB. The target PC only needs the WebView2 Runtime. The first launch takes a few seconds while the content unpacks into `%TEMP%\Hoppel\`.
 
-> **Note:** `Hoppel.exe` is not in the repository: it is a build output, and at about 116 MB it is over GitHub's 100 MB file limit. To share a ready‑made exe, attach it to a GitHub Release (up to 2 GB per file) or send it directly. It contains the game's pictures and sounds.
+> **Note:** `Hoppel.exe` is not in the repository: it is a build output and contains the original game's pictures and sounds. To share a ready‑made exe, attach it to a GitHub Release (up to 2 GB per file) or send it directly. It contains the game's pictures and sounds.
 
 ## Download page
 
@@ -127,6 +128,7 @@ Settings are saved in `%APPDATA%\Hoppel\ayarlar.json`.
 | [Fredoka](https://fonts.google.com/specimen/Fredoka) and [Lexend](https://fonts.google.com/specimen/Lexend) | SIL Open Font License 1.1 |
 | [OpenDyslexic](https://opendyslexic.org) | SIL Open Font License 1.1 (`app/frontend/web/fonts/OFL.txt`) |
 | [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) | Microsoft WebView2 SDK license |
-| .NET | MIT |
+| [WIL](https://github.com/microsoft/wil) (Windows Implementation Library) | MIT |
+| [nlohmann/json](https://github.com/nlohmann/json) | MIT |
 
 The original game (`game/`), its pictures, words and sounds belong to its author.

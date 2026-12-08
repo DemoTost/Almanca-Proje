@@ -1,4 +1,4 @@
-/// SADECE tarayıcı önizlemesi (?mock) için sahte C#. Kurallar HoppelHost/GameEngine.cs ile aynıdır.
+/// SADECE tarayıcı önizlemesi (?mock) için sahte C#. Kurallar HoppelHost/oyun.h ile aynıdır.
 /// Gerçek uygulamada bu dosya hiç kullanılmaz.
 library;
 

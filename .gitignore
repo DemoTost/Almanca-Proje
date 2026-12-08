@@ -10,8 +10,7 @@
 # share it through a GitHub Release instead.
 # ---------------------------------------------------------------------------
 /app/dist/
-/app/HoppelHost/bin/
-/app/HoppelHost/obj/
+/app/HoppelHost/build/
 /app/frontend/build/
 /app/frontend/.dart_tool/
 *.exe

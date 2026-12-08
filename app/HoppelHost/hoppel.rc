@@ -1,0 +1,4 @@
+#define IDI_APPICON 1
+
+IDI_APPICON ICON "hoppel.ico"
+1 24 "hoppel.manifest"
