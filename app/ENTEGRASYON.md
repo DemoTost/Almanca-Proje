@@ -16,6 +16,7 @@ Almanca Proje\
       build.ps1 / build.bat  -> build\ klasörünü üretir
     HoppelHost\            C++ (Win32 + WebView2 + WIL + nlohmann/json) — arayüzü barındırır, kuralları taşır
       (her .h bildirimleri, aynı adlı .cpp gövdeleri tutar)
+      belgeler\            her .cpp dosyasının nasıl çalıştığı (önce belgeler\README.md)
       oyun.h / .cpp        konular, resimler ve kurallar (tek oyuncu + iki oyunculu yarış)
       ayarlar.h / .cpp     %APPDATA%\Hoppel\ayarlar.json
       kopru.h / .cpp       mesajlaşma (bu belgenin konusu)
