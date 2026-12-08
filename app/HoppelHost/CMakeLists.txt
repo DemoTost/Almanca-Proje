@@ -76,7 +76,7 @@ set(DIST "${PROJE}/app/dist")
 set(ORTAK_DIZINLER "${CMAKE_CURRENT_SOURCE_DIR}/uyumluluk" "${DEPS}")
 set(ORTAK_SECENEKLER /utf-8 /W3 /wd4018 /wd4244 /wd4267 /EHsc /permissive- /Zc:__cplusplus)
 
-add_executable(hoppel WIN32 main.cpp hoppel.rc)
+add_executable(hoppel WIN32 main.cpp ortak.cpp oyun.cpp ayarlar.cpp kopru.cpp paket.cpp hoppel.rc)
 set_target_properties(hoppel PROPERTIES OUTPUT_NAME Hoppel)
 target_include_directories(hoppel PRIVATE ${ORTAK_DIZINLER} "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(hoppel SYSTEM PRIVATE "${WEBVIEW2_DIZIN}/build/native/include" "${WIL_DIZIN}/include")
@@ -96,7 +96,7 @@ foreach(kopya "ui|${UI_KAYNAK}" "icerik/sorular/de|${SORULAR_KAYNAK}" "icerik/se
     VERBATIM)
 endforeach()
 
-add_executable(paketle paketle.cpp)
+add_executable(paketle paketle.cpp paket.cpp ortak.cpp)
 target_include_directories(paketle PRIVATE ${ORTAK_DIZINLER} "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(paketle PRIVATE ${ORTAK_SECENEKLER})
 

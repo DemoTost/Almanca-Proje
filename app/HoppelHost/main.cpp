@@ -68,7 +68,7 @@ inline void web_hatasi(HRESULT hr){
     hata_ver(t);
 }
 
-inline void tam_ekran_ayarla(bool ac){
+void tam_ekran_ayarla(bool ac){
     if(ac){
         if(!tam_mi){
             onceki.length = sizeof(onceki);
@@ -93,6 +93,14 @@ inline void tam_ekran_ayarla(bool ac){
         else ShowWindow(pencere, SW_SHOWMAXIMIZED);
         tam_mi = false;
     }
+}
+
+void yolla(string s){
+    if(web) web->PostWebMessageAsJson(genis(s).c_str());
+}
+
+void pencere_kapat(){
+    PostMessageW(pencere, WM_CLOSE, 0, 0);
 }
 
 inline HRESULT kontrol_hazir(HRESULT hr, ICoreWebView2Controller* k){
@@ -235,13 +243,6 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, PWSTR cmd, int show) {
     ayar_yolu = bilinen_klasor(FOLDERID_RoamingAppData) / "Hoppel" / "ayarlar.json";
     veri_dizin = bilinen_klasor(FOLDERID_LocalAppData) / "Hoppel" / "WebView2";
     ayar_yukle();
-    yolla = [](string s){
-        if(web) web->PostWebMessageAsJson(genis(s).c_str());
-    };
-    tam_ekran_yap = tam_ekran_ayarla;
-    pencere_kapat = [](){
-        PostMessageW(pencere, WM_CLOSE, 0, 0);
-    };
 
     WNDCLASSEXW wc = {sizeof(WNDCLASSEXW)};
     wc.lpfnWndProc = wnd_proc;

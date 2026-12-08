@@ -15,12 +15,15 @@ Almanca Proje\
       lib\src\             app.dart, bridge.dart, input.dart, sound.dart, screens\*.dart ...
       build.ps1 / build.bat  -> build\ klasörünü üretir
     HoppelHost\            C++ (Win32 + WebView2 + WIL + nlohmann/json) — arayüzü barındırır, kuralları taşır
-      oyun.h               konular, resimler ve kurallar (tek oyuncu + iki oyunculu yarış)
-      ayarlar.h            %APPDATA%\Hoppel\ayarlar.json
-      kopru.h              mesajlaşma (bu belgenin konusu)
-      main.cpp             pencere, WebView2, sanal adresler, tam ekran
-      ortak.h              UTF-8/UTF-16 ve yüzde kodlama yardımcıları
-      paket.h, paketle.cpp tek dosya Hoppel.exe için paketleme ve ilk açılışta açma
+      (her .h bildirimleri, aynı adlı .cpp gövdeleri tutar)
+      oyun.h / .cpp        konular, resimler ve kurallar (tek oyuncu + iki oyunculu yarış)
+      ayarlar.h / .cpp     %APPDATA%\Hoppel\ayarlar.json
+      kopru.h / .cpp       mesajlaşma (bu belgenin konusu)
+      main.cpp             pencere, WebView2, sanal adresler, tam ekran;
+                           yolla, pencere_kapat, tam_ekran_ayarla burada tanımlı
+      ortak.h / .cpp       UTF-8/UTF-16 ve yüzde kodlama yardımcıları
+      paket.h / .cpp       tek dosya Hoppel.exe için paketleme ve ilk açılışta açma
+      paketle.cpp          paketleme aracı (paketle.exe)
       hoppel.rc, hoppel.manifest, hoppel.ico   simge ve yüksek DPI bildirimi
       CMakeLists.txt       derleme (WebView2, WIL ve nlohmann/json'ı kendisi indirir)
     ENTEGRASYON.md         bu belge
@@ -124,7 +127,7 @@ web->add_WebMessageReceived(Callback<ICoreWebView2WebMessageReceivedEventHandler
 { "tip": "cikis" }
 ```
 
-Host tarafında (`mesaj_al`, `kopru.h`; özet):
+Host tarafında (`mesaj_al`, `kopru.cpp`; özet):
 
 ```cpp
 if(tip == "hazir") baslangic_yolla();
@@ -142,7 +145,7 @@ else if(tip == "ayarlar") ayar_uygula(m["ayarlar"]);
 else if(tip == "anaMenu") durdur();
 else if(tip == "tamEkran"){
     ayar.tam_ekran = !ayar.tam_ekran;
-    tam_ekran_yap(ayar.tam_ekran);
+    tam_ekran_ayarla(ayar.tam_ekran);
     ayar_kaydet();
     // ardından { "tip": "ayarlar", "ayarlar": ... } gönderilir
 }
@@ -159,8 +162,8 @@ Yani sıradaki soruyu host kendiliğinden göndermez; **o oyuncunun `devam`ı ge
 ```json
 { "tip": "baslangic",
   "konular": [ { "id": 1, "ad": { "tr": "Giysiler", "en": "Clothes" }, "soruSayisi": 19 }, { "id": 4, "ad": { "tr": "Eşyalar", "en": "Things" }, "soruSayisi": 0 } ],
-  "ayarlar": { "dil": "tr", "ses": true, "muzik": true, "muzikSes": 60, "efektSes": 70, "hareketAzalt": false, "tamEkran": false, "font": "uygulama",
-               "tuslar": [["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"],["Digit4","Numpad4"],["Digit5","Numpad5"],["Digit6","Numpad6"]], "seciliKonular": [1,2,3,5,6] },
+  "ayarlar": { "dil": "tr", "ses": true, "muzik": true, "muzikSes": 60, "efektSes": 70, "hareketAzalt": false, "tamEkran": true, "font": "uygulama",
+               "tuslar": [["Digit1","Numpad1"],["Digit2","Numpad2"],["Digit3","Numpad3"],["Digit4","Numpad4"],["Digit5","Numpad5"],["Digit6","Numpad6"]], "seciliKonular": [1,2,3,4,5,6] },
   "sesler": { "dogru": "https://hoppel.icerik/sesler/correct.wav", "yanlis": "https://hoppel.icerik/sesler/wrong.wav", "muzik": "https://hoppel.icerik/sesler/background.wav" },
   "kurallar": { "dogruPuan": 5, "yanlisPuan": 5, "kazanmaPuani": 100, "kilitMs": 750 } }
 ```
@@ -179,7 +182,7 @@ kurallar["kazanmaPuani"] = ayar.adim * DOGRU_PUAN;   // kilitMs = 750
 `resim` URL'si `icerik` sanal adresindedir (dosya adındaki boşluk ve özel harfler `url_kodla` ile kodlanır: her `/` parçası ayrı ayrı, UTF-8 baytları, büyük harfli hex, boşluk `%20`).
 `oyuncu`: sorunun sahibi — tek oyunculuda `"tek"`, yarışta `"mavi"` (sol yarı) ya da `"kirmizi"` (sağ yarı). Yarışta her oyuncunun sorusu ayrıdır (kendi karıştırılmış destesinden). `secenekler` her zaman 3 eleman (her oyuncunun 3 düğmesi var); doğru cevap **herhangi bir düğmede** olabilir.
 Arayüz resmi uçakla getirir ve **uçak vardıktan `kilitMs` sonra** kartların kilidini açar; bu süre içindeki basışlar yok sayılır.
-Host da kendi 750 ms kilidini uygular (`cevapla`, `oyun.h`).
+Host da kendi 750 ms kilidini uygular (`cevapla`, `oyun.cpp`).
 
 ```cpp
 m["tip"] = "soru"; m["no"] = q.no; m["konu"] = havuz[q.ix].konu_id; m["resim"] = icerik_url(havuz[q.ix].yol);
@@ -223,7 +226,7 @@ m["istatistik"] = /* oyuncu id -> { puan, dogru, yanlis, enUzunSeri } */;   // g
 
 ## 4. Ayar dosyası
 
-`%APPDATA%\Hoppel\ayarlar.json` (camelCase, `ayarlar.h`). Bozuk ya da eksik dosyada varsayılanlarla devam edilir.
+`%APPDATA%\Hoppel\ayarlar.json` (camelCase, `ayarlar.cpp`). Bozuk ya da eksik dosyada varsayılanlarla devam edilir.
 
 | Alan | Tür | Varsayılan | Açıklama |
 |---|---|---|---|
@@ -233,10 +236,10 @@ m["istatistik"] = /* oyuncu id -> { puan, dogru, yanlis, enUzunSeri } */;   // g
 | `muzikSes` | 0–100 | `60` | Müzik sesi yüzdesi (kaydırıcı; %100 = eski sabit düzey 0.3) |
 | `efektSes` | 0–100 | `70` | Doğru/yanlış efekt sesi yüzdesi (kaydırıcı) |
 | `hareketAzalt` | bool | `false` | Zıplama/uçuş/konfeti yerine yumuşak geçiş |
-| `tamEkran` | bool | `false` | Tam ekran |
+| `tamEkran` | bool | `true` | Tam ekran |
 | `font` | `"uygulama"` / `"opendyslexic"` / `"sistem"` | `"uygulama"` | Bkz. bölüm 6; bilinmeyen değer `"uygulama"`'ya döner |
 | `tuslar` | 6 liste | `Digit1..6`, `Numpad1..6` | Bkz. bölüm 5 |
-| `seciliKonular` | int listesi | `[1,2,3,5,6]` | Seçili konu numaraları |
+| `seciliKonular` | int listesi | `[1,2,3,4,5,6]` | Seçili konu numaraları |
 
 Ana menüdeki ve oyundaki müzik düğmesine tıklamak müziği açar/kapatır; fareyle üzerine gelince müzik ve efekt sesi için birer kaydırıcı açılır (sürükle ya da tıkla). Ayarlar'daki "Ses efektleri" ve "Müzik" satırlarında da aynı kaydırıcı vardır; 2. düğme %20'şer artırır (Kapalı → %20 → … → %100 → Kapalı).
 
@@ -313,7 +316,7 @@ Almanca kelimeler dosya adlarından olduğu gibi gösterilir; **hatalar bilerek 
 
 Konu 4 (Eşyalar) ve 7–11 (Tarihler, Sayılar, Araçlar, Mobilyalar, Sıfatlar) klasörleri boştur. Arayüz bunları "Yakında" gösterir ve seçtirmez.
 Yeni resim eklemek için `icerik\sorular\de\{konu}\` içine `{doğru cevap}.png` koymanız yeter (dosya adı = cevap, artikel dahil, örn. `die Zwiebel.png`); proje derlenirken `game\sorular\de` içinden kopyalanır.
-Yanlış şıklar aynı konudan seçilir; bir konuda 2'den az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`siklar`, `oyun.h`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
+Yanlış şıklar aynı konudan seçilir; bir konuda 2'den az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`siklar`, `oyun.cpp`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
 
 ## Tek dosya Hoppel.exe
 
