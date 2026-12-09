@@ -58,7 +58,7 @@ void soru_yolla(soru& q){
     m["no"] = q.no;
     m["konu"] = havuz[q.ix].konu_id;
     m["resim"] = icerik_url(havuz[q.ix].yol);
-    m["secenekler"] = q.sik;
+    m["secenekler"] = q.secenek;
     m["oyuncu"] = q.sahip;
     m["hedefPuan"] = kazan_puan;
     m["kilitMs"] = KILIT_MS;

@@ -11,8 +11,8 @@ edilebiliyor.
 |---|---|
 | `item` | Bir resim: hangi konuda (`konu_id`), doğru cevap (`cevap`, ör. `"die Zwiebel"`), dosya yolu (`yol`) |
 | `konu` | Bir konu: `id` (1–11), Türkçe ve İngilizce adı, içindeki resimler (`items`) |
-| `soru` | Ekrandaki soru: soru numarası, resmin `havuz` içindeki sırası (`ix`), 3 şık, doğru şıkkın yeri (0–2), kimin sorusu |
-| `sonuc` | Bir cevabın sonucu: seçilen şık, doğru şık, doğru mu, seri, oyun bitti mi |
+| `soru` | Ekrandaki soru: soru numarası, resmin `havuz` içindeki sırası (`ix`), 3 seçenek, doğru seçeneğin yeri (0–2), kimin sorusu |
+| `sonuc` | Bir cevabın sonucu: seçilen seçenek, doğru seçenek, doğru mu, seri, oyun bitti mi |
 | `oyuncu` | Puan, doğru/yanlış sayısı, seri, en uzun seri, şu anki soru, gösterim zamanı, kendi destesi |
 
 Önemli globaller:
@@ -28,7 +28,7 @@ edilebiliyor.
 | `calisiyor` | Oyun sürüyor mu |
 | `rng` | Rastgele sayı üreteci (`mt19937`) |
 
-Sabitler: doğru cevap `+5`, yanlış cevap `-5`, 3 şık, soru açıldıktan sonra **750 ms** kilit.
+Sabitler: doğru cevap `+5`, yanlış cevap `-5`, 3 seçenek, soru açıldıktan sonra **750 ms** kilit.
 
 ## Fonksiyonlar
 
@@ -63,16 +63,16 @@ Her oyuncunun kendi **destesi** var, tıpkı kart destesi gibi:
 
 Sonuç: her resim bir kez sorulmadan aynı resim ikinci kez sorulmaz.
 
-### `siklar(int x, int& dogru_ix)` — 3 şık
+### `secenekler(int x, int& dogru_ix)` — 3 seçenek
 
-1. Yanlış şıkları önce **aynı konudan** seçer (doğru cevaptan farklı, kendi aralarında tekrarsız), karıştırır.
+1. Yanlış seçenekleri önce **aynı konudan** seçer (doğru cevaptan farklı, kendi aralarında tekrarsız), karıştırır.
 2. Yetmezse diğer seçili konulardan tamamlar.
-3. İlk 2 yanlış şıkkı alır, doğru cevabı rastgele bir yere koyar (`dogru_ix`).
+3. İlk 2 yanlış seçeneği alır, doğru cevabı rastgele bir yere koyar (`dogru_ix`).
 4. Hâlâ 3'ten azsa boşlukları `"—"` ile doldurur.
 
 ### `yeni_soru(string id)`
 
-Oyuncu için resim çeker, şıkları hazırlar, soru numarasını artırır, gösterim zamanını
+Oyuncu için resim çeker, seçenekleri hazırlar, soru numarasını artırır, gösterim zamanını
 (`steady_clock::now()`) kaydeder. Oyuncu artık cevap bekleyen durumda.
 
 ### `cevapla(int secim, string id, sonuc& r)`

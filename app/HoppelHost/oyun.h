@@ -5,7 +5,7 @@
 const int DOGRU_PUAN = 5;
 const int YANLIS_PUAN = 5;
 const int VARSAYILAN_PUAN = 100;
-const int SIK = 3;
+const int SECENEK = 3;
 const int KILIT_MS = 750;
 
 class item{
@@ -30,7 +30,7 @@ class soru{
 
         int no = 0;
         int ix = -1;
-        vector<string> sik;
+        vector<string> secenek;
         int dogru = 0;
         string sahip;
 };
@@ -88,6 +88,6 @@ void durdur();
 int bul(string id);
 bool bekliyor_mu(string id);
 int cek(oyuncu& p);
-vector<string> siklar(int x, int& dogru_ix);
+vector<string> secenekler(int x, int& dogru_ix);
 soru yeni_soru(string id);
 bool cevapla(int secim, string id, sonuc& r);

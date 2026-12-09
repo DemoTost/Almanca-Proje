@@ -187,7 +187,7 @@ Host da kendi 750 ms kilidini uygular (`cevapla`, `oyun.cpp`).
 
 ```cpp
 m["tip"] = "soru"; m["no"] = q.no; m["konu"] = havuz[q.ix].konu_id; m["resim"] = icerik_url(havuz[q.ix].yol);
-m["secenekler"] = q.sik; m["oyuncu"] = q.sahip; m["hedefPuan"] = kazan_puan; m["kilitMs"] = KILIT_MS;
+m["secenekler"] = q.secenek; m["oyuncu"] = q.sahip; m["hedefPuan"] = kazan_puan; m["kilitMs"] = KILIT_MS;
 ```
 
 **`sonuc`** — her `cevap` için bir tane.
@@ -300,7 +300,7 @@ Sonra tarayıcıda: **http://localhost:5178/app/frontend/build/?mock**
 ## 8. Orijinal oyunda bulunan hatalar (yeni sürümde düzeltildi)
 
 1. **Doğru cevap hiçbir zaman D düğmesinde çıkmıyordu.** Yeni sürümde doğru cevap 3 düğmeden herhangi birinde olabilir (Hoppel'de her oyuncunun 3 düğmesi var).
-2. **Yanlış şıklar tüm konulardan geliyordu** (örn. "Meslekler" sorusunda bir renk). Yeni sürümde yanlış şıklar aynı konudan seçilir.
+2. **Yanlış seçenekler tüm konulardan geliyordu** (örn. "Meslekler" sorusunda bir renk). Yeni sürümde yanlış seçenekler aynı konudan seçilir.
 3. **Resimler bitince oyun donuyordu.** Yeni sürümde deste bitince yeniden karıştırılır (art arda aynı resim gelmez).
 4. **Ses seviyesi 0'dan başlıyordu.** Yeni sürümde müzik 0.3 seviyesinde çalar.
 5. **Ses kapatma düğmeleri işe yaramıyordu.** Yeni sürümde ses efektleri ve müzik ayrı ayrı (Ayarlar) ya da birlikte (ana menü düğmesi) kapanır.
@@ -317,7 +317,7 @@ Almanca kelimeler dosya adlarından olduğu gibi gösterilir; **hatalar bilerek 
 
 Konu 4 (Eşyalar) ve 7–11 (Tarihler, Sayılar, Araçlar, Mobilyalar, Sıfatlar) klasörleri boştur. Arayüz bunları "Yakında" gösterir ve seçtirmez.
 Yeni resim eklemek için `icerik\sorular\de\{konu}\` içine `{doğru cevap}.png` koymanız yeter (dosya adı = cevap, artikel dahil, örn. `die Zwiebel.png`); proje derlenirken `game\sorular\de` içinden kopyalanır.
-Yanlış şıklar aynı konudan seçilir; bir konuda 2'den az başka cevap varsa şıklar seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`siklar`, `oyun.cpp`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
+Yanlış seçenekler aynı konudan seçilir; bir konuda 2'den az başka cevap varsa seçenekler seçili diğer konulardan, o da yetmezse "—" ile tamamlanır (`secenekler`, `oyun.cpp`). Bu yüzden bir konuda **en az 3 resim** olması önerilir.
 
 ## Tek dosya Hoppel.exe
 

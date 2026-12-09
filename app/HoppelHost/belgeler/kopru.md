@@ -18,7 +18,7 @@ Sonra `tip`'e göre dallanır:
 |---|---|---|---|
 | `hazir` | sayfa yüklenince | `baslangic_yolla()` | `baslangic` |
 | `oyunuBaslat` | konular seçilip başlatılınca | `oyunu_baslat(m)` | her oyuncuya `soru`, ya da `hata` |
-| `cevap` | şıkka basılınca | `cevapla(...)` | kabul edilirse `sonuc` |
+| `cevap` | seçeneğe basılınca | `cevapla(...)` | kabul edilirse `sonuc` |
 | `devam` | sonuç animasyonu bitince | biri kazandıysa `oyun_bitti_yolla()`, yoksa yeni soru | `oyunBitti` ya da `soru` |
 | `ayarlar` | ayarlar değişince | `ayar_uygula(...)` | yok |
 | `anaMenu` | ana menüye dönülünce | `durdur()` | yok |
@@ -57,11 +57,11 @@ Arayüzün açılışta ihtiyaç duyduğu her şey:
   "secenekler": ["der Apfel", "die Zwiebel", "das Brot"], "oyuncu": "mavi", "hedefPuan": 100, "kilitMs": 750 }
 ```
 
-Doğru şıkkın hangisi olduğu **yollanmaz**. Arayüz bunu ancak cevaptan sonra `sonuc` ile öğrenir.
+Doğru seçeneğin hangisi olduğu **yollanmaz**. Arayüz bunu ancak cevaptan sonra `sonuc` ile öğrenir.
 
 ### `sonuc_yolla(sonuc& r)`
 
-Seçilen şık, doğru şık (1–3), doğru mu, kimin cevabı, bütün oyuncuların puanları, seri ve oyunun bitip
+Seçilen seçenek, doğru seçenek (1–3), doğru mu, kimin cevabı, bütün oyuncuların puanları, seri ve oyunun bitip
 bitmediği.
 
 ### `oyun_bitti_yolla()`

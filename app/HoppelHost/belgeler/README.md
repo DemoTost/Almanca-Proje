@@ -7,7 +7,7 @@ sonra ilgilendiğin dosyanın sayfasına geç.
 |---|---|---|
 | `main.cpp` | [main.md](main.md) | Pencere, WebView2 (gömülü tarayıcı), tam ekran, programın başlangıcı |
 | `kopru.cpp` | [kopru.md](kopru.md) | Arayüzle mesajlaşma: gelen mesajı okur, cevabı yollar |
-| `oyun.cpp` | [oyun.md](oyun.md) | Oyunun kuralları: konular, sorular, şıklar, puan |
+| `oyun.cpp` | [oyun.md](oyun.md) | Oyunun kuralları: konular, sorular, seçenekler, puan |
 | `ayarlar.cpp` | [ayarlar.md](ayarlar.md) | Ayarları okuma, düzeltme, `ayarlar.json`'a kaydetme |
 | `ortak.cpp` | [ortak.md](ortak.md) | UTF-8 ⇄ UTF-16 çevirisi ve URL kodlama |
 | `paket.cpp` | [paket.md](paket.md) | Her şeyi tek `Hoppel.exe` içine koyma ve açılışta geri çıkarma |
@@ -99,7 +99,7 @@ Bu yüzden C++ arayüze resim yollamaz; sadece resmin **adresini** yollar
    adreslerini ve kuralları gönderir.
 3. Oyuncu konu seçip başlatınca arayüz `oyunuBaslat` yollar. C++ oyunu kurar (`oyun.cpp` → `baslat`) ve
    her oyuncuya bir `soru` yollar.
-4. Oyuncu bir şıkka basınca `cevap` gelir. C++ kontrol eder (`cevapla`), puanı günceller, `sonuc` yollar.
+4. Oyuncu bir seçeneğe basınca `cevap` gelir. C++ kontrol eder (`cevapla`), puanı günceller, `sonuc` yollar.
 5. Arayüz doğru/yanlış animasyonunu bitirince `devam` yollar, C++ o oyuncuya yeni soru yollar.
 6. Biri kazanınca bir sonraki `devam`'da C++ `oyunBitti` yollar, sonuç ekranı açılır.
 

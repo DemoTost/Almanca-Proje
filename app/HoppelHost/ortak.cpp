@@ -1,6 +1,6 @@
 #include "ortak.h"
 
-u16string utf16(string s){
+u16string utf16(string s){//almanca harfler farklı olduğu için
     u16string r;
     int n = s.size();
     int i = 0;

@@ -117,14 +117,14 @@ void baslat(bool iki, vector<konu>& secilen, int puan){
 
 void durdur(){
     calisiyor = false;
+    oyuncular.clear();
+    kazanan = -1;
 }
 
 int bul(string id){
     if(oyuncular.empty()) return -1;
     if(!iki_kisilik) return 0;
-    for(int i = 0; i < oyuncular.size(); i++){
-        if(oyuncular[i].id == id) return i;
-    }
+    return oyuncular[0].id == id ? 0 : 1;
     return -1;
 }
 
@@ -135,10 +135,12 @@ bool bekliyor_mu(string id){
 
 int cek(oyuncu& p){
     if(p.deste.empty()){
-        for(int i = 0; i < havuz.size(); i++) p.deste.push_back(i);
+        //for(int i = 0; i < havuz.size(); i++) p.deste.push_back(i);
+        p.deste.resize(havuz.size());
+        iota(p.deste.begin(), p.deste.end(), 0);
         shuffle(p.deste.begin(), p.deste.end(), rng);
         int n = p.deste.size();
-        if(n > 1 && p.deste[n-1] == p.son) swap(p.deste[0], p.deste[n-1]);
+        if(n > 1 && p.deste[n-1] == p.son) swap(p.deste[0], p.deste[n-1]);//iki tane arka arkaya olmasın
     }
     int x = p.deste.back();
     p.deste.pop_back();
@@ -146,7 +148,7 @@ int cek(oyuncu& p){
     return x;
 }
 
-vector<string> siklar(int x, int& dogru_ix){
+vector<string> secenekler(int x, int& dogru_ix){
     string cevap = havuz[x].cevap;
     int t = 0;
     while(secili[t].id != havuz[x].konu_id) t++;
@@ -155,7 +157,7 @@ vector<string> siklar(int x, int& dogru_ix){
         if(i.cevap != cevap && find(ayni.begin(), ayni.end(), i.cevap) == ayni.end()) ayni.push_back(i.cevap);
     }
     shuffle(ayni.begin(), ayni.end(), rng);
-    if(ayni.size() < SIK-1){
+    if(ayni.size() < SECENEK-1){
         for(auto i : havuz){
             if(i.cevap == cevap) continue;
             if(find(ayni.begin(), ayni.end(), i.cevap) != ayni.end()) continue;
@@ -165,12 +167,12 @@ vector<string> siklar(int x, int& dogru_ix){
         shuffle(diger.begin(), diger.end(), rng);
         for(auto d : diger) ayni.push_back(d);
     }
-    vector<string> sik;
-    for(int i = 0; i < ayni.size() && i < SIK-1; i++) sik.push_back(ayni[i]);
-    dogru_ix = uniform_int_distribution<int>(0, sik.size())(rng);
-    sik.insert(sik.begin() + dogru_ix, cevap);
-    while(sik.size() < SIK) sik.push_back("—");
-    return sik;
+    vector<string> secenek;
+    for(int i = 0; i < ayni.size() && i < SECENEK-1; i++) secenek.push_back(ayni[i]);
+    dogru_ix = uniform_int_distribution<int>(0, secenek.size())(rng);
+    secenek.insert(secenek.begin() + dogru_ix, cevap);
+    while(secenek.size() < SECENEK) secenek.push_back("—");
+    return secenek;
 }
 
 soru yeni_soru(string id){
@@ -180,7 +182,7 @@ soru yeni_soru(string id){
     int x = cek(o);
     soru q;
     q.ix = x;
-    q.sik = siklar(x, q.dogru);
+    q.secenek = secenekler(x, q.dogru);
     o.numara++;
     q.no = o.numara;
     q.sahip = o.id;
@@ -196,7 +198,7 @@ bool cevapla(int secim, string id, sonuc& r){
     int p = bul(id);
     if(p == -1 || !oyuncular[p].sorulu || oyuncular[p].bekliyor) return false;
     oyuncu& o = oyuncular[p];
-    if(secim < 1 || secim > SIK) return false;
+    if(secim < 1 || secim > SECENEK) return false;
     if(chrono::steady_clock::now() - o.gosterim < chrono::milliseconds(KILIT_MS)) return false;
     bool dogru = secim - 1 == o.su.dogru;
     if(dogru){
