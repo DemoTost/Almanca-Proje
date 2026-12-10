@@ -539,14 +539,41 @@ ${_soloSide(l)}
         });
   }
 
-  /// Yanlış cevap: tavşan üzülür ve bir taş geri kayar.
-  void _slideBack(_Side s, int next) {
+  /// Yanlış cevap: tavşan üzgün pozda kalır ve gerçek bir zıplamayla bir taş geri sıçrar.
+  /// Doğru cevaptaki yayın aynısı (çömelme, x doğrusal, y power2.out / power2.in, iniş ezilmesi,
+  /// küçük toz) ama daha alçak ve daha kısa. Puan zaten 0 ise yerinde küçük, üzgün bir zıplama.
+  /// Tavşan önden çizildiği için aynalanmaz; hep ileri bakar.
+  /// Yol `x` (transform) ile alınır, inişte `--x`'e işlenir. Toplam ≈ 0.8 sn: devam'dan önce biter.
+  void _hopBack(_Side s, int next) {
     final l = s.lane;
+    final from = l.done;
     poseOf(l.bun, 'sad');
-    G.kill(l.bun);
-    G.to(l.bun, {'--x': l.xFor(next), 'duration': reducedMotion || next == l.done ? .2 : .45, 'ease': 'power2.out'});
     l.done = next;
     _paint(s, false);
+    if (reducedMotion) {
+      G.kill(l.bun);
+      G.set(l.bun, {'--x': l.xFor(next), 'x': 0});
+      return;
+    }
+    final u = unit();
+    final dx = (l.xFor(next) - l.xFor(from)) * u;
+    final inPlace = dx == 0;
+    G.kill([l.bun, l.sv]);
+    G.set(l.sv, {'y': 0, 'scaleX': 1, 'scaleY': 1, 'transformOrigin': '50% 100%'});
+    G.set(l.bun, {'--x': l.xFor(from), 'x': 0});
+    final tl = G.timeline();
+    hopSeq(tl, 0,
+        sv: l.sv,
+        height: l.hopHeight * (inPlace ? .3 : .55) * u,
+        dur: inPlace ? .26 : .34,
+        pose: (_) => poseOf(l.bun, 'sad'),
+        move: (t, at, d) {
+          if (!inPlace) t.to(l.bun, {'x': dx, 'duration': d, 'ease': 'none'}, at);
+        },
+        land: () {
+          G.set(l.bun, {'--x': l.xFor(next), 'x': 0});
+          _dust?.at(l.xFor(next) + l.bw / 2, _gy, 2, l.dustW * .8, dustColors, 26);
+        });
   }
 
   void _onResult(Map<String, dynamic> m) {
@@ -579,7 +606,7 @@ ${_soloSide(l)}
       }
       popCard(picked);
       sound.wrong();
-      _slideBack(s, next);
+      _hopBack(s, next);
     }
 
     if (finished) {

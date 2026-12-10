@@ -72,6 +72,24 @@ const _moods = <String, _Mood>{
 
 const hoppelScale = .3;
 const _w = 1920.0, _h = 1080.0;
+
+/// Işık huzmeleri: [düz aşağıya göre açı°, yarı genişlik°, boy, tepe opaklığı].
+/// Yelpaze aşağı-sol, düz aşağı ve aşağı-sağa açılır; tümü yumuşak ve soluk kalır.
+const _shaftFan = [
+  [-36.0, 5.0, 1800.0, .20],
+  [-18.0, 4.0, 1700.0, .24],
+  [0.0, 5.5, 1900.0, .28],
+  [18.0, 4.0, 1700.0, .24],
+  [36.0, 6.0, 1800.0, .20],
+];
+
+/// Yelpazenin dönüşü (derece): güneşten ekranın yatay ortasına, çimen hizasına (yüksekliğin %80'i)
+/// bakan yön, aşağı yarım düzlemde [50°, 130°] aralığına sıkıştırılır; 0 = düz aşağı, + = sola, - = sağa.
+double _shaftAim(double sx, double sy) {
+  final deg = math.atan2(_h * .8 - sy, _w / 2 - sx) * 180 / math.pi;
+  return deg.clamp(50.0, 130.0) - 90;
+}
+
 const _maxLanded = 2;
 
 double _mod(double a, double n) => ((a % n) + n) % n;
@@ -221,7 +239,7 @@ class Garden {
   final _pan = bag({'speed': 0});
   late final JSFunction _tickFn = ((JSAny? a, JSAny? b, JSAny? c, JSAny? d) => _tick()).toJS;
 
-  late web.Element _root, _sunPos, _sunScale, _glow, _rays, _shaftsPos, _shaftsG, _hoppelG;
+  late web.Element _root, _sunPos, _sunScale, _glow, _rays, _shaftsPos, _shaftsAim, _shaftsG, _hoppelG;
   late web.Element _meadowG, _fgG, _frontG, _hb;
   late web.Element _earL, _earR, _hEyes;
   final _shafts = <web.Element>[];
@@ -295,12 +313,14 @@ class Garden {
     }
     svgEl('path', {'d': 'M -13 14 Q 0 30 13 14', 'fill': 'none', 'stroke': _ink, 'stroke-width': 4.6, 'stroke-linecap': 'round'}, _sunScale);
 
+    // Huzmeler düz aşağıya (90°) doğru bir yelpaze olarak çizilir; _shaftsAim bu yelpazeyi
+    // güneşin o anki yerinden ekranın ortasına (çimen hizasına) çevirir (bkz. _shaftAim).
     _shaftsPos = _g();
-    _shaftsG = _g(_shaftsPos);
-    const shafts = [[118.0, 5.5, 1900.0, .30], [136.0, 4.0, 1700.0, .26], [153.0, 6.5, 1800.0, .22]];
-    for (var i = 0; i < shafts.length; i++) {
-      final s = shafts[i];
-      final a = s[0] * math.pi / 180, wd = s[1] * math.pi / 180, len = s[2];
+    _shaftsAim = _g(_shaftsPos);
+    _shaftsG = _g(_shaftsAim);
+    for (var i = 0; i < _shaftFan.length; i++) {
+      final s = _shaftFan[i];
+      final a = (90 + s[0]) * math.pi / 180, wd = s[1] * math.pi / 180, len = s[2];
       final p1 = [math.cos(a - wd) * len, math.sin(a - wd) * len], p2 = [math.cos(a + wd) * len, math.sin(a + wd) * len];
       final gr = svgEl('linearGradient', {'id': 'gd-sh$i', 'gradientUnits': 'userSpaceOnUse', 'x1': 0, 'y1': 0, 'x2': math.cos(a) * len, 'y2': math.sin(a) * len}, defs);
       svgEl('stop', {'offset': 0, 'stop-color': '#FFF6C2', 'stop-opacity': s[3]}, gr);
@@ -996,6 +1016,7 @@ class Garden {
     final m = _m;
     G.set(_sunScale, {'scale': m.sun, 'svgOrigin': '0 0'});
     G.set([_sunPos, _shaftsPos], {'x': m.sx, 'y': m.sy, 'svgOrigin': '0 0'});
+    G.set(_shaftsAim, {'rotation': _shaftAim(m.sx, m.sy), 'svgOrigin': '0 0'});
     G.set(_shaftsG, {'opacity': m.shaft});
     _applyHoppel();
   }
@@ -1021,6 +1042,7 @@ class Garden {
       _sunScale,
       _sunPos,
       _shaftsPos,
+      _shaftsAim,
       _shaftsG,
       _glow,
       _rays,
@@ -1131,7 +1153,7 @@ class Garden {
     G.set(_rays, {'rotation': 0, 'svgOrigin': '0 0'});
     G.set(_glow, {'scale': 1.03, 'opacity': .92 * math.min(1, m.glow), 'svgOrigin': '0 0'});
     for (var i = 0; i < _shafts.length; i++) {
-      G.set(_shafts[i], {'rotation': (i - 1) * 2.5, 'opacity': .75, 'svgOrigin': '0 0'});
+      G.set(_shafts[i], {'rotation': (i - (_shafts.length - 1) / 2) * 2.5, 'opacity': .75, 'svgOrigin': '0 0'});
     }
     layout();
     final nb = _nBees;
@@ -1195,6 +1217,7 @@ class Garden {
         final d = dur ?? .8;
         G.to(_sunScale, {'scale': mm.sun, 'duration': d, 'ease': 'sine.inOut', 'svgOrigin': '0 0'});
         G.to([_sunPos, _shaftsPos], {'x': mm.sx, 'y': mm.sy, 'duration': d, 'ease': 'sine.inOut', 'svgOrigin': '0 0'});
+        G.to(_shaftsAim, {'rotation': _shaftAim(mm.sx, mm.sy), 'duration': d, 'ease': 'sine.inOut', 'svgOrigin': '0 0'});
         G.to(_shaftsG, {'opacity': mm.shaft, 'duration': 1.2});
         G.to(_pan, {'speed': _panTarget, 'duration': 1.6, 'ease': 'sine.inOut', 'overwrite': true});
         _applyHoppel();

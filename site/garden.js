@@ -24,6 +24,10 @@
     site:    { bees: 3, spark: 5, shaft: .85, glow: 1,    sun: 1,    sx: 1655, sy: 172, pan: 14 },
     game:    { bees: 3, spark: 6,  shaft: .6,  glow: .9,   sun: .42,  sx: 770,  sy: 8,  pan: 10 },
   };
+  /* light shafts: [angle from straight down °, half width °, length, peak opacity]; the fan opens down-left, down and down-right, soft and faint */
+  const SHAFT_FAN = [[-36, 5, 1800, .20], [-18, 4, 1700, .24], [0, 5.5, 1900, .28], [18, 4, 1700, .24], [36, 6, 1800, .20]];
+  /* fan rotation (deg): the direction from the sun to (cx, cy), the horizontal centre of the view low down over the lawn (80 % of its height), clamped to 50°..130° below the horizon; 0 = straight down, + = to the left */
+  const shaftAim = (sx, sy, cx, cy) => Math.min(130, Math.max(50, Math.atan2(cy - sy, cx - sx) * 180 / Math.PI)) - 90;
   const SUN_R = 182;
   const mod = (a, n) => ((a % n) + n) % n;
   const hillFn = (P, base, amps) => x => { let y = base; for (let k = 0; k < amps.length; k++) y += amps[k][0] * Math.sin(2 * Math.PI * (k + 1) * x / P + amps[k][1]); return y; };
@@ -75,10 +79,12 @@
     make('circle', { cx: -26, cy: -6, r: 6, fill: GC.ink }, sunScale); make('circle', { cx: 26, cy: -6, r: 6, fill: GC.ink }, sunScale);
     make('path', { d: 'M -13 14 Q 0 30 13 14', fill: 'none', stroke: GC.ink, 'stroke-width': 4.6, 'stroke-linecap': 'round' }, sunScale);
 
+    /* shafts are drawn as a fan pointing straight down (90°); shaftsAim turns the fan from the sun's current spot towards the middle of the view (see shaftAim) */
     const shaftsPos = make('g', {}, root);
-    const shaftsG = make('g', {}, shaftsPos);
-    const shafts = [[118, 5.5, 1900, .30], [136, 4, 1700, .26], [153, 6.5, 1800, .22]].map((s, i) => {
-      const a = s[0] * Math.PI / 180, w = s[1] * Math.PI / 180, L = s[2];
+    const shaftsAim = make('g', {}, shaftsPos);
+    const shaftsG = make('g', {}, shaftsAim);
+    const shafts = SHAFT_FAN.map((s, i) => {
+      const a = (90 + s[0]) * Math.PI / 180, w = s[1] * Math.PI / 180, L = s[2];
       const p1 = [Math.cos(a - w) * L, Math.sin(a - w) * L], p2 = [Math.cos(a + w) * L, Math.sin(a + w) * L];
       const gid = uid + '-sh' + i;
       const gr = make('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: Math.cos(a) * L, y2: Math.sin(a) * L }, defs);
@@ -465,6 +471,7 @@
       const S = sunOv || M;
       gsap.set(sunScale, { scale: S.sun, svgOrigin: '0 0' });
       gsap.set([sunPos, shaftsPos], { x: S.sx, y: S.sy, svgOrigin: '0 0' });
+      gsap.set(shaftsAim, { rotation: shaftAim(S.sx, S.sy, (VX0 + VX1) / 2, VY0 + (VY1 - VY0) * .8), svgOrigin: '0 0' });
       gsap.set(shaftsG, { opacity: M.shaft });
     }
     function killAll() {
@@ -473,7 +480,7 @@
       gsap.ticker.remove(tick);
       bees.forEach(b => { b.call = b.spark = b.back = null; b.flower = null; b.state = 'off'; });
       const ft = flowers.flatMap(f => [f.head, f.grin, f.smile, f.eyes, f.sway, f.idle]);
-      gsap.killTweensOf([...bees, ...bees.flatMap(b => [b.flip, b.wA, b.wB, ...b.specks]), ...pollen, ...leaves.map(l => l.g), ...swooshes, wind, pan, sunScale, sunPos, shaftsPos, shaftsG, ...sparks.map(s => s.s), ...ft,
+      gsap.killTweensOf([...bees, ...bees.flatMap(b => [b.flip, b.wA, b.wB, ...b.specks]), ...pollen, ...leaves.map(l => l.g), ...swooshes, wind, pan, sunScale, sunPos, shaftsPos, shaftsAim, shaftsG, ...sparks.map(s => s.s), ...ft,
         ...tufts.map(t => t.p), ...trees.map(t => t.can)].filter(Boolean));
     }
     function resetPose() {
@@ -522,7 +529,7 @@
       applyMoodStatic();
       pan.speed = 0;
       gsap.set(rays, { rotation: 0, svgOrigin: '0 0' }); gsap.set(glow, { scale: 1.03, opacity: .92 * Math.min(1, M.glow), svgOrigin: '0 0' });
-      shafts.forEach((s, i) => gsap.set(s, { rotation: (i - 1) * 2.5, opacity: .75, svgOrigin: '0 0' }));
+      shafts.forEach((s, i) => gsap.set(s, { rotation: (i - (shafts.length - 1) / 2) * 2.5, opacity: .75, svgOrigin: '0 0' }));
       layout();
       const nb = nBees(), onScreen = flowers.filter(f => f.sx > VX0 + 120 && f.sx < VX1 - 120).sort((a, c) => a.sx - c.sx);
       bees.forEach((b, i) => {
@@ -550,6 +557,7 @@
         const S = sunOv || M;
         gsap.to(sunScale, { scale: S.sun, duration: d, ease: 'sine.inOut', svgOrigin: '0 0' });
         gsap.to([sunPos, shaftsPos], { x: S.sx, y: S.sy, duration: d, ease: 'sine.inOut', svgOrigin: '0 0' });
+        gsap.to(shaftsAim, { rotation: shaftAim(S.sx, S.sy, (VX0 + VX1) / 2, VY0 + (VY1 - VY0) * .8), duration: d, ease: 'sine.inOut', svgOrigin: '0 0' });
         gsap.to(shaftsG, { opacity: M.shaft, duration: 1.2 });
         gsap.to(pan, { speed: panTarget(), duration: 1.6, ease: 'sine.inOut', overwrite: true });
         syncBees(false);

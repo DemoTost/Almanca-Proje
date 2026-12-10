@@ -281,6 +281,10 @@
     versus:  { bees: 2, spark: 5,  shaft: .5,  glow: .9,   sun: .42,  sx: 770,  sy: 8,  pan: 10, hoppel: 0 },
     results: { bees: 4, spark: 16, shaft: 1,   glow: 1.25, sun: 1.15, sx: 1655, sy: 172, pan: 6,  hoppel: 0 }
   };
+  /* light shafts: [angle from straight down °, half width °, length, peak opacity]; the fan opens down-left, down and down-right, soft and faint */
+  const SHAFT_FAN = [[-36, 5, 1800, .20], [-18, 4, 1700, .24], [0, 5.5, 1900, .28], [18, 4, 1700, .24], [36, 6, 1800, .20]];
+  /* fan rotation (deg): the direction from the sun to (cx, cy), the horizontal centre of the view low down over the lawn (80 % of its height), clamped to 50°..130° below the horizon; 0 = straight down, + = to the left */
+  const shaftAim = (sx, sy, cx, cy) => Math.min(130, Math.max(50, Math.atan2(cy - sy, cx - sx) * 180 / Math.PI)) - 90;
   const SUN_R = 182;
   const mod = (a, n) => ((a % n) + n) % n;
   const hillFn = (P, base, amps) => x => { let y = base; for (let k = 0; k < amps.length; k++) y += amps[k][0] * Math.sin(2 * Math.PI * (k + 1) * x / P + amps[k][1]); return y; };
@@ -333,10 +337,12 @@
     make('circle', { cx: -26, cy: -6, r: 6, fill: GC.ink }, sunScale); make('circle', { cx: 26, cy: -6, r: 6, fill: GC.ink }, sunScale);
     make('path', { d: 'M -13 14 Q 0 30 13 14', fill: 'none', stroke: GC.ink, 'stroke-width': 4.6, 'stroke-linecap': 'round' }, sunScale);
 
+    /* shafts are drawn as a fan pointing straight down (90°); shaftsAim turns the fan from the sun's current spot towards the middle of the view (see shaftAim) */
     const shaftsPos = make('g', {}, root);
-    const shaftsG = make('g', {}, shaftsPos);
-    const shafts = [[118, 5.5, 1900, .30], [136, 4, 1700, .26], [153, 6.5, 1800, .22]].map((s, i) => {
-      const a = s[0] * Math.PI / 180, w = s[1] * Math.PI / 180, L = s[2];
+    const shaftsAim = make('g', {}, shaftsPos);
+    const shaftsG = make('g', {}, shaftsAim);
+    const shafts = SHAFT_FAN.map((s, i) => {
+      const a = (90 + s[0]) * Math.PI / 180, w = s[1] * Math.PI / 180, L = s[2];
       const p1 = [Math.cos(a - w) * L, Math.sin(a - w) * L], p2 = [Math.cos(a + w) * L, Math.sin(a + w) * L];
       const gid = uid + '-sh' + i;
       const gr = make('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: Math.cos(a) * L, y2: Math.sin(a) * L }, defs);
@@ -744,6 +750,7 @@
       const M = MOODS[mood];
       gsap.set(sunScale, { scale: M.sun, svgOrigin: '0 0' });
       gsap.set([sunPos, shaftsPos], { x: M.sx, y: M.sy, svgOrigin: '0 0' });
+      gsap.set(shaftsAim, { rotation: shaftAim(M.sx, M.sy, W / 2, H * .8), svgOrigin: '0 0' });
       gsap.set(shaftsG, { opacity: M.shaft });
       applyHoppel();
     }
@@ -753,7 +760,7 @@
       gsap.ticker.remove(tick);
       bees.forEach(b => { b.call = b.spark = b.back = null; b.flower = null; b.state = 'off'; });
       const ft = flowers.flatMap(f => [f.head, f.grin, f.smile, f.eyes, f.sway, f.idle]);
-      gsap.killTweensOf([...bees, ...bees.flatMap(b => [b.flip, b.wA, b.wB, ...b.specks]), ...pollen, ...leaves.map(l => l.g), ...swooshes, wind, pan, sunScale, sunPos, shaftsPos, shaftsG, ...sparks.map(s => s.s), ...ft,
+      gsap.killTweensOf([...bees, ...bees.flatMap(b => [b.flip, b.wA, b.wB, ...b.specks]), ...pollen, ...leaves.map(l => l.g), ...swooshes, wind, pan, sunScale, sunPos, shaftsPos, shaftsAim, shaftsG, ...sparks.map(s => s.s), ...ft,
         ...tufts.map(t => t.p), ...trees.map(t => t.can), hop.hb, hop.ears.l, hop.ears.r, hop.eyes].filter(Boolean));
     }
     function resetPose() {
@@ -805,7 +812,7 @@
       applyMoodStatic();
       pan.speed = 0;
       gsap.set(rays, { rotation: 0, svgOrigin: '0 0' }); gsap.set(glow, { scale: 1.03, opacity: .92 * Math.min(1, M.glow), svgOrigin: '0 0' });
-      shafts.forEach((s, i) => gsap.set(s, { rotation: (i - 1) * 2.5, opacity: .75, svgOrigin: '0 0' }));
+      shafts.forEach((s, i) => gsap.set(s, { rotation: (i - (shafts.length - 1) / 2) * 2.5, opacity: .75, svgOrigin: '0 0' }));
       layout();
       const nb = nBees(), onScreen = flowers.filter(f => f.sx > 200 && f.sx < W - 200).sort((a, c) => a.sx - c.sx);
       bees.forEach((b, i) => {
@@ -832,6 +839,7 @@
         const d = dur == null ? .8 : dur;
         gsap.to(sunScale, { scale: M.sun, duration: d, ease: 'sine.inOut', svgOrigin: '0 0' });
         gsap.to([sunPos, shaftsPos], { x: M.sx, y: M.sy, duration: d, ease: 'sine.inOut', svgOrigin: '0 0' });
+        gsap.to(shaftsAim, { rotation: shaftAim(M.sx, M.sy, W / 2, H * .8), duration: d, ease: 'sine.inOut', svgOrigin: '0 0' });
         gsap.to(shaftsG, { opacity: M.shaft, duration: 1.2 });
         gsap.to(pan, { speed: panTarget(), duration: 1.6, ease: 'sine.inOut', overwrite: true });
         applyHoppel(); syncBees(false);
@@ -1548,6 +1556,17 @@ kelimeyi bul.</h1>
       const tl = gsap.timeline();
       hopSeq(tl, 0, { sv: bsv, height: 70 * u, dur: .42, pose: setPose, move: (t_, t, d) => t_.to(bun, { '--x': xFor(nd), duration: d, ease: 'none' }, t), land: () => dustAt(cx, SOLO_Y, 3, 30, HOP_DUST, 36) });
     };
+    /* wrong answer: the same arc as a right hop, lower and shorter, back one pebble (or a small hop in place at 0), sad pose throughout.
+       He is drawn front-on, so he keeps facing forward. The way back runs on transform x and is committed to --x on landing. */
+    const hopBack = nd => {
+      setPose('sad');
+      if (Motion.reduced) { gsap.killTweensOf(bun); gsap.set(bun, { '--x': xFor(nd), x: 0 }); return; }
+      const u = U(), x0 = xFor(done), dx = (xFor(nd) - x0) * u, cx = xFor(nd) + BWd / 2;
+      gsap.killTweensOf([bun, bsv]); gsap.set(bsv, { y: 0, scaleX: 1, scaleY: 1, transformOrigin: '50% 100%' }); gsap.set(bun, { '--x': x0, x: 0 });
+      hopSeq(gsap.timeline(), 0, { sv: bsv, height: (dx ? 38 : 21) * u, dur: dx ? .34 : .26, pose: () => setPose('sad'),
+        move: (t_, t, d) => { if (dx) t_.to(bun, { x: dx, duration: d, ease: 'none' }, t); },
+        land: () => { gsap.set(bun, { '--x': xFor(nd), x: 0 }); dustAt(cx, SOLO_Y, 2, 24, HOP_DUST, 26); } });
+    };
     const goal = $('.carrot.goal', ui), goalSvg = $('svg', goal), qpEl = $('.qpill', ui).closest('.p');
     let winTl = null;
     const startRound = quick => {
@@ -1589,8 +1608,8 @@ kelimeyi bul.</h1>
       } else {
         picked.classList.add('is-wrong'); right.classList.add('is-correct');
         if (!Motion.reduced) { gsap.from($('.mark-no', picked), { scale: 0, duration: .3, ease: 'back.out(2.5)' }); popCard(picked); }
-        setPose('sad'); const nd = Math.max(0, done - 1);
-        gsap.to(bun, { '--x': xFor(nd), duration: Motion.reduced ? .2 : .45, ease: 'power2.out' }); done = nd; paint(false);
+        const nd = Math.max(0, done - 1);
+        hopBack(nd); done = nd; paint(false);
       }
       later(() => { q = (q + 1) % QS.length; showQ(false); }, 1200);
     };
