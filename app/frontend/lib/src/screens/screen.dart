@@ -1,4 +1,4 @@
-/// Tüm ekranların ortak tabanı. Her ekran kendi `root` (.view) elemanını doldurur.
+/// Tüm ekranların ortak tabanı. Her ekran kendi `root` (.view) elemanını doldurur; arkada tek yaşayan bahçe durur.
 library;
 
 import 'dart:js_interop';
@@ -18,6 +18,19 @@ abstract class Screen {
 
   /// Sahnedeki (stage) tam ekran katman.
   final web.HTMLElement root = h('<div class="view"></div>');
+
+  /// Bahçenin bu ekrandaki hali: "menu", "game", "versus" ya da "results".
+  String get mood => 'menu';
+
+  /// Uzak tepedeki küçük Hoppel görünsün mü? null: ruh halinin varsayılanı.
+  bool? get hoppel => null;
+
+  /// Hoppel'in ekrandaki yeri (ağaçsız bir yere oturtulur).
+  double? get hoppelX => null;
+
+  /// Ön şeritteki çiçekler ve giriş çayırı.
+  bool get foreground => true;
+  bool get meadow => false;
 
   /// `root` içeriğini (yeniden) çizer.
   void render();
@@ -46,20 +59,47 @@ abstract class Screen {
 /// (Maçta ise 1–3 doğrudan cevaplardır.)
 const navPrev = 1, navOk = 2, navNext = 3;
 
+// ---------------------------------------------------------------- ortak parçalar
+
+String roundHtml({required num x, required num y, required String icon, required String label, String cls = '', String attrs = ''}) =>
+    '<div class="p" style="--x:$x;--y:$y"><button class="round $cls" $attrs aria-label="${esc(label)}" title="${esc(label)}"><svg aria-hidden="true"><use href="#$icon"/></svg></button></div>';
+
+/// Pist taşları: [done] tanesi turuncu (ya da takım renginde) dolu.
+String trackHtml(num x0, num x1, num y, int steps, int done, {String cls = ''}) {
+  final b = StringBuffer('<div class="track $cls" data-track>');
+  for (var i = 0; i < steps; i++) {
+    final x = x0 + (x1 - x0) * (i + 1) / steps;
+    b.write('<i class="pebble${i < done ? ' done' : ''}" style="--x:${x.toStringAsFixed(1)};--y:$y"></i>');
+  }
+  b.write('</div>');
+  return b.toString();
+}
+
+/// Tavşan: [pose] idle|happy|play|hop|sad|win|nib0..nib3. [marker] varsa çiçek işareti [color] renginde.
+String bunnyHtml(String pose, num x, num y, num w, {String cls = '', String? color, bool marker = false}) {
+  final hgt = (w * 252 / 200);
+  final useId = '#b-$pose${marker && pose != 'idle' && pose != 'happy' ? '-m' : ''}';
+  return '<div class="bunny $cls" ${marker ? 'data-mk' : ''} style="--x:$x;--y:$y;--w:$w;--h:${hgt.toStringAsFixed(1)}${color != null ? ';color:$color' : ''}" aria-hidden="true">'
+      '<svg viewBox="0 0 200 252"><use href="$useId" width="200" height="252"/></svg></div>';
+}
+
+String carrotHtml(num x, num y, num w, num hgt, {String cls = ''}) =>
+    '<div class="carrot $cls" style="--x:$x;--y:$y;--w:$w;--h:$hgt" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>';
+
 /// Ekranın altındaki 3 kart: her düğmenin o ekrandaki işi. Kartlar fareyle de tıklanır.
 String legendHtml({
   required String prev,
   required String ok,
   required String next,
-  num x = 112,
-  num y = 908,
-  num width = 1696,
+  num x = 360,
+  num y = 836,
+  num width = 1200,
 }) =>
     '''
-<div class="legend p" style="--x:$x;--y:$y;width:calc(var(--u)*$width)">
-  <button class="answer" data-k="1"><span class="key k1">1</span><span class="label"><b data-fit>${esc(prev)}</b></span></button>
-  <button class="answer" data-k="2"><span class="key k2">2</span><span class="label"><b data-fit data-ok>${esc(ok)}</b></span></button>
-  <button class="answer" data-k="3"><span class="key k3">3</span><span class="label"><b data-fit>${esc(next)}</b></span></button>
+<div class="legend p" style="--x:$x;--y:$y;width:calc(var(--u)*$width)" role="group">
+  <button class="answer" data-k="1"><span class="key k1">1</span><svg aria-hidden="true"><use href="#i-prev"/></svg><b data-fit>${esc(prev)}</b></button>
+  <button class="answer" data-k="2"><span class="key k2">2</span><svg aria-hidden="true"><use href="#i-check"/></svg><b data-fit data-ok>${esc(ok)}</b></button>
+  <button class="answer" data-k="3"><span class="key k3">3</span><svg aria-hidden="true"><use href="#i-next"/></svg><b data-fit>${esc(next)}</b></button>
 </div>''';
 
 /// Alt açıklama kartlarını fareye bağlar.
@@ -79,13 +119,15 @@ void setLegendOk(Screen s, String text) {
   fitText(s.root);
 }
 
-/// Küçük gezinme ipucu: [1] ◀  [2] ✓  [3] ▶ (yer dar olan ekranlar için).
-String navPillHtml({required num x, required num y}) => '''
-<div class="navpill p" style="--x:$x;--y:$y" aria-hidden="true">
-  <span><i class="key k1">1</i><svg class="nav-ico"><use href="#i-back"/></svg></span>
-  <span><i class="key k2">2</i><svg class="nav-ico"><use href="#i-check"/></svg></span>
-  <span><i class="key k3">3</i><svg class="nav-ico flip"><use href="#i-back"/></svg></span>
+/// Ekran üstündeki dil düğmeleri (TR / EN).
+String langHtml({required num x, required num y}) {
+  final s = state.settings;
+  return '''
+<div class="lang p" style="--x:$x;--y:$y" role="group" aria-label="Dil / Language">
+  <button class="${s.dil == 'tr' ? 'on' : ''}" data-lang="tr" aria-pressed="${s.dil == 'tr'}">${esc(t('langTr'))}</button>
+  <button class="${s.dil == 'en' ? 'on' : ''}" data-lang="en" aria-pressed="${s.dil == 'en'}">${esc(t('langEn'))}</button>
 </div>''';
+}
 
 /// i, n elemanlı bir listede sarmalı indeks.
 int wrapIndex(int i, int n) => ((i % n) + n) % n;
@@ -96,7 +138,7 @@ int wrapIndex(int i, int n) => ((i % n) + n) % n;
 String sliderHtml(String ch, int value, {bool muted = false, String label = ''}) =>
     '<span class="slider${muted ? ' muted' : ''}" role="slider" tabindex="0" data-slider="$ch" aria-label="${esc(label)}"'
     ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="$value" aria-valuetext="%$value" style="--v:$value">'
-    '<span class="s-track"><span class="s-fill"></span></span><span class="s-thumb"></span></span>';
+    '<span class="rail"><span class="fillr"></span></span><span class="thumb"></span></span>';
 
 /// Kaydırıcıları bağlar. Sürüklerken ses anında değişir; bırakınca ayar kaydedilir.
 void bindSliders(Screen s, {void Function()? onCommit}) {
@@ -126,8 +168,8 @@ void bindSliders(Screen s, {void Function()? onCommit}) {
 
     int fromX(num clientX) {
       final r = el.getBoundingClientRect();
-      // iz iki yandan başparmağın yarısı (48 yüksekliğin 20'si) kadar içeride
-      final pad = r.height * 20 / 48;
+      // iz iki yandan başparmağın yarısı (56 yüksekliğin 24'ü) kadar içeride
+      final pad = r.height * 24 / 56;
       return ((clientX - r.left - pad) / (r.width - 2 * pad) * 100).round();
     }
 
@@ -169,16 +211,19 @@ void bindSliders(Screen s, {void Function()? onCommit}) {
   syncSliders(s.root);
 }
 
-/// Kaydırıcıları ve müzik düğmesini ayarlarla eşitler.
+/// Kaydırıcıları, yüzde yazılarını ve müzik düğmesini ayarlarla eşitler.
 void syncSliders(web.Element root) {
   final st = state.settings;
   for (final el in qa(root, '[data-slider]')) {
     final music = el.getAttribute('data-slider') == 'muzik';
     final v = music ? st.muzikSes : st.efektSes;
+    final on = music ? st.muzik : st.ses;
     el.style.setProperty('--v', '$v');
     el.setAttribute('aria-valuenow', '$v');
     el.setAttribute('aria-valuetext', '%$v');
-    el.classList.toggle('muted', music ? !st.muzik : !st.ses);
+    el.classList.toggle('muted', !on);
+    final out = el.parentElement?.querySelector('output');
+    if (out != null) out.textContent = on ? '$v%' : t('off');
   }
   for (final b in qa(root, '[data-mute]')) {
     final on = b.getAttribute('data-mute') == 'muzik' ? st.muzik : st.ses;
@@ -193,20 +238,20 @@ void syncSliders(web.Element root) {
 }
 
 /// Müzik düğmesi + üzerine gelince açılan ses paneli (müzik ve efekt kaydırıcısı).
-/// Düğmeye tıklamak müziği açar/kapatır; satır adına tıklamak o sesi açar/kapatır.
+/// Düğmeye tıklamak müziği açar/kapatır; satır simgesine tıklamak o sesi açar/kapatır.
 /// 3 düğmeyle oynayanlar aynı ayarları Ayarlar'dan değiştirir.
 String volumeHtml({required num x, required num y}) {
   final st = state.settings;
   String row(String ch, String icon, String name, int v, bool on) =>
       // sadece simge; ad yalnızca ekran okuyucu için (aria-label), görünen yazı yok
-      '<div class="volrow"><button class="vname" data-mute="$ch" aria-label="${esc(name)}"><svg><use href="#$icon"/></svg></button>'
+      '<div class="volrow"><button class="vname" data-mute="$ch" aria-label="${esc(name)}"><svg aria-hidden="true"><use href="#$icon"/></svg></button>'
       '${sliderHtml(ch, v, muted: !on, label: name)}</div>';
   return '''
 <div class="volume p" style="--x:$x;--y:$y" data-volume>
-  <button class="round snd" data-snd><svg><use href="#i-music"/></svg></button>
+  <button class="round sun snd" data-snd><svg aria-hidden="true"><use href="#i-music"/></svg></button>
   <div class="volpop" role="group" aria-label="${esc(t('volume'))}">
     ${row('muzik', 'i-music', t('music'), st.muzikSes, st.muzik)}
-    ${row('ses', 'i-sound', t('effectsShort'), st.efektSes, st.ses)}
+    ${row('ses', 'i-speaker', t('effectsShort'), st.efektSes, st.ses)}
   </div>
 </div>''';
 }
@@ -237,4 +282,16 @@ void bindVolume(Screen s) {
     });
   }
   bindSliders(s);
+}
+
+/// Dil düğmelerini bağlar.
+void bindLang(Screen s) {
+  for (final b in qa(s.root, '.lang button')) {
+    final code = b.getAttribute('data-lang')!;
+    onClick(b, () {
+      if (state.settings.dil == code) return;
+      state.settings.dil = code;
+      s.app.settingsChanged(relayout: true);
+    });
+  }
 }

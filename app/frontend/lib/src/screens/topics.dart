@@ -1,4 +1,5 @@
-/// Konu seçimi: 11 karo + "Geri" karosu (4×3), 3 düğmeyle gezilir; resmi olmayan konular "Yakında".
+/// Konu seçimi (mod seçiminden sonra): konu karoları, "Geri" (ana menü) ve yeşil "Devam" (adım sayısına) karoları.
+/// 3 düğmeyle gezilir; resmi olmayan konular "Yakında" ve seçilemez. En az bir oynanabilir konu seçili olmalı.
 library;
 
 import 'dart:js_interop';
@@ -6,20 +7,51 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 import '../dom.dart';
+import '../fx.dart';
 import '../gsap.dart';
 import '../i18n.dart';
 import '../state.dart';
 import 'screen.dart';
 
 class TopicsScreen extends Screen {
-  TopicsScreen(super.app);
+  TopicsScreen(super.app, this.mode);
+
+  @override
+  String get mood => 'topics';
+
+  /// "tek" ya da "iki": konulardan sonra adım sayısı ekranına taşınır.
+  final String mode;
 
   int _focus = 0;
   List<web.HTMLElement> _tiles = [];
 
-  /// Son karo: ana menüye dönüş.
-  int get _backIndex => state.topics.length;
-  bool _selectable(int i) => i == _backIndex || state.topics[i].hasContent;
+  int get _n => state.topics.length;
+  int get _backIndex => _n;
+  int get _goIndex => _n + 1;
+  bool _selectable(int i) => i >= _backIndex || state.topics[i].hasContent;
+
+  @override
+  bool? get hoppel => false;
+
+  /// Geri ve Devam karoları iki sütun kaplar (son satır tek karo kalmasın diye); satır sayısı çok olursa karolar küçülür.
+  bool get _wide => (_n + 2) % 4 != 0;
+  int get _rows {
+    var row = 0, col = 0;
+    for (var i = 0; i < _n + 2; i++) {
+      final span = _wide && i >= _n ? 2 : 1;
+      if (col + span > 4) {
+        row++;
+        col = 0;
+      }
+      col += span;
+    }
+    return row + (col > 0 ? 1 : 0);
+  }
+
+  String get _chipText {
+    final n = state.chosenPlayable.length;
+    return n == 1 ? t('topicsSub1') : t('topicsSub', {'n': n});
+  }
 
   @override
   void render() {
@@ -30,21 +62,22 @@ class TopicsScreen extends Screen {
       final tp = topics[i];
       final on = tp.hasContent && chosen.contains(tp.id);
       tiles.write('<button class="tile${on ? ' is-on' : ''}${tp.hasContent ? '' : ' is-off'}" data-i="$i"'
-          '${tp.hasContent ? '' : ' aria-disabled="true"'} aria-pressed="$on">'
-          '<b>${esc(tp.name)}</b><i>${esc(tp.hasContent ? t('pictures', {'n': tp.count}) : t('soon'))}</i>'
+          '${tp.hasContent ? '' : ' aria-disabled="true" tabindex="-1"'} aria-pressed="$on">'
+          '<b data-fit>${esc(tp.name)}</b><i>${esc(tp.hasContent ? t('pictures', {'n': tp.count}) : t('soon'))}</i>'
           '<svg class="mark mark-ok" aria-hidden="true"><use href="#i-ok"/></svg></button>');
     }
-    tiles.write('<button class="tile is-back" data-i="${topics.length}"><b><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</b><i>${esc(t('backSub'))}</i></button>');
+    tiles.write('<button class="tile is-back" data-i="$_backIndex"><b><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</b><i>${esc(t('backSub'))}</i></button>');
+    tiles.write('<button class="tile is-go" data-i="$_goIndex"><b>${esc(t('continue'))}<svg class="nav-ico" aria-hidden="true"><use href="#i-next"/></svg></b><i>${esc(t('continueSub'))}</i></button>');
+    final dense = _rows >= 4;
     setHtml(root, '''
-<svg class="scene" aria-hidden="true"><use href="#meadow-duo"/></svg>
-<button class="round p" data-back style="--x:48;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
-<h2 class="title p" style="--x:168;--y:40">${esc(t('topicsTitle'))}</h2>
-<p class="lead p" style="--x:172;--y:146">${esc(t('topicsLead'))}</p>
-<div class="tiles p" style="--x:112;--y:224;width:calc(var(--u)*1696)">${tiles.toString()}</div>
-${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
+<h2 class="title p" style="--x:120;--y:56">${esc(t('topicsTitle'))}</h2>
+<p class="leadtxt p" style="--x:124;--y:164">${esc(t('topicsLead'))}</p>
+<div class="p r" style="--r:120;--y:74"><span class="chip-top" data-chip>${esc(_chipText)}</span></div>
+<div class="tiles p${_wide ? ' wide' : ''}${dense ? ' dense' : ''}" style="--x:120;--y:${dense ? 238 : 250};width:calc(var(--u)*1680)">${tiles.toString()}</div>
+${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'), x: 360, y: dense ? 862 : 836, width: 1200)}
 ''');
     _tiles = qa(root, '.tile');
-    if (_focus > _backIndex || !_selectable(_focus)) {
+    if (_focus > _goIndex || !_selectable(_focus)) {
       final first = topics.indexWhere((x) => x.hasContent);
       _focus = first < 0 ? _backIndex : first;
     }
@@ -59,17 +92,19 @@ ${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
         if (_selectable(i)) _setFocus(i);
       }).toJS);
     }
-    onClick(q(root, '[data-back]'), onBack);
     bindLegend(this);
     _setFocus(_focus);
+    fitText(root);
   }
+
+  String _okLabel(int i) => i == _backIndex ? t('goBack') : (i == _goIndex ? t('continue') : t('toggle'));
 
   void _setFocus(int i) {
     _focus = i;
     for (var j = 0; j < _tiles.length; j++) {
       _tiles[j].classList.toggle('is-focus', j == i);
     }
-    setLegendOk(this, i == _backIndex ? t('goBack') : t('toggle'));
+    setLegendOk(this, _okLabel(i));
   }
 
   /// Bir sonraki seçilebilir karoya geçer (sarmalı; "Yakında" karoları atlanır).
@@ -87,6 +122,13 @@ ${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
   void _activate() {
     if (_focus == _backIndex) {
       onBack();
+    } else if (_focus == _goIndex) {
+      if (state.chosenPlayable.isEmpty) {
+        app.toast(t('needOne'));
+        popCard(_tiles[_goIndex]);
+      } else {
+        app.chooseSteps(mode);
+      }
     } else {
       _toggle(_focus);
     }
@@ -99,9 +141,7 @@ ${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
     final on = sel.contains(tp.id);
     if (on && state.chosenPlayable.length <= 1) {
       app.toast(t('needOne'));
-      if (!reducedMotion) {
-        G.fromTo(_tiles[i], {'x': 0}, {'keyframes': {'x': [0, -10, 10, -6, 6, 0]}, 'duration': 0.35, 'ease': 'none', 'clearProps': 'transform'});
-      }
+      popCard(_tiles[i]);
       return;
     }
     if (on) {
@@ -111,8 +151,10 @@ ${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
     }
     _tiles[i].classList.toggle('is-on', !on);
     _tiles[i].setAttribute('aria-pressed', '${!on}');
-    if (!on && !reducedMotion) {
-      G.fromTo(q(_tiles[i], '.mark-ok'), {'scale': 0}, {'scale': 1, 'duration': 0.3, 'ease': 'back.out(2.5)'});
+    q(root, '[data-chip]').textContent = _chipText;
+    if (!reducedMotion) {
+      popCard(_tiles[i]);
+      if (!on) G.fromTo(q(_tiles[i], '.mark-ok'), {'scale': 0}, {'scale': 1, 'duration': 0.3, 'ease': 'back.out(2.5)'});
     }
     app.settingsChanged();
   }
@@ -131,4 +173,7 @@ ${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'))}
 
   @override
   void onBack() => app.toStart();
+
+  @override
+  void leave() => G.kill(_tiles);
 }

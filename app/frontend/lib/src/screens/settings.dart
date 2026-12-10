@@ -15,13 +15,16 @@ import '../sound.dart';
 import '../state.dart';
 import 'screen.dart';
 
-const _rowIds = ['dil', 'font', 'ses', 'muzik', 'hareket', 'tam', 'tus', 'cik', 'geri'];
+const _rowIds = ['muzik', 'ses', 'hareket', 'tam', 'font', 'dil', 'tus', 'cik', 'geri'];
 /// Bu satırlarda orta düğme "Değiştir", diğerlerinde "Seç".
 const _toggleRows = {'dil', 'font', 'ses', 'muzik', 'hareket', 'tam'};
 const _fonts = ['uygulama', 'opendyslexic', 'sistem'];
 
 class SettingsScreen extends Screen {
   SettingsScreen(super.app);
+
+  @override
+  String get mood => 'settings';
 
   int _focus = 0;
   List<web.HTMLElement> _rows = [];
@@ -33,14 +36,14 @@ class SettingsScreen extends Screen {
         _ => t('fontApp'),
       };
 
-  /// Ses satırı: kaydırıcı (kapalıysa gri). Fareyle sürüklenir; 2. düğme 20'şer artırır
+  /// Ses satırı: kaydırıcı (kapalıysa gri) ve yüzde yazısı. Fareyle sürüklenir; 2. düğme 20'şer artırır
   /// (Kapalı → %20 → … → %100 → Kapalı).
   String _volume(String ch, bool on, int v, String label) =>
-      '<span class="setvol">${sliderHtml(ch, v, muted: !on, label: label)}</span>';
+      '<span class="setvol">${sliderHtml(ch, v, muted: !on, label: label)}<output>${on ? '$v%' : esc(t('off'))}</output></span>';
 
   (bool, int) _nextVolume(bool on, int v) => !on || v == 0 ? (true, 20) : v >= 100 ? (false, v) : (true, ((v ~/ 20) + 1) * 20);
 
-  String _onOff(bool on) => '<span class="val ${on ? 'on' : 'off'}">${esc(on ? t('on') : t('off'))}</span>';
+  String _toggle(bool on) => '<span class="toggle${on ? ' on' : ''}" role="img" aria-label="${esc(on ? t('on') : t('off'))}"></span>';
 
   String _label(String id) => switch (id) {
         'dil' => t('language'),
@@ -58,17 +61,17 @@ class SettingsScreen extends Screen {
     final s = state.settings;
     switch (id) {
       case 'dil':
-        return '<span class="val dark">${esc(t('languageValue'))}</span>';
+        return '<span class="val">${esc(t('languageValue'))}</span>';
       case 'font':
-        return '<span class="val dark f-${s.font}">${esc(_fontName(s.font))}</span>';
+        return '<span class="val f-${s.font}">${esc(_fontName(s.font))}</span>';
       case 'ses':
         return _volume('ses', s.ses, s.efektSes, t('effects'));
       case 'muzik':
         return _volume('muzik', s.muzik, s.muzikSes, t('music'));
       case 'hareket':
-        return _onOff(s.hareketAzalt);
+        return _toggle(s.hareketAzalt);
       case 'tam':
-        return _onOff(s.tamEkran);
+        return _toggle(s.tamEkran);
       case 'tus':
         // iki takım: mavi 1-2-3, kırmızı 1-2-3
         final caps = StringBuffer('<span class="caps">');
@@ -96,11 +99,9 @@ class SettingsScreen extends Screen {
       rows.write('<button class="setrow${id == 'cik' ? ' is-danger' : ''}${id == 'geri' ? ' is-back' : ''}" data-i="$i"><span class="lbl">$back${esc(_label(id))}</span>${_value(id)}</button>');
     }
     setHtml(root, '''
-<svg class="scene" aria-hidden="true"><use href="#meadow-duo"/></svg>
-<button class="round p" data-back style="--x:48;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
-<h2 class="title p" style="--x:168;--y:40">${esc(t('settingsTitle'))}</h2>
-<div class="rows p" style="--x:112;--y:172;width:calc(var(--u)*1696)">${rows.toString()}</div>
-${legendHtml(prev: t('prev'), ok: t('change'), next: t('next'))}
+<h2 class="title p" style="--x:120;--y:56">${esc(t('settingsTitle'))}</h2>
+<div class="rows p" style="--x:120;--y:200;width:calc(var(--u)*1680)">${rows.toString()}</div>
+${legendHtml(prev: t('prev'), ok: t('change'), next: t('next'), x: 360, y: 896, width: 1200)}
 ''');
     _rows = qa(root, '.setrow');
     for (var i = 0; i < _rows.length; i++) {
@@ -110,7 +111,6 @@ ${legendHtml(prev: t('prev'), ok: t('change'), next: t('next'))}
       });
       _rows[i].addEventListener('mouseenter', ((web.Event _) => _setFocus(i)).toJS);
     }
-    onClick(q(root, '[data-back]'), onBack);
     bindLegend(this);
     bindSliders(this);
     _setFocus(_focus);
@@ -226,6 +226,7 @@ class KeymapOverlay {
     el = h('<div class="overlay" role="dialog" aria-modal="true"></div>');
     _build();
     host.appendChild(el);
+    host.classList.add('has-overlay');
     input.capture = _capture;
     if (!reducedMotion) G.fromTo(el, {'opacity': 0}, {'opacity': 1, 'duration': 0.2, 'clearProps': 'opacity'});
   }
@@ -234,6 +235,7 @@ class KeymapOverlay {
   void rehost(web.HTMLElement newHost) {
     host = newHost;
     host.appendChild(el);
+    host.classList.add('has-overlay');
     _build();
   }
 
@@ -252,10 +254,9 @@ class KeymapOverlay {
       groups.write('</div>');
     }
     setHtml(el, '''
-<svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
-<button class="round p" data-cancel style="--x:48;--y:40" aria-label="${esc(t('cancel'))}"><svg><use href="#i-back"/></svg></button>
+${roundHtml(x: 48, y: 36, icon: 'i-back', label: t('cancel'), attrs: 'data-cancel')}
 <h2 class="km-title">${esc(t('pressKey', {'team': set == 0 ? t('blue') : t('red'), 'n': n}))}</h2>
-<div class="km-big k$n ${set == 0 ? 'blue' : 'red'}" aria-hidden="true">$n</div>
+<div class="km-big k$n" aria-hidden="true">$n</div>
 <div class="km-row">${groups.toString()}</div>
 <p class="km-help"><span class="km-warn" data-warn></span>${esc(t('keysHelp'))}</p>
 ''');
@@ -308,6 +309,7 @@ class KeymapOverlay {
   void dispose() {
     _timer?.cancel();
     input.capture = null;
+    host.classList.remove('has-overlay');
     el.remove();
   }
 }

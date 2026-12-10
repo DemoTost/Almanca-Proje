@@ -1,4 +1,4 @@
-/// Uygulama kabuğu: köprü, ekran değiştirme, ayarlar, bildirim, tam ekran.
+/// Uygulama kabuğu: köprü, ekran değiştirme, yaşayan bahçe, ayarlar, bildirim, tam ekran.
 library;
 
 import 'dart:async';
@@ -8,6 +8,7 @@ import 'package:web/web.dart' as web;
 
 import 'bridge.dart';
 import 'dom.dart';
+import 'garden.dart';
 import 'gsap.dart';
 import 'i18n.dart';
 import 'input.dart';
@@ -24,17 +25,20 @@ import 'state.dart';
 
 class App {
   late final web.HTMLElement stage;
+
+  /// Her ekranın altındaki tek yaşayan bahçe. Bir kez kurulur.
+  late final Garden garden;
   Bridge? bridge;
   Screen? current;
+
+  /// Bir önceki ekran (geçişlerin nereden geldiğini bilmek için).
+  Screen? previous;
 
   /// "Tekrar oyna" için son oyun kipi: "tek" ya da "iki".
   String lastMode = 'tek';
 
   bool _started = false;
   bool _introShown = false;
-
-  /// Açılış logosu oynarken ana menünün kendi logosu gizli kalır.
-  bool introRunning = false;
   Timer? _toastTimer, _resizeTimer;
   web.HTMLElement? _toast;
 
@@ -42,11 +46,12 @@ class App {
 
   void start() {
     stage = web.document.getElementById('stage') as web.HTMLElement;
+    garden = Garden(web.document.getElementById('garden') as web.SVGElement);
+    garden.start();
     final mock = web.window.location.search.contains('mock');
     final b = Bridge.connect(mock: mock);
     if (b == null) {
-      setHtml(stage, '<svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>'
-          '<div class="nobridge">${esc(t('noBridge'))}</div>');
+      stage.appendChild(h('<div class="nobridge">${esc(t('noBridge'))}</div>'));
       return;
     }
     bridge = b;
@@ -56,6 +61,7 @@ class App {
       _resizeTimer = Timer(const Duration(milliseconds: 80), () => fitAll(stage));
     }).toJS);
     web.window.addEventListener('pointerdown', ((web.Event _) => _tryAudio()).toJS);
+    web.window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', ((web.Event _) => syncMotion()).toJS);
     send({'tip': 'hazir'});
   }
 
@@ -70,6 +76,7 @@ class App {
         lang = state.settings.dil;
         _applyFontClass();
         sound.apply();
+        syncMotion();
         current?.onMessage(m);
       case 'hata':
         toast(t('noTopic'));
@@ -90,6 +97,7 @@ class App {
     lang = state.settings.dil;
     _applyFontClass();
     sound.init(state.sounds);
+    syncMotion();
     if (!_started) {
       _started = true;
       input
@@ -101,15 +109,10 @@ class App {
     }
     await _preloadFonts();
     if (!_introShown && !reducedMotion) {
-      // Açılış logosu: bitince logo ana menüdeki yerine oturur (toStart'ı kendisi çağırır).
       _introShown = true;
-      introRunning = true;
-      Intro(this, onDone: () {
-        introRunning = false;
-        final s = current;
-        if (s is StartScreen) s.showLogo();
-      }).play();
+      show(IntroScreen(this));
     } else {
+      _introShown = true;
       toStart();
     }
     // Yazı tipleri sonradan yüklenirse ölçüler değişir.
@@ -119,6 +122,9 @@ class App {
   void _tryAudio() {
     if (!sound.musicPlaying) sound.apply();
   }
+
+  /// Hareketi azalt (ayar ya da işletim sistemi) değişti: bahçe durağan kareye geçer ya da yeniden canlanır.
+  void syncMotion() => garden.setReduced(reducedMotion);
 
   // ---------------------------------------------------------------- yazı tipi
 
@@ -152,6 +158,7 @@ class App {
   Future<void> settingsChanged({bool relayout = false, bool fullscreen = false}) async {
     send({'tip': 'ayarlar', 'ayarlar': state.settings.toJson()});
     sound.apply();
+    syncMotion();
     if (fullscreen && (bridge?.isMock ?? false)) _mockFullscreen(state.settings.tamEkran);
     if (relayout) {
       lang = state.settings.dil;
@@ -196,13 +203,22 @@ class App {
 
   // ---------------------------------------------------------------- ekranlar
 
+  double? _hoppelAt;
+
   void show(Screen next) {
     final old = current;
     old?.leave();
+    previous = old;
     current = next;
-    // Önce sahneye ekle, sonra çiz: enter() içindeki animasyonlar (ör. konfeti) elemanın
-    // CSS değerlerini okur; sayfaya eklenmemiş elemanda bunlar boş gelir ve parçalar 0,0'a
-    // (sol üst köşeye) uçuyordu.
+    // Bahçe: ruh hali, ön şerit/çayır, uzak tepedeki Hoppel
+    garden.setMood(next.mood);
+    garden.setLayers(fg: next.foreground, meadow: next.meadow);
+    garden.setHoppel(next.hoppel);
+    final hx = next.hoppelX;
+    if (hx != null && hx != _hoppelAt) garden.placeHoppel(hx);
+    _hoppelAt = hx;
+    // Önce sahneye ekle, sonra çiz: enter() içindeki animasyonlar elemanın ölçülerini okur;
+    // sayfaya eklenmemiş elemanda bunlar boş gelir.
     stage.appendChild(next.root);
     next.enter();
     fitAll(next.root); // ölçüm için eleman sayfada olmalı
@@ -220,10 +236,12 @@ class App {
   }
 
   void toStart() => show(StartScreen(this));
-  void toTopics() => show(TopicsScreen(this));
   void toSettings() => show(SettingsScreen(this));
 
-  /// Maçtan önce: havuca kaç adım? Seçili konularda resim yoksa bildirim gösterir.
+  /// Mod seçildi: önce hangi konuların soruluşacağı seçilir.
+  void toTopics(String mode) => show(TopicsScreen(this, mode));
+
+  /// Konulardan sonra: havuca kaç adım? Seçili konularda resim yoksa bildirim gösterir.
   void chooseSteps(String mode) {
     if (state.chosenPlayable.isEmpty) {
       toast(t('noTopic'));

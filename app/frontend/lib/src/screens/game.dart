@@ -1,5 +1,6 @@
-/// Oyun ekranı (tek ve iki oyuncu). Hareketler style-guide/app.js ile aynıdır:
-/// uçak resmi getirir, tavşan taşlardan havuca zıplar.
+/// Oyun ekranı (tek ve iki oyuncu). Hareketler style-guide-v2/app.js ile aynıdır:
+/// Hoppel uzak tepeden pist başına zıplar, uçak resmi iki halatla çeker ve frene basar,
+/// tavşan taşlardan havuca gerçek bir yayla zıplar, kazanınca havucu alıp tepeye geri zıplar.
 ///
 /// İki oyunculu yarışta ekran ikiye bölünür: solda mavi, sağda kırmızı oyuncu. Her yarının
 /// kendi uçağı, resmi, 3 cevabı ve taş yolu vardır; sorular birbirinden bağımsızdır.
@@ -8,34 +9,58 @@ library;
 
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:math' as math;
 
 import 'package:web/web.dart' as web;
 
 import '../dom.dart';
+import '../fx.dart';
 import '../gsap.dart';
 import '../i18n.dart';
 import '../sound.dart';
 import '../state.dart';
+import '../util.dart';
 import 'screen.dart';
+import 'steps.dart';
 
-const _feet = 0.988;
+/// Pist zemininin y'si (tavşanın ayak hizası) ve solo tavşan ölçüleri.
+const _gy = 925.0;
 
 /// Bir oyuncunun şeridi: taşlar, tavşan, havuç.
 class _Lane {
-  _Lane(this.id, {required this.steps, required this.x0, required this.x1, required this.ground, required this.bw, required this.bh});
+  _Lane(this.id,
+      {required this.ox,
+      required this.steps,
+      required this.x0,
+      required this.x1,
+      required this.bw,
+      required this.bh,
+      required this.goalX,
+      required this.goalW,
+      required this.goalH,
+      required this.sm});
 
   final String id;
+
+  /// Yarının sol kenarı (solo: 0, mavi: 0, kırmızı: 960).
+  final double ox;
+
   /// Havuca kadar taş sayısı (ayarlardan). Her taş 5 puan.
   final int steps;
-  final num x0, x1, ground, bw, bh;
-  int score = 0;
+  final double x0, x1, bw, bh, goalX, goalW, goalH;
+  final bool sm;
 
-  late web.HTMLElement bunny, dust, carrot;
-  late web.Element pose, carrotUse;
-  late List<web.HTMLElement> stones;
+  /// Doldurulmuş taş sayısı.
+  int done = 0;
 
-  num xFor(int s) => x0 + (x1 - x0) * s / (steps * 5) - bw * 0.5;
-  num get top => ground - bh * _feet;
+  late web.HTMLElement bun, goal;
+  late web.Element sv, goalSv;
+  late List<web.HTMLElement> pebbles;
+
+  double xFor(int d) => x0 + (x1 - x0) * d / steps - bw / 2;
+  double get top => _gy - bh;
+  double get hopHeight => sm ? 58 : 70;
+  double get dustW => sm ? 26 : 30;
 }
 
 /// Bir oyuncunun ekran parçası: kendi sorusu, uçağı, cevapları ve şeridi.
@@ -45,11 +70,13 @@ class _Side {
   final _Lane lane;
   String get id => lane.id;
 
-  late web.HTMLElement host, flight, bob, plane, img, score;
+  late web.HTMLElement host, answers, qpill, scoreEl;
+  late Flight flight;
   late List<web.HTMLElement> cards;
 
   /// Cevap alınmıyor (uçak geliyor, kilit süresi ya da cevap verildi).
   bool locked = true;
+  bool asked = false;
   int token = 0;
 
   /// C#'tan sonucu beklenen cevap. C# yok sayarsa (kilit) 1.5 sn sonra yeniden denenebilir.
@@ -62,17 +89,43 @@ class GameScreen extends Screen {
   final String mode;
   bool get versus => mode == 'iki';
 
+  @override
+  String get mood => versus ? 'versus' : 'game';
+
+  /// Uzak tepedeki Hoppel başlangıç geçişinin kaynağı: ekran açılırken görünür kalsın, enter() gizler.
+  @override
+  bool? get hoppel => true;
+
   late List<_Side> sides;
   web.HTMLElement? chip;
-  web.HTMLElement? confettiHost;
+  Dust? _dust;
+  Timeline? _intro, _winTl;
 
   bool _alive = true;
+  bool _ready = false;
   bool _finished = false;
+  bool _feedbackDone = false;
+  bool _winning = false;
+  bool _paused = false;
+  String? _winnerId;
+  Map<String, dynamic>? _gameOver;
+  final _queued = <String, Map<String, dynamic>>{};
   final _timers = <Timer>[];
+  final _deferred = <void Function()>[];
+
+  // duraklatma paneli
+  web.HTMLElement? _pausePanel;
+  List<web.HTMLElement> _pauseBtns = [];
+  int _pauseFocus = 0;
 
   void _after(int ms, void Function() fn) {
     _timers.add(Timer(Duration(milliseconds: ms), () {
-      if (_alive) fn();
+      if (!_alive) return;
+      if (_paused) {
+        _deferred.add(fn);
+      } else {
+        fn();
+      }
     }));
   }
 
@@ -80,65 +133,42 @@ class GameScreen extends Screen {
 
   // ------------------------------------------------------------------ çizim
 
-  String _trackHtml(_Lane l) {
-    final b = StringBuffer('<div class="track" data-track>');
-    for (var i = 0; i < l.steps; i++) {
-      final x = l.x0 + (l.x1 - l.x0) * (i + 1) / l.steps;
-      b.write('<i class="pebble p" style="--x:${x.toStringAsFixed(1)};--y:${l.ground}"></i>');
-    }
-    b.write('</div>');
-    return b.toString();
-  }
+  String _at(num x, num y, String html, [String style = '']) => '<div class="p" style="--x:$x;--y:$y;$style">$html</div>';
 
   String _cardsHtml() {
     final b = StringBuffer();
     for (var i = 1; i <= buttonsPerSet; i++) {
       b.write('<button class="answer is-locked" data-k="$i"><span class="key k$i">$i</span><span class="word"></span>'
-          '<svg class="mark mark-ok"><use href="#i-ok"/></svg><svg class="mark mark-no"><use href="#i-no"/></svg></button>');
+          '<svg class="mark mark-ok" aria-hidden="true"><use href="#i-ok"/></svg><svg class="mark mark-no" aria-hidden="true"><use href="#i-no"/></svg></button>');
     }
     return b.toString();
   }
 
-  /// Tek oyunculu ekran: tüm genişlik (style-guide ile aynı ölçüler).
-  String _soloHtml(_Lane l) {
-    final n = l.steps;
-    return '''
-<svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
-<button class="round p" data-back style="--x:48;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
-<div class="pill p" style="--x:168;--y:40"><svg class="carrot-mini" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg><span data-score>0</span><small>${esc(t('stones', {'n': n}))}</small></div>
-<div class="chip r p" data-chip data-fit style="--y:48"></div>
-${volumeHtml(x: 1776, y: 40)}
-<div class="side" data-side="tek">
-  <div class="flight" data-flight><div class="bob">
-    <svg class="rope" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"><path d="M1074 190 L1181 348 L1074 510"/></svg>
-    <div class="sign p sz" style="--x:440;--y:140;--w:640;--h:420;--iw:580;--ih:360"><img data-img alt=""></div>
-    <div class="plane p sz" style="--x:1150;--y:262;--w:340;--h:170" aria-hidden="true"><svg viewBox="0 0 260 130"><use href="#plane"/></svg></div>
-  </div></div>
-  <div class="answers p" style="--x:112;--y:620;width:calc(var(--u)*1696)">${_cardsHtml()}</div>
-  ${_trackHtml(l)}
-  <div class="carrot p sz" style="--x:1700;--y:815;--w:108;--h:168" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
-  <div class="dust p sz" style="--w:120;--h:55" aria-hidden="true"><svg viewBox="0 0 96 44" width="100%" height="100%"><use href="#dust"/></svg></div>
-  <div class="bunny p sz" style="--x:${l.xFor(0)};--y:${l.top};--w:${l.bw};--h:${l.bh}" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-idle"/></svg></div>
-</div>''';
-  }
+  String _qpillHtml(num x, num y, num w, {bool sm = false}) => _at(x, y,
+      '<div class="qpill${sm ? ' sm' : ''}"><span class="spk" aria-hidden="true"><svg><use href="#i-speaker"/></svg></span>${esc(t('ask'))}</div>',
+      'width:calc(var(--u)*$w);display:flex;justify-content:center');
 
-  /// Yarışta bir oyuncunun yarısı (960 birim genişlik; koordinatlar yarıya göre).
-  String _halfHtml(_Lane l) {
+  String _soloSide(_Lane l) => '''
+<div class="side" data-side="${l.id}">
+  ${flightHtml(const FlightGeo(sx: 650, sy: 130, sw: 600, sh: 270, iw: 560, ih: 230, px: 1350, py: 179, pw: 340, ph: 164))}
+  ${_qpillHtml(650, 444, 600)}
+  <div class="answers p" style="--x:112;--y:585;width:calc(var(--u)*1696)">${_cardsHtml()}</div>
+  ${trackHtml(l.x0, l.x1, _gy, l.steps, 0)}
+  ${carrotHtml(l.goalX, _gy - l.goalH, l.goalW, l.goalH, cls: 'goal')}
+  ${bunnyHtml('idle', l.xFor(0), l.top, l.bw, cls: 'solo-bunny')}
+</div>''';
+
+  String _halfSide(_Lane l) {
     final blue = l.id == 'mavi';
-    final color = blue ? 'var(--b1)' : 'var(--b4)';
+    final ox = l.ox;
     return '''
-<div class="side half ${blue ? 'half-blue' : 'half-red'}" data-side="${l.id}">
-  <div class="pill p side-pill${blue ? '' : ' r'}" style="--x:48;--y:40"><span class="dot" style="background:$color"></span>${esc(blue ? t('blue') : t('red'))}<span data-score>0</span><small>/ ${l.steps}</small></div>
-  <div class="flight" data-flight><div class="bob">
-    <svg class="rope" viewBox="0 0 960 1080" preserveAspectRatio="none" aria-hidden="true"><path d="M574 196 L662 318 L574 440"/></svg>
-    <div class="sign p sz" style="--x:58;--y:160;--w:520;--h:330;--iw:470;--ih:280"><img data-img alt=""></div>
-    <div class="plane p sz" style="--x:636;--y:256;--w:250;--h:125" aria-hidden="true"><svg viewBox="0 0 260 130"><use href="#plane"/></svg></div>
-  </div></div>
-  <div class="answers p" style="--x:36;--y:560;width:calc(var(--u)*888)">${_cardsHtml()}</div>
-  ${_trackHtml(l)}
-  <div class="carrot p sz" style="--x:826;--y:838;--w:92;--h:143" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
-  <div class="dust p sz" style="--w:100;--h:46" aria-hidden="true"><svg viewBox="0 0 96 44" width="100%" height="100%"><use href="#dust"/></svg></div>
-  <div class="bunny p sz" style="--x:${l.xFor(0)};--y:${l.top};--w:${l.bw};--h:${l.bh};color:$color" aria-hidden="true"><svg viewBox="0 0 200 248"><use href="#b-idle"/></svg></div>
+<div class="side" data-side="${l.id}">
+  <div class="clip ${blue ? 'l' : 'r'}">${flightHtml(FlightGeo(sx: ox + 110, sy: 178, sw: 400, sh: 262, iw: 360, ih: 222, px: ox + 600, py: 242, pw: 250, ph: 121))}</div>
+  ${_qpillHtml(ox + 110, 484, 400, sm: true)}
+  <div class="answers sm p" style="--x:${ox + 40};--y:620;width:calc(var(--u)*880)">${_cardsHtml()}</div>
+  ${trackHtml(l.x0, l.x1, _gy, l.steps, 0, cls: 'sm ${blue ? 'blue' : 'red'}')}
+  ${carrotHtml(l.goalX, _gy - l.goalH, l.goalW, l.goalH, cls: 'goal sm')}
+  ${bunnyHtml('idle', l.xFor(0), l.top, l.bw, color: blue ? 'var(--b1)' : 'var(--b4)', marker: true)}
 </div>''';
   }
 
@@ -147,59 +177,126 @@ ${volumeHtml(x: 1776, y: 40)}
     final n = state.settings.adim;
     if (versus) {
       final lanes = [
-        for (final id in ['mavi', 'kirmizi']) _Lane(id, steps: n, x0: 110, x1: 790, ground: 975, bw: 120, bh: 149),
+        for (final id in ['mavi', 'kirmizi'])
+          _Lane(id, ox: id == 'mavi' ? 0 : 960, steps: n, x0: (id == 'mavi' ? 0 : 960) + 150, x1: (id == 'mavi' ? 0 : 960) + 790, bw: 104, bh: 131,
+              goalX: (id == 'mavi' ? 0 : 960) + 838, goalW: 70, goalH: 108, sm: true),
       ];
       sides = [for (final l in lanes) _Side(l)];
       setHtml(root, '''
-<svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
-${lanes.map(_halfHtml).join()}
+${roundHtml(x: 48, y: 36, icon: 'i-back', label: t('back'), attrs: 'data-back')}
+${_at(170, 36, '<div class="pill blue"><span class="dot"></span>${esc(t('blue'))} <span data-score>0</span></div>')}
+${_at(1000, 36, '<div class="pill red"><span class="dot"></span>${esc(t('red'))} <span data-score>0</span></div>')}
+${volumeHtml(x: 1776, y: 36)}
 <i class="half-split" aria-hidden="true"></i>
-<button class="round p" data-back style="--x:912;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
+${lanes.map(_halfSide).join()}
 ''');
     } else {
-      final l = _Lane('tek', steps: n, x0: 230, x1: 1640, ground: 975, bw: 177, bh: 220);
+      final l = _Lane('tek', ox: 0, steps: n, x0: 230, x1: 1640, bw: 130, bh: 164, goalX: 1720, goalW: 100, goalH: 155, sm: false);
       sides = [_Side(l)];
-      setHtml(root, _soloHtml(l));
+      setHtml(root, '''
+${roundHtml(x: 48, y: 36, icon: 'i-back', label: t('back'), attrs: 'data-back')}
+${roundHtml(x: 168, y: 36, icon: 'i-pause', label: t('pause'), attrs: 'data-pause')}
+${_at(316, 44, '<span class="chip-top" data-chip></span>')}
+<div class="p r" style="--r:168;--y:34"><div class="pill"><svg class="carrot-mini" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg><span data-score>0</span><small>/ $n</small></div></div>
+${volumeHtml(x: 1776, y: 36)}
+${_soloSide(l)}
+''');
     }
-
-    for (final s in sides) {
-      final l = s.lane;
+    final scores = qa(root, '[data-score]');
+    for (var i = 0; i < sides.length; i++) {
+      final s = sides[i], l = s.lane;
       s.host = q(root, '[data-side="${s.id}"]');
+      s.answers = q(s.host, '.answers');
+      s.qpill = q(s.host, '.qpill').parentElement as web.HTMLElement;
       s.cards = qa(s.host, '.answer');
-      s.flight = q(s.host, '[data-flight]');
-      s.bob = q(s.host, '.bob');
-      s.plane = q(s.host, '.plane');
-      s.img = q(s.host, '[data-img]');
-      s.score = q(versus ? s.host : root, '[data-score]');
-      l.bunny = q(s.host, '.bunny');
-      l.dust = q(s.host, '.dust');
-      l.pose = l.bunny.querySelector('use')!;
-      l.stones = qa(q(s.host, '[data-track]'), '.pebble');
-      l.carrot = q(s.host, '.carrot');
-      l.carrotUse = l.carrot.querySelector('use')!;
-      for (var i = 0; i < s.cards.length; i++) {
-        final k = i + 1;
-        // Fare: kartın hangi yarıda olduğu belli, o oyuncu adına cevap verir.
-        onClick(s.cards[i], () => _answer(s, k));
+      s.scoreEl = scores[i];
+      l.bun = q(s.host, '.bunny');
+      l.sv = q(l.bun, 'svg');
+      l.goal = q(s.host, '.carrot');
+      l.goalSv = q(l.goal, 'svg');
+      l.pebbles = qa(q(s.host, '[data-track]'), '.pebble');
+      s.flight = Flight(s.host, _geoOf(l));
+      for (var c = 0; c < s.cards.length; c++) {
+        final k = c + 1;
+        // Fare/dokunma: kartın hangi yarıda olduğu belli, o oyuncu adına cevap verir.
+        onClick(s.cards[c], () => _answer(s, k));
       }
     }
     if (!versus) {
-      chip = q(root, '[data-chip]');
-      bindVolume(this);
+      final c = q(root, '[data-chip]');
+      chip = c;
+      // ilk soru gelene kadar boş oval görünmesin: tek konu seçiliyse adı, değilse "n konu seçili"
+      final ids = state.chosenPlayable;
+      c.textContent = ids.length == 1 ? (state.topic(ids.first)?.name ?? '') : t('topicsSub', {'n': ids.length});
     }
     onClick(q(root, '[data-back]'), onBack);
+    final pause = root.querySelector('[data-pause]');
+    if (pause != null) onClick(pause, _pause);
+    bindVolume(this);
   }
+
+  FlightGeo _geoOf(_Lane l) => versus
+      ? FlightGeo(sx: l.ox + 110, sy: 178, sw: 400, sh: 262, iw: 360, ih: 222, px: l.ox + 600, py: 242, pw: 250, ph: 121)
+      : const FlightGeo(sx: 650, sy: 130, sw: 600, sh: 270, iw: 560, ih: 230, px: 1350, py: 179, pw: 340, ph: 164);
 
   @override
   void enter() {
     render();
+    _dust = Dust(root, 10);
+    for (final s in sides) {
+      s.flight.park();
+      s.flight.bobLoop();
+    }
+    if (reducedMotion) {
+      app.garden.setHoppel(false);
+      for (final s in sides) {
+        poseOf(s.lane.bun, 'play');
+      }
+      _goReady();
+      return;
+    }
+    if (!(app.previous is StepsScreen)) app.garden.placeHoppel(1500);
+    final pos = app.garden.hoppelPos();
+    app.garden.setHoppel(false);
+    final u = unit();
+    final tops = qa(root, ':scope > .p');
+    final pebbles = [for (final s in sides) ...s.lane.pebbles];
+    final goals = [for (final s in sides) s.lane.goal];
+    final qps = [for (final s in sides) s.qpill];
+    for (final s in sides) {
+      G.set(s.lane.bun, {'opacity': 0});
+      G.set(s.answers, {'opacity': 0});
+    }
+    G.set([...goals, ...qps, ...pebbles], {'opacity': 0});
+    final tl = G.timeline();
+    _intro = tl;
     for (final s in sides) {
       final l = s.lane;
-      G.set(l.bunny, {'--x': l.xFor(0), '--y': l.top, 'scaleX': 1, 'scaleY': 1});
-      G.set(s.flight, {'xPercent': -110});
-      if (!reducedMotion) {
-        G.to(s.bob, {'yPercent': -0.9, 'duration': 1.3, 'ease': 'sine.inOut', 'yoyo': true, 'repeat': -1});
-      }
+      tl.addTl(
+          hopIn(
+              bun: l.bun,
+              from: (x: pos.x, y: pos.y, s: pos.h / l.bh),
+              end: (x: l.xFor(0) + l.bw / 2, y: _gy),
+              u: u,
+              pose: (p) => poseOf(l.bun, p),
+              dust: _dust!),
+          0);
+    }
+    tl
+      ..fromTo(tops, {'y': -40, 'opacity': 0}, {'y': 0, 'opacity': 1, 'duration': .45, 'ease': 'back.out(1.6)', 'stagger': .05}, .8)
+      ..fromTo(pebbles, {'scale': 0, 'opacity': 1}, {'scale': 1, 'duration': .3, 'ease': 'back.out(3)', 'stagger': .012}, .9)
+      ..fromTo(goals, {'scale': 0, 'opacity': 1, 'transformOrigin': '50% 100%'}, {'scale': 1, 'duration': .4, 'ease': 'back.out(2.5)'}, 1.1)
+      ..fromTo(qps, {'scale': .8, 'opacity': 0}, {'scale': 1, 'opacity': 1, 'duration': .4, 'ease': 'back.out(1)'}, 1.4)
+      ..run(_goReady, 1.3);
+  }
+
+  /// Giriş geçişi bitmeye yakın: bekleyen ilk sorular gösterilir.
+  void _goReady() {
+    if (!_alive || _ready) return;
+    _ready = true;
+    for (final s in sides) {
+      final m = _queued.remove(s.id);
+      if (m != null) _showQuestion(s, m);
     }
   }
 
@@ -212,12 +309,17 @@ ${lanes.map(_halfHtml).join()}
     for (final t in _timers) {
       t.cancel();
     }
+    _intro?.kill();
+    _winTl?.kill();
     for (final s in sides) {
       s.pending?.cancel();
+      s.flight.dispose();
       final l = s.lane;
-      G.kill([s.flight, s.bob, s.plane, ...s.cards, l.bunny, l.dust, ...l.stones]);
+      G.kill([s.answers, s.qpill, ...s.cards, l.bun, l.sv, l.goal, l.goalSv, ...l.pebbles]);
     }
-    confettiHost?.remove();
+    G.kill(qa(root, ':scope > .p'));
+    _dust?.remove();
+    _pausePanel?.remove();
   }
 
   // ------------------------------------------------------------------ giriş
@@ -226,36 +328,116 @@ ${lanes.map(_halfHtml).join()}
   /// 2. takım (kırmızı) sağ yarıyı oynar.
   @override
   void onButton(int button, [int set = 0]) {
+    if (_paused) {
+      _pauseButton(button);
+      return;
+    }
     if (button < 1 || button > buttonsPerSet) return;
-    final s = !versus ? sides.first : (set == 2 ? sides[1] : sides[0]);
     // yarışta fare/dokunma (set 0) ekrandaki karta tıklanınca gelir; tuşsuz giriş yok
     if (versus && set == 0) return;
+    final s = !versus ? sides.first : (set == 2 ? sides[1] : sides[0]);
     _answer(s, button);
   }
 
   @override
-  void onBack() => app.leaveGame();
+  void onBack() {
+    if (_paused) {
+      _resume();
+    } else {
+      app.leaveGame();
+    }
+  }
 
   @override
   void onMessage(Map<String, dynamic> m) {
     switch (m['tip']) {
       case 'soru':
         final s = side(m['oyuncu'] as String? ?? 'tek');
-        if (s != null) _showQuestion(s, m);
+        if (s == null) return;
+        if (_ready) {
+          _showQuestion(s, m);
+        } else {
+          _queued[s.id] = m;
+        }
       case 'sonuc':
         _onResult(m);
       case 'oyunBitti':
-        app.toResults(m);
+        _gameOver = m;
+        _maybeWin();
       case 'ayarlar':
         syncSliders(root);
     }
   }
 
   void _answer(_Side s, int k) {
-    if (s.locked || _finished || !_alive || s.pending != null) return;
-    G.fromTo(s.cards[k - 1], {'y': 7}, {'y': 0, 'duration': 0.2, 'ease': 'power2.out', 'clearProps': 'transform'});
+    if (s.locked || _finished || !_alive || _paused || s.pending != null) return;
     app.send({'tip': 'cevap', 'secim': k, 'oyuncu': s.id});
     s.pending = Timer(const Duration(milliseconds: 1500), () => s.pending = null);
+  }
+
+  // ------------------------------------------------------------------ duraklatma (sadece ekranda; C# beklemede kalır)
+
+  void _pause() {
+    if (_paused || _finished || !_alive) return;
+    _paused = true;
+    final el = h('''
+<div class="pause-dim" role="dialog" aria-modal="true" aria-label="${esc(t('paused'))}">
+  <div class="pause-panel"><h2>${esc(t('paused'))}</h2>
+    <div class="pause-opts">
+      <button class="cta" data-i="0"><svg aria-hidden="true"><use href="#i-next"/></svg>${esc(t('resume'))}</button>
+      <button class="ghost" data-i="1"><svg aria-hidden="true"><use href="#i-home"/></svg>${esc(t('menu'))}</button>
+    </div>
+  </div>
+</div>''');
+    root.appendChild(el);
+    _pausePanel = el;
+    _pauseBtns = qa(el, 'button');
+    for (var i = 0; i < _pauseBtns.length; i++) {
+      onClick(_pauseBtns[i], () => i == 0 ? _resume() : app.leaveGame());
+      _pauseBtns[i].addEventListener('mouseenter', ((web.Event _) => _setPauseFocus(i)).toJS);
+    }
+    _setPauseFocus(0);
+    if (!reducedMotion) {
+      G.fromTo(el, {'opacity': 0}, {'opacity': 1, 'duration': .2});
+      G.fromTo(q(el, '.pause-panel'), {'scale': .85}, {'scale': 1, 'duration': .35, 'ease': 'back.out(2)'});
+    }
+  }
+
+  void _setPauseFocus(int i) {
+    _pauseFocus = i;
+    for (var j = 0; j < _pauseBtns.length; j++) {
+      _pauseBtns[j].classList.toggle('is-focus', j == i);
+    }
+  }
+
+  void _pauseButton(int button) {
+    switch (button) {
+      case navPrev:
+        _setPauseFocus(wrapIndex(_pauseFocus - 1, _pauseBtns.length));
+      case navOk:
+        _pauseFocus == 0 ? _resume() : app.leaveGame();
+      case navNext:
+        _setPauseFocus(wrapIndex(_pauseFocus + 1, _pauseBtns.length));
+    }
+  }
+
+  void _resume() {
+    if (!_paused) return;
+    _paused = false;
+    final el = _pausePanel;
+    _pausePanel = null;
+    if (el != null) {
+      if (reducedMotion) {
+        el.remove();
+      } else {
+        G.to(el, {'opacity': 0, 'duration': .15, 'onComplete': () => el.remove()});
+      }
+    }
+    final todo = [..._deferred];
+    _deferred.clear();
+    for (final fn in todo) {
+      if (_alive) fn();
+    }
   }
 
   // ------------------------------------------------------------------ soru
@@ -284,107 +466,87 @@ ${lanes.map(_halfHtml).join()}
     if (!_alive || token != s.token || _finished) return;
 
     // metinler
-    s.img.setAttribute('src', m['resim'] as String);
-    s.img.setAttribute('alt', t('picture'));
+    s.flight.img.setAttribute('src', m['resim'] as String);
+    s.flight.img.setAttribute('alt', t('picture'));
     for (var i = 0; i < s.cards.length; i++) {
       setWord(q(s.cards[i], '.word'), i < options.length ? options[i] : '');
     }
     fitWords(s.host);
     final c = chip;
-    if (c != null) {
-      c.textContent = state.topic((m['konu'] as num).toInt())?.name ?? '';
-      fitText(root);
-    }
+    if (c != null) c.textContent = state.topic((m['konu'] as num).toInt())?.name ?? '';
 
-    // uçak soldan girer ve resmi getirir
-    int arrive;
-    G.kill([s.flight, s.plane]);
+    final first = !s.asked;
+    s.asked = true;
+    // uçak soldan girer, frene basar ve resmi bırakır
+    s.flight.arrive();
+    int arrive = 850;
     if (reducedMotion) {
-      G.set(s.flight, {'xPercent': 0, 'opacity': 0});
-      G.set(s.plane, {'rotation': 0});
-      G.to(s.flight, {'opacity': 1, 'duration': 0.25});
       arrive = 250;
     } else {
-      G.set(s.plane, {'rotation': 0});
-      G.set(s.flight, {'xPercent': -110, 'opacity': 1});
-      G.to(s.flight, {'xPercent': 0, 'duration': 0.8, 'ease': 'back.out(1.1)'});
-      G.fromTo(s.cards, {'y': 24}, {'y': 0, 'duration': 0.4, 'ease': 'power3.out', 'stagger': 0.05, 'delay': 0.4, 'clearProps': 'transform'});
-      arrive = 800;
+      G.fromTo(s.answers, {'opacity': 0}, {'opacity': 1, 'duration': .3, 'delay': first ? .55 : .45, 'clearProps': 'opacity'});
+      G.fromTo(s.cards, {'y': first ? 40 : 24}, {'y': 0, 'duration': .45, 'ease': 'power3.out', 'stagger': .06, 'delay': first ? .55 : .45, 'clearProps': 'transform'});
     }
-    // 750 ms'lik cevap kilidi uçak vardıktan sonra başlar
+    // cevap kilidi uçak vardıktan sonra başlar
     _after(arrive + lockMs, () {
       if (token != s.token || _finished) return;
       s.locked = false;
       for (final c in s.cards) {
         c.classList.remove('is-locked');
       }
-      _pose(s.lane, 'idle');
+      poseOf(s.lane.bun, 'play');
     });
   }
 
   // ------------------------------------------------------------------ sonuç
 
-  void _pose(_Lane l, String mood) => l.pose.setAttribute('href', '#b-$mood');
-
-  void _paintStones(_Side s, bool animateNew) {
+  void _paint(_Side s, bool animateNew) {
     final l = s.lane;
-    final done = l.score ~/ 5;
-    for (var i = 0; i < l.stones.length; i++) {
-      final st = l.stones[i];
+    for (var i = 0; i < l.pebbles.length; i++) {
+      final st = l.pebbles[i];
       final was = st.classList.contains('done');
-      st.classList.toggle('done', i < done);
-      if (animateNew && !was && i < done && !reducedMotion) {
+      st.classList.toggle('done', i < l.done);
+      if (animateNew && !was && i < l.done && !reducedMotion) {
         G.fromTo(st, {'scale': 0}, {'scale': 1, 'duration': 0.3, 'ease': 'back.out(3)'});
       }
     }
-    s.score.textContent = '$done';
+    s.scoreEl.textContent = '${l.done}';
   }
 
-  void _hop(_Lane l, int next, int streak) {
-    final fromX = l.xFor(l.score), toX = l.xFor(next);
+  /// Doğru cevap: çömel, gerçek bir yay çizerek bir taş ileri zıpla, in, toz kalksın.
+  void _hop(_Side s, int next) {
+    final l = s.lane;
     if (reducedMotion) {
-      G.to(l.bunny, {'--x': toX, 'duration': 0.3, 'ease': 'power2.out'});
-      _pose(l, 'happy');
+      G.to(l.bun, {'--x': l.xFor(next), 'duration': .3, 'ease': 'power2.out'});
+      poseOf(l.bun, 'happy');
+      l.done = next;
+      _paint(s, false);
       return;
     }
-    final k = l.bh / 220;
-    final height = (streak >= 3 ? 120 : 70) * k; // seri >= 3: daha yüksek "combo" zıplaması
-    G.set(l.dust, {'--x': fromX + l.bw * 0.15, '--y': l.ground - 48 * k, 'opacity': 0.95, 'scale': 0.5});
-    G.to(l.dust, {'scale': 1.15, 'opacity': 0, 'duration': 0.4, 'ease': 'power2.out'});
-    _pose(l, 'hop');
-    G
-        .timeline()
-        .to(l.bunny, {'--x': toX, 'duration': 0.38, 'ease': 'power1.inOut'}, 0)
-        .to(l.bunny, {'--y': l.top - height, 'duration': 0.19, 'ease': 'power2.out'}, 0)
-        .to(l.bunny, {'--y': l.top, 'duration': 0.19, 'ease': 'power2.in'}, 0.19)
-        .run(() => _pose(l, 'happy'))
-        .to(l.bunny, {'scaleY': 0.86, 'scaleX': 1.1, 'duration': 0.07, 'ease': 'power1.out'})
-        .to(l.bunny, {'scaleY': 1, 'scaleX': 1, 'duration': 0.25, 'ease': 'back.out(3)'});
+    final u = unit();
+    G.kill(l.sv);
+    G.set(l.sv, {'y': 0, 'scaleX': 1, 'scaleY': 1, 'transformOrigin': '50% 100%'});
+    final tl = G.timeline();
+    hopSeq(tl, 0,
+        sv: l.sv,
+        height: l.hopHeight * u,
+        dur: .42,
+        pose: (p) => poseOf(l.bun, p),
+        move: (t, at, d) => t.to(l.bun, {'--x': l.xFor(next), 'duration': d, 'ease': 'none'}, at),
+        land: () {
+          _dust?.at(l.xFor(next) + l.bw / 2, _gy, 3, l.dustW, dustColors, 36);
+          l.done = next;
+          _paint(s, true);
+        });
   }
 
-  /// Yanlış cevap: tavşan bir taş geri kayar (geriye doğru küçük bir zıplama).
-  void _slideBack(_Lane l, int next) {
-    final toX = l.xFor(next);
-    if (reducedMotion || next == l.score) {
-      G.to(l.bunny, {'--x': toX, 'duration': 0.2, 'ease': 'power2.out'});
-      return;
-    }
-    final k = l.bh / 220;
-    G
-        .timeline()
-        .to(l.bunny, {'--x': toX, 'duration': 0.42, 'ease': 'power1.inOut'}, 0)
-        .to(l.bunny, {'--y': l.top - 34 * k, 'duration': 0.21, 'ease': 'power2.out'}, 0)
-        .to(l.bunny, {'--y': l.top, 'duration': 0.21, 'ease': 'power2.in'}, 0.21);
-  }
-
-  void _flyOut(_Side s) {
-    if (reducedMotion) {
-      G.to(s.flight, {'opacity': 0, 'duration': 0.15});
-    } else {
-      // uçak hafifçe yatar, sağa çıkar
-      G.to(s.plane, {'rotation': -7, 'duration': 0.2, 'ease': 'power1.out'});
-      G.to(s.flight, {'xPercent': 110, 'duration': 0.5, 'ease': 'power2.in'});
-    }
+  /// Yanlış cevap: tavşan üzülür ve bir taş geri kayar.
+  void _slideBack(_Side s, int next) {
+    final l = s.lane;
+    poseOf(l.bun, 'sad');
+    G.kill(l.bun);
+    G.to(l.bun, {'--x': l.xFor(next), 'duration': reducedMotion || next == l.done ? .2 : .45, 'ease': 'power2.out'});
+    l.done = next;
+    _paint(s, false);
   }
 
   void _onResult(Map<String, dynamic> m) {
@@ -394,71 +556,131 @@ ${lanes.map(_halfHtml).join()}
     final rightK = (m['dogruSecim'] as num).toInt();
     final ok = m['dogru'] == true;
     final scores = (m['puanlar'] as Map?) ?? {};
-    final streak = (m['seri'] as num?)?.toInt() ?? 0;
     final finished = m['bitti'] == true;
     s.pending?.cancel();
     s.pending = null;
     s.locked = true; // her cevap o oyuncunun sorusunu bitirir
     final l = s.lane;
-    final next = (scores[s.id] as num?)?.toInt() ?? l.score;
+    final next = ((scores[s.id] as num?)?.toInt() ?? l.done * 5) ~/ 5;
 
     final picked = s.cards[k - 1], right = s.cards[rightK - 1];
     if (ok) {
       picked.classList.add('is-correct');
-      if (!reducedMotion) G.fromTo(q(picked, '.mark-ok'), {'scale': 0}, {'scale': 1, 'duration': 0.3, 'ease': 'back.out(2.5)'});
+      if (!reducedMotion) G.fromTo(q(picked, '.mark-ok'), {'scale': 0}, {'scale': 1, 'duration': .3, 'ease': 'back.out(2.5)'});
+      popCard(picked);
       sound.right();
-      _hop(l, next, streak);
-      l.score = next;
-      _after(reducedMotion ? 300 : 400, () => _paintStones(s, true));
+      _hop(s, next);
     } else {
       picked.classList.add('is-wrong');
       right.classList.add('is-correct');
       if (!reducedMotion) {
-        G.fromTo(q(picked, '.mark-no'), {'scale': 0}, {'scale': 1, 'duration': 0.3, 'ease': 'back.out(2.5)'});
-        G.fromTo(picked, {'x': 0}, {'keyframes': {'x': [0, -10, 10, -6, 6, 0]}, 'duration': 0.35, 'ease': 'none', 'clearProps': 'transform'});
+        G.fromTo(q(picked, '.mark-no'), {'scale': 0}, {'scale': 1, 'duration': .3, 'ease': 'back.out(2.5)'});
+        G.fromTo(q(right, '.mark-ok'), {'scale': 0}, {'scale': 1, 'duration': .3, 'ease': 'back.out(2.5)', 'delay': .1});
       }
+      popCard(picked);
       sound.wrong();
-      _pose(l, 'sad');
-      _slideBack(l, next);
-      l.score = next;
-      _paintStones(s, false);
+      _slideBack(s, next);
     }
 
     if (finished) {
       _finished = true;
+      _winnerId = s.id;
       for (final o in sides) {
         o.locked = true;
         for (final c in o.cards) {
           c.classList.add('is-locked');
         }
       }
-      _after(600, () => _celebrate(s));
-      _after(600 + 1600, () => app.send({'tip': 'devam', 'oyuncu': s.id}));
+      // son zıplayış bitince devam gönderilir; oyunBitti gelince kazanma hareketi oynar
+      _after(1000, () {
+        app.send({'tip': 'devam', 'oyuncu': s.id});
+        _feedbackDone = true;
+        _maybeWin();
+      });
     } else {
-      _after(1100, () => _flyOut(s));
+      _after(1100, () => s.flight.leave());
       _after(1100 + 520, () => app.send({'tip': 'devam', 'oyuncu': s.id}));
     }
   }
 
-  void _celebrate(_Side s) {
-    final l = s.lane;
-    _pose(l, 'celebrate');
-    l.carrotUse.setAttribute('href', '#carrot-bitten');
-    for (final o in sides) {
-      _flyOut(o);
-      if (o != s) _pose(o.lane, 'sad');
+  // ------------------------------------------------------------------ kazanma
+
+  void _maybeWin() {
+    final m = _gameOver;
+    if (m == null || _winning || !_alive) return;
+    if (!_finished) {
+      _winning = true;
+      app.toResults(m);
+      return;
     }
-    if (reducedMotion) return;
-    // Konfeti havucun olduğu yarıda (yarının koordinatlarıyla) patlar.
-    final host = h('<div class="confetti-host" aria-hidden="true"></div>');
-    s.host.appendChild(host);
-    confettiHost = host;
-    final cs = l.carrot.style;
-    final cx = (double.tryParse(cs.getPropertyValue('--x')) ?? 0) + (double.tryParse(cs.getPropertyValue('--w')) ?? 0) / 2;
-    final cy = (double.tryParse(cs.getPropertyValue('--y')) ?? 0) + (double.tryParse(cs.getPropertyValue('--h')) ?? 0) / 2;
-    final pieces = confetti(host, cx, cy - 40, 18, 120);
-    burstConfetti(pieces, cx + 50, cy + 40);
-    G.to(pieces, {'opacity': 0, 'duration': 0.3, 'delay': 0.75});
-    _after(1200, () => host.remove());
+    if (!_feedbackDone) return;
+    _winning = true;
+    _win(m);
+  }
+
+  /// Ağız yeri: ısırıkta kırıntılar buradan fırlar.
+  void _crumbs(web.Element bun) {
+    final r = sceneRect(bun);
+    _dust?.at(r.x + r.w * .5, r.y + r.h * .53 + r.w * .06, 5, math.max(8, r.w * .04), crumbColors, math.max(24, r.w * .12));
+  }
+
+  /// Son zıplayış havucun yanına iner, havucu alır, ısırır; sonra uzak tepeye küçülerek zıplar. Ardından sonuçlar.
+  void _win(Map<String, dynamic> m) {
+    final s = side(_winnerId) ?? sides.first;
+    final l = s.lane;
+    final fadeEls = <web.Element>[for (final o in sides) ...[o.answers, o.qpill, o.flight.root]];
+    for (final o in sides) {
+      if (o != s) poseOf(o.lane.bun, 'sad');
+    }
+    if (reducedMotion) {
+      poseOf(l.bun, 'nib2');
+      G.set(l.goalSv, {'opacity': 0});
+      G.to(fadeEls, {'opacity': 0, 'duration': .2});
+      _after(1200, () => app.toResults(m));
+      return;
+    }
+    final u = unit();
+    app.garden.placeHoppel(760);
+    final pos = app.garden.hoppelPos();
+    final gx = l.goalX + l.goalW / 2 - l.bw * .6;
+    final bx = gx - l.bw / 2;
+    G.kill(l.sv);
+    G.set(l.sv, {'y': 0, 'scaleX': 1, 'scaleY': 1, 'transformOrigin': '50% 100%'});
+    final tl = G.timeline({'onComplete': () => app.toResults(m)});
+    _winTl = tl;
+    final t = hopSeq(tl, 0,
+        sv: l.sv,
+        height: 64 * u,
+        dur: .45,
+        pose: (p) => poseOf(l.bun, p),
+        move: (tt, at, d) => tt.to(l.bun, {'--x': bx, 'duration': d, 'ease': 'none'}, at),
+        land: () => _dust?.at(gx, _gy, 4, l.dustW, dustColors, 36));
+    final fall = l.goalW * .78;
+    tl
+      ..to(fadeEls, {'opacity': 0, 'duration': .35, 'ease': 'power1.in', 'stagger': .04}, t)
+      ..run(() => poseOf(l.bun, 'win'), t)
+      ..to(l.goalSv, {'x': -fall * u, 'y': 10 * u, 'scale': .5, 'transformOrigin': '50% 50%', 'duration': .42, 'ease': 'power2.in'}, t + .08)
+      ..run(() {
+        poseOf(l.bun, 'nib0');
+        G.set(l.goalSv, {'opacity': 0});
+        for (final o in sides) {
+          o.flight.hidden = true;
+        }
+      }, t + .5)
+      ..to(l.sv, {'scaleY': .92, 'scaleX': 1.06, 'duration': .1, 'ease': 'power1.out'}, t + .5)
+      ..to(l.sv, {'scaleY': 1, 'scaleX': 1, 'duration': .32, 'ease': 'back.out(3)'}, t + .6)
+      ..addTl(
+          hopOut(
+              bun: l.bun,
+              from: (x: pos.x, y: pos.y, s: pos.h / l.bh),
+              cur: (x: gx, y: _gy),
+              u: u,
+              setNib: (n) => poseOf(l.bun, 'nib$n'),
+              crumbs: () => _crumbs(l.bun),
+              dust: _dust!),
+          t + 1.0);
+    // en sondaki hareketten sonra kısa bir bekleme
+    final pad = bag({'v': 0});
+    tl.to(pad, {'v': 1, 'duration': .5}, '>');
   }
 }

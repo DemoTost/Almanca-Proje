@@ -1,6 +1,6 @@
-/// Maçtan önce: havuca kaç adım? (5–30). Tek sıra: [Geri] [5] [10] … [30].
-/// 1 azaltır (sola), 3 artırır (sağa), 2 seçili sayıyla başlatır; "Geri" seçiliyken 2 geri döner.
-/// Seçim hatırlanır (ayarlar.json → "adim"); "Tekrar oyna" aynı sayıyla başlar.
+/// Maçtan önce: havuca kaç adım? (5–30). Tek sıra: [Geri] [5] [10] … [30] [Başla].
+/// 1 sola, 3 sağa gezer (bir sayıya gelince o sayı seçilir), 2 seçili sayıyla başlatır;
+/// "Geri" seçiliyken 2 konulara döner. Seçim hatırlanır (ayarlar.json → "adim"); "Tekrar" aynı sayıyla başlar.
 library;
 
 import 'dart:js_interop';
@@ -13,46 +13,55 @@ import '../i18n.dart';
 import '../state.dart';
 import 'screen.dart';
 
+const _soloX0 = 230, _soloX1 = 1640, _soloY = 925, _goalX = 1720;
+
 class StepsScreen extends Screen {
   StepsScreen(super.app, this.mode);
+
+  @override
+  String get mood => 'steps';
 
   /// "tek" ya da "iki".
   final String mode;
 
   static const _options = Settings.adimSecenekleri;
 
-  /// 0 = Geri, 1… = _options[i - 1].
+  /// 0 = Geri, 1…6 = _options[i - 1], 7 = Başla.
   late int _focus = _options.indexOf(_value) + 1;
+  int get _goIndex => _options.length + 1;
 
   int get _value => state.settings.adim;
 
   @override
+  bool? get hoppel => true;
+  @override
+  double? get hoppelX => 1760;
+
+  @override
   void render() {
-    final pills = StringBuffer('<button class="steps-back" data-f="0"><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</button>');
+    final pills = StringBuffer('<button class="steps-back" data-f="0"><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</button><span class="gap"></span>');
     for (var i = 0; i < _options.length; i++) {
       pills.write('<button data-f="${i + 1}" aria-pressed="false">${_options[i]}</button>');
     }
+    pills.write('<span class="gap"></span><button class="go" data-f="$_goIndex">${esc(t('play'))}<svg class="nav-ico" aria-hidden="true"><use href="#i-next"/></svg></button>');
     setHtml(root, '''
-<svg class="scene" aria-hidden="true"><use href="#meadow"/></svg>
-<button class="round p" data-back style="--x:48;--y:40" aria-label="${esc(t('back'))}"><svg><use href="#i-back"/></svg></button>
-<h2 class="title p" data-fit style="--x:168;--y:40;max-width:calc(var(--u)*1500)">${esc(t('stepsTitle'))}</h2>
-<p class="lead p" style="--x:172;--y:146">${esc(mode == 'iki' ? t('duo') : t('solo'))}</p>
+<h2 class="title p" data-fit style="--x:240;--y:60;width:calc(var(--u)*1440);text-align:center;white-space:nowrap;overflow:hidden;padding:.08em 0">${esc(t('stepsTitle'))}</h2>
 <div class="steps-num" data-num aria-live="polite"></div>
 <div class="steps-opts" role="group" aria-label="${esc(t('stepsTitle'))}">$pills</div>
 <div class="steps-preview" data-preview aria-hidden="true"></div>
-${legendHtml(prev: t('fewer'), ok: t('play'), next: t('more'))}
+${legendHtml(prev: t('prev'), ok: t('play'), next: t('next'), x: 360, y: 700, width: 1200)}
 ''');
     for (final b in qa(root, '.steps-opts button')) {
       final f = int.parse(b.getAttribute('data-f')!);
       onClick(b, () {
         _setFocus(f);
         if (f == 0) onBack();
+        if (f == _goIndex) _play();
       });
       b.addEventListener('mouseenter', ((web.Event _) {
-        if (f == 0) _setFocus(0);
+        if (f == 0 || f == _goIndex) _setFocus(f);
       }).toJS);
     }
-    onClick(q(root, '[data-back]'), onBack);
     bindLegend(this);
     _update(animate: false);
   }
@@ -64,35 +73,25 @@ ${legendHtml(prev: t('fewer'), ok: t('play'), next: t('more'))}
     big.textContent = '$n';
     for (final b in qa(root, '.steps-opts button')) {
       final f = int.parse(b.getAttribute('data-f')!);
-      final on = f > 0 && _options[f - 1] == n;
-      b.classList.toggle('on', on);
+      final on = f > 0 && f < _goIndex && _options[f - 1] == n;
+      if (f > 0 && f < _goIndex) b.classList.toggle('on', on);
       b.classList.toggle('is-focus', f == _focus);
-      if (f > 0) b.setAttribute('aria-pressed', '$on');
+      if (f > 0 && f < _goIndex) b.setAttribute('aria-pressed', '$on');
     }
     setLegendOk(this, _focus == 0 ? t('goBack') : t('play'));
-    // Oyundaki şeridin küçük hali: tavşan → n taş → havuç
-    const x0 = 420.0, x1 = 1530.0, ground = 790.0;
-    final track = StringBuffer();
-    for (var i = 0; i < n; i++) {
-      final x = x0 + (x1 - x0) * (i + 1) / n;
-      track.write('<i class="pebble p" style="--x:${x.toStringAsFixed(1)};--y:$ground"></i>');
-    }
-    setHtml(q(root, '[data-preview]'), '''
-$track
-<div class="bunny p sz" style="--x:270;--y:${ground - 160 * 0.988};--w:129;--h:160"><svg viewBox="0 0 200 248"><use href="#b-happy"/></svg></div>
-<div class="carrot p sz" style="--x:1600;--y:${ground - 125};--w:88;--h:137"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>''');
+    setHtml(q(root, '[data-preview]'), trackHtml(_soloX0, _soloX1, _soloY, n, 0) + carrotHtml(_goalX, _soloY - 155, 100, 155, cls: 'goal'));
     if (animate && !reducedMotion) {
       G.fromTo(big, {'scale': 0.85}, {'scale': 1, 'duration': 0.3, 'ease': 'back.out(2.5)'});
       G.fromTo(qa(root, '[data-preview] .pebble'), {'scale': 0}, {'scale': 1, 'duration': 0.25, 'ease': 'back.out(3)', 'stagger': 0.012});
     }
   }
 
-  /// Odak "Geri"ye ya da bir sayıya geçer; sayıya geçince o sayı seçilir.
+  /// Odak "Geri"ye, bir sayıya ya da "Başla"ya geçer; sayıya geçince o sayı seçilir.
   void _setFocus(int f) {
-    if (f < 0 || f > _options.length) return;
+    if (f < 0 || f > _goIndex) return;
     _focus = f;
-    final changed = f > 0 && _options[f - 1] != _value;
-    if (f > 0) state.settings.adim = _options[f - 1];
+    final changed = f > 0 && f < _goIndex && _options[f - 1] != _value;
+    if (f > 0 && f < _goIndex) state.settings.adim = _options[f - 1];
     _update(animate: changed);
   }
 
@@ -119,5 +118,8 @@ $track
   }
 
   @override
-  void onBack() => app.toStart();
+  void onBack() => app.toTopics(mode);
+
+  @override
+  void leave() => G.kill(qa(root, '[data-preview] .pebble'));
 }

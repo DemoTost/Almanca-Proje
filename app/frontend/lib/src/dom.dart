@@ -2,11 +2,9 @@
 library;
 
 import 'dart:js_interop';
-import 'dart:math' as math;
 
 import 'package:web/web.dart' as web;
 
-import 'gsap.dart';
 
 /// Elemanın içeriğini HTML metniyle değiştirir.
 void setHtml(web.Element el, String html) {
@@ -138,35 +136,4 @@ void fitText(web.Element root) {
 void fitAll(web.Element root) {
   fitWords(root);
   fitText(root);
-}
-
-const confettiColors = ['#1A9BF0', '#34BE62', '#FF5A4E', '#FF8A1F', '#FFFFFF'];
-
-/// Konfeti parçalarını (cx, cy) noktasından kendi yerlerine fırlatır. Bitiş konumları açıkça
-/// verilir (CSS'ten okunmaz), böylece eleman henüz ölçülmemiş olsa da doğru yere gider.
-void burstConfetti(List<web.HTMLElement> pieces, num cx, num cy, {num duration = 0.6}) {
-  for (var i = 0; i < pieces.length; i++) {
-    final p = pieces[i];
-    final x = num.tryParse(p.style.getPropertyValue('--x')) ?? cx;
-    final y = num.tryParse(p.style.getPropertyValue('--y')) ?? cy;
-    G.fromTo(p, {'--x': cx, '--y': cy, 'scale': 0},
-        {'--x': x, '--y': y, 'scale': 1, 'duration': duration, 'ease': 'power3.out', 'delay': i * 0.01});
-  }
-}
-
-/// Sabit (rastgele olmayan) konfeti parçaları; konumları --x/--y.
-List<web.HTMLElement> confetti(web.Element host, num cx, num cy, int n, num spread) {
-  final pieces = <web.HTMLElement>[];
-  for (var i = 0; i < n; i++) {
-    final a = (i / n) * 6.283185 + (i % 3) * 0.4;
-    final r = spread * (0.55 + ((i * 37) % 45) / 100);
-    final round = i % 3 == 0;
-    final p = h('<i class="p sz confetti-piece"></i>');
-    p.style.cssText = '--x:${(cx + math.cos(a) * r * 1.35).round()};--y:${(cy + math.sin(a) * r * 0.75).round()};'
-        '--w:${round ? 22 : 30};--h:${round ? 22 : 16};background:${confettiColors[i % confettiColors.length]};'
-        'border-radius:${round ? '50%' : 'calc(var(--u)*4)'};rotate:${(i * 47) % 180}deg';
-    host.appendChild(p);
-    pieces.add(p);
-  }
-  return pieces;
 }
