@@ -36,13 +36,12 @@ class StartScreen extends Screen {
     render();
     if (reducedMotion) return;
     G.fromTo(qa(root, '.logo span'), {'y': -140, 'opacity': 0, 'scale': .6}, {'y': 0, 'opacity': 1, 'scale': 1, 'duration': .6, 'ease': 'back.out(2.2)', 'stagger': .07});
-    G.fromTo(q(root, '.tagline'), {'y': 16, 'opacity': 0}, {'y': 0, 'opacity': 1, 'duration': .45, 'ease': 'power3.out', 'delay': .4});
     G.fromTo(_items, {'y': 40, 'opacity': 0}, {'y': 0, 'opacity': 1, 'duration': .45, 'ease': 'power3.out', 'stagger': .07, 'delay': .35, 'clearProps': 'transform,opacity'});
   }
 
-  String _card(int i, String title, String sub) =>
+  String _card(int i, String title) =>
       '<button class="answer" data-i="$i"><span class="key ico"><svg aria-hidden="true"><use href="#${_icons[i]}"/></svg></span>'
-      '<span class="label"><b>${esc(title)}</b><i>${esc(sub)}</i></span></button>';
+      '<span class="label"><b>${esc(title)}</b></span></button>';
 
   @override
   void render() {
@@ -50,11 +49,10 @@ class StartScreen extends Screen {
 <div class="logo p" style="--x:120;--y:70" role="img" aria-label="Hoppel">
   <span class="t1">H</span><span class="t2">O</span><span class="t3">P</span><span class="t4">P</span><span class="t5">E</span><span class="t6">L</span>
 </div>
-<p class="tagline p" data-fit style="--x:124;--y:250;max-width:calc(var(--u)*1100)">${esc(t('tagline'))}</p>
-<div class="menu p" style="--x:120;--y:330;width:calc(var(--u)*1680)">
-  ${_card(0, t('solo'), t('soloSub'))}
-  ${_card(1, t('duo'), t('duoSub'))}
-  ${_card(2, t('settings'), t('settingsSub'))}
+<div class="menu p" style="--x:120;--y:300;width:calc(var(--u)*1680)">
+  ${_card(0, t('solo'))}
+  ${_card(1, t('duo'))}
+  ${_card(2, t('settings'))}
 </div>
 ${legendHtml(prev: t('prev'), ok: t('choose'), next: t('next'), x: 360, y: 800, width: 1200)}
 ${langHtml(x: 1376, y: 36)}

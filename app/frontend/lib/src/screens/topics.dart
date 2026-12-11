@@ -63,17 +63,16 @@ class TopicsScreen extends Screen {
       final on = tp.hasContent && chosen.contains(tp.id);
       tiles.write('<button class="tile${on ? ' is-on' : ''}${tp.hasContent ? '' : ' is-off'}" data-i="$i"'
           '${tp.hasContent ? '' : ' aria-disabled="true" tabindex="-1"'} aria-pressed="$on">'
-          '<b data-fit>${esc(tp.name)}</b><i>${esc(tp.hasContent ? t('pictures', {'n': tp.count}) : t('soon'))}</i>'
+          '<b data-fit>${esc(tp.name)}</b>${tp.hasContent ? '' : '<i>${esc(t('soon'))}</i>'}'
           '<svg class="mark mark-ok" aria-hidden="true"><use href="#i-ok"/></svg></button>');
     }
-    tiles.write('<button class="tile is-back" data-i="$_backIndex"><b><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</b><i>${esc(t('backSub'))}</i></button>');
-    tiles.write('<button class="tile is-go" data-i="$_goIndex"><b>${esc(t('continue'))}<svg class="nav-ico" aria-hidden="true"><use href="#i-next"/></svg></b><i>${esc(t('continueSub'))}</i></button>');
+    tiles.write('<button class="tile is-back" data-i="$_backIndex"><b><svg class="nav-ico" aria-hidden="true"><use href="#i-back"/></svg>${esc(t('goBack'))}</b></button>');
+    tiles.write('<button class="tile is-go" data-i="$_goIndex"><b>${esc(t('continue'))}<svg class="nav-ico" aria-hidden="true"><use href="#i-next"/></svg></b></button>');
     final dense = _rows >= 4;
     setHtml(root, '''
 <h2 class="title p" style="--x:120;--y:56">${esc(t('topicsTitle'))}</h2>
-<p class="leadtxt p" style="--x:124;--y:164">${esc(t('topicsLead'))}</p>
 <div class="p r" style="--r:120;--y:74"><span class="chip-top" data-chip>${esc(_chipText)}</span></div>
-<div class="tiles p${_wide ? ' wide' : ''}${dense ? ' dense' : ''}" style="--x:120;--y:${dense ? 238 : 250};width:calc(var(--u)*1680)">${tiles.toString()}</div>
+<div class="tiles p${_wide ? ' wide' : ''}${dense ? ' dense' : ''}" style="--x:120;--y:${dense ? 196 : 210};width:calc(var(--u)*1680)">${tiles.toString()}</div>
 ${legendHtml(prev: t('prev'), ok: t('toggle'), next: t('next'), x: 360, y: dense ? 862 : 836, width: 1200)}
 ''');
     _tiles = qa(root, '.tile');

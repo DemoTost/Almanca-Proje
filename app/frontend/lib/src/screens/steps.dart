@@ -1,5 +1,5 @@
-/// Maçtan önce: havuca kaç adım? (5–30). Tek sıra: [Geri] [5] [10] … [30] [Başla].
-/// 1 sola, 3 sağa gezer (bir sayıya gelince o sayı seçilir), 2 seçili sayıyla başlatır;
+/// Maçtan önce: havuca kaç adım? (5–30). Tek sıra: [Geri] [5] [10] … [30].
+/// 1 sola, 3 sağa gezer (bir sayıya gelince o sayı seçilir), 2 seçili sayıyla başlatır (ayrı "Başla" düğmesi yok);
 /// "Geri" seçiliyken 2 konulara döner. Seçim hatırlanır (ayarlar.json → "adim"); "Tekrar" aynı sayıyla başlar.
 library;
 
@@ -26,9 +26,9 @@ class StepsScreen extends Screen {
 
   static const _options = Settings.adimSecenekleri;
 
-  /// 0 = Geri, 1…6 = _options[i - 1], 7 = Başla.
+  /// 0 = Geri, 1…6 = _options[i - 1].
   late int _focus = _options.indexOf(_value) + 1;
-  int get _goIndex => _options.length + 1;
+  int get _last => _options.length;
 
   int get _value => state.settings.adim;
 
@@ -43,7 +43,6 @@ class StepsScreen extends Screen {
     for (var i = 0; i < _options.length; i++) {
       pills.write('<button data-f="${i + 1}" aria-pressed="false">${_options[i]}</button>');
     }
-    pills.write('<span class="gap"></span><button class="go" data-f="$_goIndex">${esc(t('play'))}<svg class="nav-ico" aria-hidden="true"><use href="#i-next"/></svg></button>');
     setHtml(root, '''
 <h2 class="title p" data-fit style="--x:240;--y:60;width:calc(var(--u)*1440);text-align:center;white-space:nowrap;overflow:hidden;padding:.08em 0">${esc(t('stepsTitle'))}</h2>
 <div class="steps-num" data-num aria-live="polite"></div>
@@ -55,11 +54,14 @@ ${legendHtml(prev: t('prev'), ok: t('play'), next: t('next'), x: 360, y: 700, wi
       final f = int.parse(b.getAttribute('data-f')!);
       onClick(b, () {
         _setFocus(f);
-        if (f == 0) onBack();
-        if (f == _goIndex) _play();
+        if (f == 0) {
+          onBack();
+        } else {
+          _play();
+        }
       });
       b.addEventListener('mouseenter', ((web.Event _) {
-        if (f == 0 || f == _goIndex) _setFocus(f);
+        if (f == 0) _setFocus(f);
       }).toJS);
     }
     bindLegend(this);
@@ -73,10 +75,10 @@ ${legendHtml(prev: t('prev'), ok: t('play'), next: t('next'), x: 360, y: 700, wi
     big.textContent = '$n';
     for (final b in qa(root, '.steps-opts button')) {
       final f = int.parse(b.getAttribute('data-f')!);
-      final on = f > 0 && f < _goIndex && _options[f - 1] == n;
-      if (f > 0 && f < _goIndex) b.classList.toggle('on', on);
+      final on = f > 0 && _options[f - 1] == n;
+      if (f > 0) b.classList.toggle('on', on);
       b.classList.toggle('is-focus', f == _focus);
-      if (f > 0 && f < _goIndex) b.setAttribute('aria-pressed', '$on');
+      if (f > 0) b.setAttribute('aria-pressed', '$on');
     }
     setLegendOk(this, _focus == 0 ? t('goBack') : t('play'));
     setHtml(q(root, '[data-preview]'), trackHtml(_soloX0, _soloX1, _soloY, n, 0) + carrotHtml(_goalX, _soloY - 155, 100, 155, cls: 'goal'));
@@ -86,12 +88,12 @@ ${legendHtml(prev: t('prev'), ok: t('play'), next: t('next'), x: 360, y: 700, wi
     }
   }
 
-  /// Odak "Geri"ye, bir sayıya ya da "Başla"ya geçer; sayıya geçince o sayı seçilir.
+  /// Odak "Geri"ye ya da bir sayıya geçer; sayıya geçince o sayı seçilir.
   void _setFocus(int f) {
-    if (f < 0 || f > _goIndex) return;
+    if (f < 0 || f > _last) return;
     _focus = f;
-    final changed = f > 0 && f < _goIndex && _options[f - 1] != _value;
-    if (f > 0 && f < _goIndex) state.settings.adim = _options[f - 1];
+    final changed = f > 0 && _options[f - 1] != _value;
+    if (f > 0) state.settings.adim = _options[f - 1];
     _update(animate: changed);
   }
 

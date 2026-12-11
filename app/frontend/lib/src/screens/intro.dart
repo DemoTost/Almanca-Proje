@@ -35,10 +35,9 @@ class IntroScreen extends Screen {
   @override
   void render() {
     setHtml(root, '''
-<div class="logo p" style="--x:470;--y:210" role="img" aria-label="Hoppel">
+<div class="logo p" style="--x:470;--y:250" role="img" aria-label="Hoppel">
   <span class="t1">H</span><span class="t2">O</span><span class="t3">P</span><span class="t4">P</span><span class="t5">E</span><span class="t6">L</span>
 </div>
-<p class="tagline p" style="--x:0;--y:420;width:calc(var(--u)*1920);text-align:center">${esc(t('tagline'))}</p>
 <div class="p" data-hint style="--x:0;--y:970;width:calc(var(--u)*1920);display:flex;justify-content:center">
   <span class="hint"><span class="key k1">1</span><span class="key k2">2</span><span class="key k3">3</span>${esc(t('introHint'))}</span>
 </div>''');
@@ -51,7 +50,6 @@ class IntroScreen extends Screen {
       G.set(q(root, '[data-hint]'), {'opacity': 1});
     } else {
       G.fromTo(qa(root, '.logo span'), {'y': -140, 'opacity': 0, 'scale': .6}, {'y': 0, 'opacity': 1, 'scale': 1, 'duration': .6, 'ease': 'back.out(2.2)', 'stagger': .09});
-      G.fromTo(q(root, '.tagline'), {'y': 20, 'opacity': 0}, {'y': 0, 'opacity': 1, 'duration': .5, 'ease': 'power3.out', 'delay': .6});
       final hint = q(root, '[data-hint]');
       G.fromTo(hint, {'opacity': 0}, {'opacity': 1, 'duration': .5, 'delay': 1.4});
       G.to(q(hint, '.hint'), {'y': -6, 'duration': .9, 'ease': 'sine.inOut', 'yoyo': true, 'repeat': -1, 'delay': 2});
@@ -81,7 +79,7 @@ class IntroScreen extends Screen {
   @override
   void leave() {
     _release();
-    G.kill([...qa(root, '.logo span'), ...qa(root, '[data-hint], .hint, .tagline')]);
+    G.kill([...qa(root, '.logo span'), ...qa(root, '[data-hint], .hint')]);
   }
 
   @override
