@@ -1074,27 +1074,25 @@
     <svg class="foot-carrot" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
     <p>Hoppel · <span lang="tr">Almanca kelime oyunu</span><span lang="en">a German word game</span> · <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a></p>
   </footer>
-  <nav class="menu" id="menu" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
-    <ol>
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
+    <nav class="menu-in" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
+      <ol>
       <li><a href="#s-start"><small>01</small><span lang="tr">Başlangıç</span><span lang="en">Start</span></a></li>
       <li><a href="#s-rip"><small>02</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
-      <li>
-        <a href="#s-shots"><small>03</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a>
-      </li>
+      <li><a href="#s-shots"><small>03</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a>      </li>
       <li><a href="#s-tunnel"><small>04</small><span lang="de">Der, die, das</span></a></li>
-      <li>
-        <a href="#s-modes"><small>05</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a>
-      </li>
+      <li><a href="#s-modes"><small>05</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a>      </li>
       <li><a href="#s-faq"><small>06</small><span lang="tr">Sorular</span><span lang="en">Questions</span></a></li>
       <li><a href="#s-close"><small>07</small><span lang="tr">İndir</span><span lang="en">Download</span></a></li>
-    </ol>
-  </nav>
+      </ol>
+    </nav>
+    <a class="btn menu-dl" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
+      <span lang="tr">Windows için indir</span>
+      <span lang="en">Download for Windows</span>
+    </a>
+  </div>
   <div class="dock" id="dock">
-    <span class="me" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span>
-    <span class="where">
-      <small><span lang="tr">Şu an buradasın</span><span lang="en">You are here</span></small>
-      <b id="where">Başlangıç</b>
-    </span>
     <button class="sw" id="night" type="button" aria-pressed="false" data-aria-tr="Gece modu" data-aria-en="Night mode" aria-label="Gece modu">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle id="sun-core" cx="12" cy="12" r="5" fill="#FFC93C"/>
@@ -1105,8 +1103,8 @@
     </button>
     <button id="lang" type="button" data-aria-tr="Dili değiştir: English" data-aria-en="Switch language: Türkçe" aria-label="Dili değiştir: English">EN</button>
     <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">
-      <span lang="tr">Menü</span>
-      <span lang="en">Menu</span>
+      <span class="mb mb-open"><span lang="tr">Menü</span><span lang="en">Menu</span></span>
+      <span class="mb mb-close"><span lang="tr">Kapat</span><span lang="en">Close</span></span>
     </button>
   </div>
 </body>

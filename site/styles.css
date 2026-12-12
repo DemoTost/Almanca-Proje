@@ -263,29 +263,37 @@ html:not(.js) .plus { display: none; }
 .crumb { position: absolute; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; }
 .catch-slot { left: 42%; top: 54%; width: 34%; height: 44%; }   /* 2B tavşanla birlikte 1,5x büyüdü: oran aynı */
 
-.foot { --ring: var(--ink); display: flex; align-items: center; justify-content: center; gap: 14px; padding: 36px 24px 130px; background: var(--orange); color: var(--ink); font-size: 15px; font-weight: 500; }
+.foot { --ring: var(--ink); display: flex; align-items: center; justify-content: center; gap: 14px; padding: 36px 24px 48px; background: var(--orange); color: var(--ink); font-size: 15px; font-weight: 500; }
 .foot p { margin: 0; }
 .foot a { font-weight: 600; }
 .foot-carrot { width: 22px; height: 34px; }
 
 /* ---------- DOCK (yüzen hap menü) ---------- */
-.dock { --ring: var(--sun); position: fixed; left: 0; right: 0; margin-inline: auto; width: max-content; max-width: calc(100vw - 16px); bottom: 18px; z-index: 50; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; background: var(--ink); color: var(--cream); box-shadow: 0 6px 0 var(--ink-lip), 0 18px 40px rgba(35, 26, 46, .25); }
-.dock .me { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--butter); display: grid; place-items: center; overflow: hidden; }
-.dock .me svg { width: 34px; height: 42px; margin-top: 10px; }
-.dock .where { display: grid; padding: 0 14px 0 8px; min-width: 150px; line-height: 1.15; }
-.dock .where small { font-size: 11px; color: #CBBFD6; }
-.dock .where b { font: 600 16px var(--font-display); white-space: nowrap; }
+.dock { --ring: var(--sun); position: fixed; top: max(20px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); width: max-content; max-width: calc(100vw - 24px); z-index: 50; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; background: var(--ink); color: var(--cream); box-shadow: 0 6px 0 var(--ink-lip), 0 18px 40px rgba(35, 26, 46, .25); }
+html.menu-open .dock { box-shadow: inset 0 0 0 2px rgba(255, 246, 224, .22); }   /* tam ekran menüde koyu zeminde halka */
 .dock button { border: 0; background: transparent; border-radius: 999px; height: 44px; padding: 0 14px; font-weight: 600; font-size: 14px; color: var(--cream); transition: background-color .15s; }
 .dock button:hover { background: rgba(255, 246, 224, .12); }
 .dock .menu-btn { background: var(--cream); color: var(--ink); display: flex; align-items: center; gap: 8px; }
 .dock .menu-btn:hover { background: var(--white); }
 .dock .sw { width: 44px; padding: 0; display: grid; place-items: center; }
 .dock .sw svg { width: 22px; height: 22px; }
-.menu { --ring: var(--sun); position: fixed; left: 0; right: 0; margin-inline: auto; bottom: 84px; z-index: 49; width: min(420px, 92vw); max-height: calc(100svh - 110px); overflow-y: auto; padding: 12px; border-radius: 28px; background: var(--ink); color: var(--cream); box-shadow: 0 8px 0 var(--ink-lip); visibility: hidden; }
+/* ---------- Tam ekran menü ---------- */
+.menu { --ring: var(--sun); position: fixed; inset: 0; z-index: 49; display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 4vh, 40px); padding: max(96px, calc(env(safe-area-inset-top) + 84px)) clamp(24px, 7vw, 120px) max(28px, env(safe-area-inset-bottom)); background: var(--ink); color: var(--cream); overflow-y: auto; overscroll-behavior: contain; visibility: hidden; }
+html.night .menu { background: var(--ink-lip); color: var(--butter); }
+.menu-in { margin: auto 0; }
+.menu-dl { align-self: flex-start; flex: none; }
+.mb-close { display: none; }
+html.menu-open .mb-open { display: none; }
+html.menu-open .mb-close { display: inline; }
+html.menu-open { overflow: hidden; }   /* scrollbar-gutter: stable sayesinde çubuk kalkınca sayfa kaymaz */
 .menu ol { list-style: none; margin: 0; padding: 0; }
-.menu a { display: flex; align-items: baseline; gap: 14px; padding: 8px 16px; border-radius: 18px; color: inherit; text-decoration: none; font: 600 28px/1.2 var(--font-display); }
-.menu a small { font: 500 13px var(--font-body); color: #CBBFD6; width: 22px; flex: none; }
-.menu a:hover { background: rgba(255, 246, 224, .1); color: var(--sun); }
+.menu li { overflow: hidden; }   /* satır girişi aşağıdan yukarı kayar */
+.menu-in a { display: inline-flex; align-items: baseline; gap: .3em; padding: .02em .1em .06em 0; color: inherit; text-decoration: none; font: 600 clamp(44px, 7vw, 110px)/1.02 var(--font-display); letter-spacing: -.01em; transition: color .15s; }
+.menu-in a small { font: 500 clamp(13px, 1.3vw, 18px) var(--font-body); letter-spacing: .08em; color: #CBBFD6; min-width: 2.2em; flex: none; transition: color .15s; }
+.menu-in a:hover, .menu-in a:focus-visible, .menu-in a[aria-current="true"] { color: var(--orange); }
+.menu-in a:focus-visible { outline-offset: -3px; }
+.menu-in a:hover small, .menu-in a:focus-visible small, .menu-in a[aria-current="true"] small { color: var(--butter); }
+html.night .menu-in a:hover, html.night .menu-in a:focus-visible, html.night .menu-in a[aria-current="true"] { color: var(--sun); }
 
 /* ---------- Mobil ---------- */
 @media (max-width: 820px) {
@@ -294,11 +302,10 @@ html:not(.js) .plus { display: none; }
   .stickers { grid-column: 1; min-height: 190px; order: 2; }
   .hero-copy { grid-column: 1; margin: 0 0 4vh; }
   .hero-slot { left: 70%; top: 126vw; width: 26vw; height: 44vw; }
-  .dock .where { min-width: 0; padding: 0 10px 0 6px; }
-  .dock .where small { display: none; }
-  .dock .where b { font-size: 14px; max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
-  .dock button { padding: 0 12px; }
-  .menu a { font-size: 25px; padding: 6px 14px; }
+  .dock { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); padding: 4px; }
+  .dock button { height: 38px; padding: 0 11px; font-size: 13px; }
+  .dock .sw { width: 38px; }
+  .dock .sw svg { width: 20px; height: 20px; }
 
   .claim-xl { font-size: clamp(44px, 13vw, 84px); }
   .shots-stage { column-count: 2; column-gap: 16px; margin-top: 44px; }

@@ -50,8 +50,7 @@
   };
   const langCbs = [];
   const curLang = () => (root.lang === 'en' ? 'en' : 'tr');
-  let whereUpdate = () => {};
-  const whereSub = { on: false };   // #s-rip içinde resim aşamasına geçildi mi (dock etiketi)
+  let hereSub = () => {};   // #s-rip içinde resim aşamasına geçildi mi (menü vurgusu)
 
   function initLang() {
     const setMeta = (sel, attr, v) => { const el = $(sel); if (el) el.setAttribute(attr, v); };
@@ -69,7 +68,6 @@
       $$('[data-aria-tr]').forEach((el) => el.setAttribute('aria-label', el.dataset['aria' + K]));
       $$('[data-alt-tr]').forEach((el) => el.setAttribute('alt', el.dataset['alt' + K]));
       if (save) { try { localStorage.setItem('hoppel-site-lang', l); } catch (e) { /* özel mod */ } }
-      whereUpdate();
       langCbs.forEach((cb) => cb(l));
     };
     apply(curLang(), false);
@@ -201,7 +199,7 @@
         .from(bunny, { yPercent: 60, scaleY: .3, opacity: 0, duration: .7, ease: 'back.out(2.2)' }, .75)
         .from('.sticker', { scale: 0, rotation: '+=40', duration: .7, ease: 'back.out(2)', stagger: .1 }, .9)
         .from('.hero-copy > *', { y: 24, opacity: 0, duration: .6, stagger: .08, ease: 'power2.out', clearProps: 'transform' }, .6)
-        .from('#dock', { y: 120, duration: .8, ease: 'back.out(1.4)' }, 1.1);
+        .from('#dock', { y: -110, duration: .8, ease: 'back.out(1.4)' }, 1.1);
     }
 
     return {
@@ -525,7 +523,7 @@
 
     // Dock etiketi: resimler başlayınca "Konular" → "Oyundan kareler"
     let subOn = false;
-    function setSub(on) { if (on !== subOn) { subOn = on; whereSub.on = on; whereUpdate(true); } }
+    function setSub(on) { if (on !== subOn) { subOn = on; hereSub(on); } }
 
     function render(u) {
       const q = clamp(0, 1, (u - RIP.a0) / (RIP.a1 - RIP.a0)), g = clamp(0, 1, (u - RIP.a1) / (RIP.g1 - RIP.a1));
@@ -868,7 +866,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Dock + Menü + gece modu + "şu an buradasın"
+     Dock (gece modu, dil, menü) + tam ekran menü + kaydırınca gizlenme
      ------------------------------------------------------------------ */
   function initDock() {
     // gündüz / gece
@@ -889,56 +887,102 @@
       gsap.to('#sun-core', { attr: { r: on ? 7 : 5 }, fill: on ? '#FFF6E0' : '#FFC93C', duration: .4 });
     });
 
-    // menü: Esc kapatır, açılınca odak içeri, kapanınca düğmeye döner
-    const menu = $('#menu'), mb = $('#menu-btn');
+    // menü: tam ekran; açılınca sayfa kilitlenir, odak içeride döner, Esc / bağlantı / Kapat kapatır
+    const menu = $('#menu'), mb = $('#menu-btn'), dock = $('#dock');
     const isOpen = () => mb.getAttribute('aria-expanded') === 'true';
+    const outside = () => $$('#s-start, main, .foot');   // menü açıkken etkisiz (inert)
+    const stopScroll = (e) => { const t = e.target; if (!(t && t.closest && t.closest('#menu'))) e.preventDefault(); };   // tekerlek / dokunma kaydırması sayfaya geçmesin
+    let menuTl = null;
+
     function setMenu(open, refocus) {
+      if (open === isOpen()) return;
       mb.setAttribute('aria-expanded', String(open));
-      gsap.killTweensOf(menu);
+      root.classList.toggle('menu-open', open);
+      outside().forEach((el) => el.toggleAttribute('inert', open));
+      if (menuTl) menuTl.kill();
+      const links = $$('.menu-in a', menu), dl = $('.menu-dl', menu), D = reduce ? 0 : 1;
+      gsap.fromTo(mb, { scale: .92 }, { scale: 1, duration: reduce ? 0 : .35, ease: 'back.out(3)', clearProps: 'transform' });
       if (open) {
+        showDock(true);
+        addEventListener('wheel', stopScroll, { passive: false }); addEventListener('touchmove', stopScroll, { passive: false });
         gsap.set(menu, { visibility: 'visible' });
-        gsap.fromTo(menu, { opacity: 0, y: 20, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: reduce ? 0 : .35, ease: 'back.out(1.6)' });
-        $('a', menu).focus();
+        menuTl = gsap.timeline()
+          .fromTo(menu, { opacity: 0 }, { opacity: 1, duration: .25 * D, ease: 'none' })
+          .fromTo(links, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .6 * D, ease: 'power3.out', stagger: .05 * D }, '<+=.05')
+          .fromTo(dl, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .5 * D, ease: 'power3.out' }, '>-.25');
+        if (links[0]) links[0].focus({ preventScroll: true });
       } else {
-        gsap.to(menu, { opacity: 0, y: 12, duration: reduce ? 0 : .2, onComplete: () => gsap.set(menu, { visibility: 'hidden' }) });
-        if (refocus) mb.focus();
+        removeEventListener('wheel', stopScroll); removeEventListener('touchmove', stopScroll);
+        menuTl = gsap.timeline({ onComplete: () => gsap.set(menu, { visibility: 'hidden' }) })
+          .to(links, { yPercent: -40, opacity: 0, duration: .2 * D, ease: 'power2.in', stagger: .015 * D })
+          .to(dl, { opacity: 0, duration: .15 * D }, 0)
+          .to(menu, { opacity: 0, duration: .2 * D, ease: 'none' }, '>-.1');
+        if (refocus) mb.focus({ preventScroll: true });
       }
     }
     mb.addEventListener('click', () => setMenu(!isOpen(), true));
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) setMenu(false, true); });
-    document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#menu, #menu-btn')) setMenu(false, false); });
-    menu.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !e.relatedTarget.closest('#menu, #menu-btn')) setMenu(false, false); });
+    addEventListener('keydown', (e) => {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') { setMenu(false, true); return; }
+      if (e.key !== 'Tab') return;
+      // odak tuzağı: menü bağlantıları + dock düğmeleri arasında döner
+      const list = [...$$('.menu-in a', menu), $('.menu-dl', menu), $('#night'), $('#lang'), mb].filter(Boolean);
+      const i = list.indexOf(document.activeElement);
+      if (i < 0) { e.preventDefault(); list[0].focus(); }
+      else if (e.shiftKey && i === 0) { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (!e.shiftKey && i === list.length - 1) { e.preventDefault(); list[0].focus(); }
+    });
+    document.addEventListener('focusin', (e) => { if (isOpen() && !e.target.closest('#menu, #dock')) $('.menu-in a', menu).focus({ preventScroll: true }); });
 
-    // menü bağlantıları
+    // büyük bağlantılar: üzerine gelince hafif kayar; tıklayınca menü kapanır, kilit açılır, sonra bölüme kaydırılır
+    $$('.menu-in a', menu).forEach((a) => {
+      a.addEventListener('pointerenter', () => gsap.to(a, { x: 18, duration: .3, ease: 'power2.out', overwrite: 'auto' }));
+      a.addEventListener('pointerleave', () => gsap.to(a, { x: 0, duration: .4, ease: 'elastic.out(1, .5)', overwrite: 'auto' }));
+    });
     const goTo = scrollToSection;
     menu.addEventListener('click', (e) => {
       const a = e.target.closest('a'); if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href[0] !== '#') { setMenu(false, true); return; }   // indirme bağlantısı: normal gider
       e.preventDefault();
-      setMenu(false, false);
-      const id = a.getAttribute('href').slice(1);
+      setMenu(false, true);
+      const id = href.slice(1);
       goTo(id);
       history.replaceState(null, '', '#' + id);
     });
-    if (/^#s-/.test(location.hash)) gsap.delayedCall(.06, () => goTo(location.hash.slice(1), 'auto'));
+    let quiet = 0;   // derin bağlantı sıçraması dock'u gizlemesin
+    if (/^#s-/.test(location.hash)) { quiet = performance.now() + 600; gsap.delayedCall(.06, () => goTo(location.hash.slice(1), 'auto')); }
 
-    // "şu an buradasın" etiketi
-    const secs = $$('[data-name-tr]'), whereEl = $('#where');
-    let current = secs[0];
-    const nameOf = (el) => {
-      const K = curLang() === 'tr' ? 'Tr' : 'En', sub = $('#s-shots');
-      return whereSub.on && el.id === 's-rip' && sub ? sub.dataset['sub' + K] : el.dataset['name' + K];
+    // dock: en üstte görünür, aşağı kaydırınca yukarı kayıp solar, yukarı kaydırınca (≥8 px) geri gelir
+    let shown = true, lastY = scrollY, acc = 0;
+    function showDock(show) {
+      if (shown === show) return;
+      shown = show;
+      gsap.to(dock, { yPercent: show ? 0 : -170, opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none', duration: reduce ? 0 : show ? .4 : .3, ease: show ? 'power3.out' : 'power2.in', overwrite: 'auto' });
+    }
+    addEventListener('scroll', () => {
+      const y = scrollY, d = y - lastY; lastY = y;
+      if (root.classList.contains('loading') || isOpen() || performance.now() < quiet) { acc = 0; return; }
+      if (y <= 8) { acc = 0; showDock(true); return; }
+      if (acc * d < 0) acc = 0;   // yön değişince sıfırla
+      acc += d;
+      if (acc > 8 && !dock.querySelector(':focus-visible')) showDock(false);
+      else if (acc < -8) showDock(true);
+    }, { passive: true });
+    dock.addEventListener('focusin', () => { if (dock.querySelector(':focus-visible')) showDock(true); });
+
+    // menüde bulunulan bölüm vurgulanır
+    const secs = $$('[data-name-tr]');
+    let current = secs[0] ? secs[0].id : '', sub = false;
+    const mark = () => {
+      const id = current === 's-rip' && sub ? 's-shots' : current;
+      $$('.menu-in a', menu).forEach((a) => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     };
-    whereUpdate = (anim) => {
-      const t = nameOf(current);
-      if (whereEl.textContent === t) return;
-      whereEl.textContent = t;
-      if (anim && !reduce) gsap.fromTo(whereEl, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: .3 });
-    };
-    whereUpdate();
+    hereSub = (on) => { sub = on; mark(); };
+    mark();
     const io = new IntersectionObserver((ens) => ens.forEach((en) => {
-      if (!en.isIntersecting || en.target === current) return;
-      current = en.target; whereUpdate();
-      if (!reduce) gsap.fromTo(whereEl, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: .3 });
+      if (!en.isIntersecting || en.target.id === current) return;
+      current = en.target.id; mark();
     }), { rootMargin: '-50% 0px -50% 0px' });
     secs.forEach((s) => io.observe(s));
   }
