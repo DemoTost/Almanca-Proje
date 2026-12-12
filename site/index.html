@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoppel — Almanca kelime oyunu</title>
 <meta name="description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
-<meta name="theme-color" content="#7FD3F7">
+<meta name="theme-color" content="#FFF6E0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hoppel">
 <meta property="og:title" content="Hoppel — Almanca kelime oyunu">
@@ -20,15 +20,23 @@
 <link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script>
+  /* Dil + "js" sınıfı: sayfa çizilmeden önce, yanıp sönme olmasın diye. */
   (function () {
-    var l = null;
+    var d = document.documentElement, l = null;
     try { l = localStorage.getItem('hoppel-site-lang'); } catch (e) {}
     if (l !== 'tr' && l !== 'en') l = /^tr\b/i.test(navigator.language || '') ? 'tr' : 'en';
-    document.documentElement.lang = l;
+    d.lang = l;
+    d.classList.add('js');
+    // Yükleme perdesi sadece hareket serbestse; 6 sn sonra ne olursa olsun kalkar.
+    if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      d.classList.add('loading');
+      setTimeout(function () { d.classList.remove('loading'); }, 6000);
+    }
   })();
 </script>
 <script src="vendor/gsap.min.js" defer></script>
-<script src="garden.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="main.js" defer></script>
 </head>
 <body>
 
@@ -48,183 +56,244 @@
   </defs>
 </svg>
 
+
 <a class="skip" href="#main"><span lang="tr">İçeriğe geç</span><span lang="en">Skip to content</span></a>
 
-<header class="hero">
-  <svg id="hero-garden" class="garden" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"></svg>
+<!-- 00 · Yükleme perdesi -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-bg"></div>
+  <div class="loader-mark" id="loader-mark"><span>H</span><span>O</span><span>P</span><span>P</span><span>E</span><span>L</span></div>
+</div>
 
-  <nav class="nav">
-    <a class="logo" href="#top" aria-label="Hoppel"><span class="t1">H</span><span class="t2">O</span><span class="t3">P</span><span class="t4">P</span><span class="t5">E</span><span class="t6">L</span></a>
-    <ul class="nav-links">
-      <li><a href="#game"><span lang="tr">Oyun</span><span lang="en">Game</span></a></li>
-      <li><a href="#how"><span lang="tr">Nasıl oynanır</span><span lang="en">How it works</span></a></li>
-      <li><a href="#install"><span lang="tr">Kurulum</span><span lang="en">Setup</span></a></li>
-    </ul>
-    <div class="lang" role="group" aria-label="Dil / Language">
-      <button type="button" data-lang="tr" aria-pressed="true">TR</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </nav>
+<!-- 01 · Başlangıç -->
+<header class="hero" id="s-start" data-name-tr="Başlangıç" data-name-en="Start">
+  <div class="topbar">
+    <span>Hoppel</span>
+    <span class="muted hide-s"><span lang="tr">Almanca kelime oyunu</span><span lang="en">A German word game</span></span>
+    <span class="muted right"><span lang="tr">Sınıf saati</span><span lang="en">Class time</span> <span class="clock" id="clock">--:--</span></span>
+  </div>
+  <div class="hl" style="top:56px" aria-hidden="true"></div>
 
-  <div class="hero-in" id="top">
-    <h1><span lang="tr"><span class="ln">Resme bak,</span> <span class="ln">Almanca</span> <span class="ln">kelimeyi bul.</span></span><span lang="en"><span class="ln">Look at the</span> <span class="ln">picture, find</span> <span class="ln">the German word.</span></span></h1>
-    <p class="lede"><span lang="tr">Hoppel, havuca giden yolda der, die ve das öğreten bir resim oyunu. Sınıfta projeksiyonla, iki takım ve altı renkli düğmeyle oynanır.</span><span lang="en">Hoppel teaches der, die and das on the way to a carrot. Played in class on a projector, two teams, six coloured buttons.</span></p>
-    <a class="btn btn-xl" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
-      <span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span>
-    </a>
-    <ul class="badges">
-      <li><span lang="tr">Ücretsiz</span><span lang="en">Free</span></li>
-      <li>Hoppel.exe · 68 MB</li>
-      <li>Windows 10 / 11</li>
-    </ul>
+  <div class="mark-wrap">
+    <h1 class="wordmark" id="wordmark" aria-label="Hoppel"><span aria-hidden="true">H</span><span aria-hidden="true">O</span><span aria-hidden="true">P</span><span aria-hidden="true">P</span><span aria-hidden="true">E</span><span aria-hidden="true">L</span></h1>
+    <button class="bunny" id="bunny" type="button" data-aria-tr="Tavşanı zıplat" data-aria-en="Make the bunny hop" aria-label="Tavşanı zıplat"><svg viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg></button>
+    <div class="carrot-slot hero-slot" data-carrot="hero" aria-hidden="true"></div>
   </div>
 
-  <div class="mascot" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-happy"/></svg></div>
+  <div class="hero-low">
+    <div class="hl" style="top:0" aria-hidden="true"></div>
+    <div class="stickers" aria-hidden="true">
+      <div class="sticker round s1"><span lang="tr">Tamamen<br>ücretsiz</span><span lang="en">Totally<br>free</span></div>
+      <div class="sticker s2" lang="de">der · die · das</div>
+      <div class="sticker s3">WINDOWS 10 / 11</div>
+    </div>
+    <div class="hero-copy">
+      <p class="claim"><span lang="tr">Resme bak. Artikeli bul. Havuca zıpla.</span><span lang="en">See the picture. Find the article. Hop to the carrot.</span></p>
+      <p class="lede"><span lang="tr">Sınıfta projeksiyonda oynanan bir Almanca kelime oyunu. İki oyuncu, altı renkli düğme, bir havuç.</span><span lang="en">A German word game for the classroom projector. Two players, six coloured buttons, one carrot.</span></p>
+      <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span></a>
+      <ul class="facts"><li>Hoppel.exe · 68 MB</li><li><span lang="tr">Kurulum yok</span><span lang="en">No installer</span></li></ul>
+    </div>
+  </div>
+
+  <svg class="grass" id="grass" aria-hidden="true" focusable="false"></svg>
 </header>
 
 <main id="main">
 
-  <section class="sec game" id="game" aria-labelledby="game-h">
-    <h2 id="game-h"><span lang="tr">Oyundan bir an</span><span lang="en">A peek at the game</span></h2>
-    <p class="sub"><span lang="tr">Küçük uçak bir resim getirir, sen de üç kelimeden doğrusunu seçersin.</span><span lang="en">A little plane brings a picture and you pick the right one of three words.</span></p>
-    <figure class="shotfig">
-      <div class="shot mini" role="img" aria-labelledby="shot-cap" data-watch>
-        <div class="stage" aria-hidden="true">
-          <svg id="shot-garden" class="garden" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" focusable="false"></svg>
-          <div class="ui">
-            <div class="p" style="--x:60;--y:44"><span class="chip-top"><span lang="tr">Yiyecekler</span><span lang="en">Food</span></span></div>
-            <div class="p" style="--x:1478;--y:34"><div class="pill"><svg class="carrot-mini" viewBox="0 0 90 140"><use href="#carrot"/></svg><span>9</span><small>/ 20</small></div></div>
-            <div class="flight"><div class="bob">
-              <svg class="rope" viewBox="0 0 1920 1080" preserveAspectRatio="none"><path d="M1249.99 189.36 Q1307.53 238.3 1365.07 264.72"/><path d="M1249.99 340.55 Q1307.53 313.91 1365.07 264.72"/></svg>
-              <div class="sign p sz" style="--x:650;--y:130;--w:600;--h:270;--iw:222;--ih:244"><svg viewBox="0 0 100 110"><use href="#apple"/></svg><i class="eye" style="top:22%"></i><i class="eye" style="top:78%"></i></div>
-              <div class="plane p sz" style="--x:1350;--y:179;--w:340;--h:164"><svg viewBox="0 0 270 130"><use href="#plane"/></svg></div>
-            </div></div>
-            <div class="p" style="--x:650;--y:444;width:calc(var(--u)*600);display:flex;justify-content:center"><div class="qpill"><span class="spk"><svg><use href="#i-speaker"/></svg></span><span lang="tr">Bu ne?</span><span lang="en">What is it?</span></div></div>
-            <div class="p answers" style="--x:112;--y:585;width:calc(var(--u)*1696)">
-              <div class="answer"><span class="key k1">1</span><span class="word" lang="de"><span class="art">der</span><span class="noun">Apfel</span></span></div>
-              <div class="answer"><span class="key k2">2</span><span class="word" lang="de"><span class="art">die</span><span class="noun">Katze</span></span></div>
-              <div class="answer"><span class="key k3">3</span><span class="word" lang="de"><span class="art">das</span><span class="noun">Haus</span></span></div>
-            </div>
-            <div class="track"><i class="pebble done" style="--x:300.5;--y:925"></i><i class="pebble done" style="--x:371;--y:925"></i><i class="pebble done" style="--x:441.5;--y:925"></i><i class="pebble done" style="--x:512;--y:925"></i><i class="pebble done" style="--x:582.5;--y:925"></i><i class="pebble done" style="--x:653;--y:925"></i><i class="pebble done" style="--x:723.5;--y:925"></i><i class="pebble done" style="--x:794;--y:925"></i><i class="pebble done" style="--x:864.5;--y:925"></i><i class="pebble" style="--x:935;--y:925"></i><i class="pebble" style="--x:1005.5;--y:925"></i><i class="pebble" style="--x:1076;--y:925"></i><i class="pebble" style="--x:1146.5;--y:925"></i><i class="pebble" style="--x:1217;--y:925"></i><i class="pebble" style="--x:1287.5;--y:925"></i><i class="pebble" style="--x:1358;--y:925"></i><i class="pebble" style="--x:1428.5;--y:925"></i><i class="pebble" style="--x:1499;--y:925"></i><i class="pebble" style="--x:1569.5;--y:925"></i><i class="pebble" style="--x:1640;--y:925"></i></div>
-            <div class="carrot goal" style="--x:1720;--y:770;--w:100;--h:155"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
-            <div class="bunny solo-bunny" style="--x:799.5;--y:761;--w:130;--h:163.8"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></div>
-          </div>
+  <!-- 02 · Oyundan kareler: resimler üstüne uçar -->
+  <!-- Gerçek ekran görüntüsü için aynı adla site/img/ içine koyun / drop real screenshots with the same name into site/img/ to replace these -->
+  <section class="shots" id="s-shots" data-name-tr="Oyundan kareler" data-name-en="Inside the game" aria-labelledby="shots-h">
+    <div class="shots-stage" id="shots-stage">
+      <figure class="shot-card card-img" data-m="1"><img src="img/screen-solo.webp" width="920" height="518" alt="Hoppel: Tek oyuncu ekranı" data-alt-tr="Hoppel: Tek oyuncu ekranı" data-alt-en="Hoppel: One-player screen" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-ill ill-butter " data-m="1" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-happy"/></svg></figure>
+      <figure class="shot-card card-img"><img src="img/screen-menu.webp" width="920" height="518" alt="Hoppel: Ana menü" data-alt-tr="Hoppel: Ana menü" data-alt-en="Hoppel: Main menu" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-ill ill-grass " data-m="1" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></figure>
+      <figure class="shot-card card-img" data-m="1"><img src="img/screen-versus.webp" width="920" height="518" alt="Hoppel: İki oyuncu bölünmüş ekran" data-alt-tr="Hoppel: İki oyuncu bölünmüş ekran" data-alt-en="Hoppel: Two-player split screen" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-ill ill-cream chips" data-m="1" aria-hidden="true" lang="de"><span class="chip c-der">der</span><span class="chip c-die">die</span><span class="chip c-das">das</span></figure>
+      <figure class="shot-card card-img" data-m="1"><img src="img/screen-topics.webp" width="920" height="518" alt="Hoppel: Konu seçimi" data-alt-tr="Hoppel: Konu seçimi" data-alt-en="Hoppel: Topic picker" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-ill ill-sky wide" data-m="1" aria-hidden="true"><svg viewBox="0 0 270 130"><use href="#plane"/></svg></figure>
+      <figure class="shot-card card-img" data-m="1"><img src="img/screen-steps.webp" width="920" height="518" alt="Hoppel: Havuca kaç adım olacağı" data-alt-tr="Hoppel: Havuca kaç adım olacağı" data-alt-en="Hoppel: Steps to the carrot" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-ill ill-sun " aria-hidden="true"><svg viewBox="0 0 100 110"><use href="#apple"/></svg></figure>
+      <figure class="shot-card card-img"><img src="img/screen-results.webp" width="920" height="518" alt="Hoppel: Sonuç ekranı" data-alt-tr="Hoppel: Sonuç ekranı" data-alt-en="Hoppel: Results screen" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-ill ill-coral wide" aria-hidden="true"><svg viewBox="0 0 200 90"><use href="#cloud"/></svg></figure>
+      <figure class="shot-card card-img"><img src="img/screen-intro.webp" width="920" height="518" alt="Hoppel: Açılış ekranı" data-alt-tr="Hoppel: Açılış ekranı" data-alt-en="Hoppel: Title screen" loading="lazy" decoding="async"></figure>
+      <figure class="shot-card card-img"><img src="img/screen-settings.webp" width="920" height="518" alt="Hoppel: Ayarlar" data-alt-tr="Hoppel: Ayarlar" data-alt-en="Hoppel: Settings" loading="lazy" decoding="async"></figure>
+    </div>
+    <div class="shots-copy">
+      <div class="shots-copy-in">
+        <div class="carrot-slot shots-slot" data-carrot="shots" aria-hidden="true"></div>
+        <h2 class="claim-xl" id="shots-h"><span lang="tr"><span class="l">Bir resim.</span> <span class="l accent">Üç kelime.</span></span><span lang="en"><span class="l">One picture.</span> <span class="l accent">Three words.</span></span></h2>
+        <p class="lede"><span lang="tr">Her soruda bir resim ve üç cevap var. Doğrusunu bul, tavşan havuca bir adım yaklaşsın.</span><span lang="en">Every question is one picture and three answers. Find the right one and the bunny gets a step closer to the carrot.</span></p>
+        <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · der / die / das tüneli -->
+  <section class="tunnel" id="s-tunnel" data-name-tr="Der, die, das" data-name-en="Der, die, das" aria-labelledby="tunnel-h">
+    <div class="stage" id="stage">
+      <div class="room" id="room" lang="de" aria-hidden="true">
+        <div class="wall" data-wall="left"></div>
+        <div class="wall" data-wall="right"></div>
+        <div class="wall" data-wall="top"></div>
+        <div class="wall" data-wall="bottom"></div>
+      </div>
+      <div class="tunnel-copy">
+        <div class="box" id="tunnel-box">
+          <h2 id="tunnel-h" lang="de"><span class="w-der">der</span> · <span class="w-die">die</span> · <span class="w-das">das</span>?</h2>
+          <p><span lang="tr">Her resimde üç cevap var. Doğrusunu seç, tavşan bir taş ilerlesin. Yanlışta bir taş geri.</span><span lang="en">Every picture has three answers. Pick the right one and the bunny moves a stone ahead. A wrong one sends it back.</span></p>
+          <span class="num"><span lang="tr">74 kelime · 5 konu</span><span lang="en">74 words · 5 topics</span></span>
         </div>
       </div>
-      <figcaption id="shot-cap"><span lang="tr">Tek oyuncu ekranı: uçak resmi getirir, altta üç cevap kartı ve havuca giden taş yol var.</span><span lang="en">The solo screen: the plane tows in the picture, three answer cards below and a path of stones to the carrot.</span></figcaption>
-    </figure>
+      <div class="carrot-slot tunnel-slot" data-carrot="tunnel" aria-hidden="true"></div>
+    </div>
   </section>
 
-  <section class="sec how" id="how" aria-labelledby="how-h">
-    <h2 id="how-h"><span lang="tr">Nasıl oynanır?</span><span lang="en">How to play</span></h2>
-    <ol class="steps">
-      <li class="card">
-        <span class="coin k1" aria-hidden="true">1</span>
-        <h3><span lang="tr">Resme bak</span><span lang="en">Look at the picture</span></h3>
-        <p><span lang="tr">Küçük uçak bir resim getirir.</span><span lang="en">A little plane flies in with a picture.</span></p>
-      </li>
-      <li class="card">
-        <span class="coin k2" aria-hidden="true">2</span>
-        <h3><span lang="tr">Kelimeyi seç</span><span lang="en">Pick the word</span></h3>
-        <p><span lang="tr">Üç Almanca kelimeden doğru olanın düğmesine bas.</span><span lang="en">Press the button for the right one of three German words.</span></p>
-      </li>
-      <li class="card">
-        <span class="coin k3" aria-hidden="true">3</span>
-        <h3><span lang="tr">Havuca ulaş</span><span lang="en">Reach the carrot</span></h3>
-        <p><span lang="tr">Doğru cevap tavşanı bir taş ileri, yanlış cevap bir taş geri götürür.</span><span lang="en">A right answer hops the bunny one stone forward, a wrong one sends it one back.</span></p>
-      </li>
-    </ol>
+  <!-- 04 · Konular (2. aşamada doldurulacak) -->
+  <section class="ph topics" id="s-topics" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="topics-h">
+    <div class="carrot-slot topics-slot" data-carrot="topics" aria-hidden="true"></div>
+    <h2 class="claim-xl" id="topics-h" data-reveal><span lang="tr">Konular</span><span lang="en">Topics</span></h2>
   </section>
 
-  <section class="sec modes" id="modes" aria-labelledby="modes-h">
-    <h2 id="modes-h"><span lang="tr">İki oyun türü</span><span lang="en">Two ways to play</span></h2>
-    <div class="mode-grid">
-      <article class="card mode">
-        <div class="scene mini" aria-hidden="true">
-          <svg class="p sz cloud" style="--x:70;--y:22;--w:120;--h:54"><use href="#cloud"/></svg>
-          <svg class="p sz cloud" style="--x:430;--y:48;--w:90;--h:40"><use href="#cloud"/></svg>
-          <div class="track"><i class="pebble done" style="--x:140;--y:212"></i><i class="pebble done" style="--x:200;--y:212"></i><i class="pebble done" style="--x:260;--y:212"></i><i class="pebble" style="--x:320;--y:212"></i><i class="pebble" style="--x:380;--y:212"></i><i class="pebble" style="--x:440;--y:212"></i><i class="pebble" style="--x:500;--y:212"></i></div>
-          <div class="carrot goal" style="--x:552;--y:134;--w:48;--h:75"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
-          <div class="bunny" style="--x:222;--y:118;--w:84;--h:106"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></div>
-        </div>
-        <div class="mode-text">
-          <h3><span lang="tr">Tek oyuncu</span><span lang="en">Solo</span></h3>
-          <p><span lang="tr">Kendi hızında oyna, konuları ve yolun uzunluğunu sen seç.</span><span lang="en">Play at your own pace and choose the topics and how long the track is.</span></p>
-        </div>
+  <!-- 05 · Nasıl oynanır (2. aşamada doldurulacak) -->
+  <section class="ph how" id="s-how" data-name-tr="Nasıl oynanır" data-name-en="How to play" aria-labelledby="how-h">
+    <div class="carrot-slot how-slot" data-carrot="how" aria-hidden="true"></div>
+    <h2 class="claim-xl" id="how-h" data-reveal><span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></h2>
+  </section>
+
+  <!-- 06 · Oyun türleri -->
+  <section class="modes" id="s-modes" data-name-tr="Oyun türleri" data-name-en="Ways to play" aria-labelledby="modes-h">
+    <div class="modes-head">
+      <h2 class="claim-xl" id="modes-h"><span lang="tr"><span class="l">İki yol,</span> <span class="l">bir havuç.</span></span><span lang="en"><span class="l">Two ways,</span> <span class="l">one carrot.</span></span></h2>
+      <div class="carrot-slot modes-slot" data-carrot="modes" aria-hidden="true"></div>
+    </div>
+    <div class="modes-grid">
+      <article class="mode-card solo-card" data-reveal>
+        <div class="scene solo" data-track="solo" role="img" aria-label="Tek oyuncu: tavşan taşlardan geçip havuca zıplıyor" data-aria-tr="Tek oyuncu: tavşan taşlardan geçip havuca zıplıyor" data-aria-en="One player: the bunny hops across the stones to the carrot">
+  <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+  <svg class="cloud c2" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+  <div class="grass-strip"></div>
+  <div class="track">
+    <i class="stone" style="left:9.0%"></i><i class="stone" style="left:20.5%"></i><i class="stone" style="left:32.0%"></i><i class="stone" style="left:43.5%"></i><i class="stone" style="left:55.0%"></i><i class="stone" style="left:66.5%"></i><i class="stone" style="left:78.0%"></i>
+    <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+    <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg>
+  </div>
+</div>
+        <h3><span lang="tr">Tek oyuncu</span><span lang="en">One player</span></h3>
+        <p><span lang="tr">Kendi hızında oyna. Konuları ve havuca kaç adım olacağını sen seç.</span><span lang="en">Play at your own pace. You choose the topics and how many steps to the carrot.</span></p>
       </article>
-      <article class="card mode">
-        <div class="scene mini" aria-hidden="true">
-          <svg class="p sz cloud" style="--x:250;--y:18;--w:120;--h:54"><use href="#cloud"/></svg>
-          <div class="track blue sm"><i class="pebble done" style="--x:130;--y:158"></i><i class="pebble done" style="--x:190;--y:158"></i><i class="pebble done" style="--x:250;--y:158"></i><i class="pebble done" style="--x:310;--y:158"></i><i class="pebble" style="--x:370;--y:158"></i><i class="pebble" style="--x:430;--y:158"></i><i class="pebble" style="--x:490;--y:158"></i></div>
-          <div class="track red sm"><i class="pebble done" style="--x:130;--y:226"></i><i class="pebble done" style="--x:190;--y:226"></i><i class="pebble done" style="--x:250;--y:226"></i><i class="pebble" style="--x:310;--y:226"></i><i class="pebble" style="--x:370;--y:226"></i><i class="pebble" style="--x:430;--y:226"></i><i class="pebble" style="--x:490;--y:226"></i></div>
-          <div class="carrot goal" style="--x:556;--y:140;--w:44;--h:68"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div>
-          <div class="bunny" style="--x:268;--y:92;--w:66;--h:83;color:var(--b1)"><svg viewBox="0 0 200 252"><use href="#b-play-m"/></svg></div>
-          <div class="bunny" style="--x:208;--y:160;--w:66;--h:83;color:var(--b4)"><svg viewBox="0 0 200 252"><use href="#b-play-m"/></svg></div>
-        </div>
-        <div class="mode-text">
-          <h3><span lang="tr">İki kişilik yarış</span><span lang="en">Two-player race</span></h3>
-          <p><span lang="tr">Ekran ikiye bölünür, herkesin kendi soruları vardır. Havuca ilk ulaşan kazanır.</span><span lang="en">The screen splits in two and each player gets their own questions. First to the carrot wins.</span></p>
-        </div>
+      <article class="mode-card versus-card" data-reveal>
+        <div class="scene versus" role="img" aria-label="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-tr="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-en="Two players: a blue and a red bunny race on a split screen">
+    <div class="half blue" data-track="blue">
+      <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+      <div class="grass-strip"></div>
+      <span class="tag"><i></i><span lang="tr">Mavi</span><span lang="en">Blue</span></span>
+      <div class="track">
+        <i class="stone" style="left:12%"></i><i class="stone" style="left:27%"></i><i class="stone" style="left:42%"></i><i class="stone" style="left:57%"></i><i class="stone" style="left:72%"></i>
+        <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+        <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play-m"/></svg>
+      </div>
+    </div>
+    <div class="half red" data-track="red">
+      <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+      <div class="grass-strip"></div>
+      <span class="tag"><i></i><span lang="tr">Kırmızı</span><span lang="en">Red</span></span>
+      <div class="track">
+        <i class="stone" style="left:12%"></i><i class="stone" style="left:27%"></i><i class="stone" style="left:42%"></i><i class="stone" style="left:57%"></i><i class="stone" style="left:72%"></i>
+        <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+        <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play-m"/></svg>
+      </div>
+    </div>
+  </div>
+        <h3><span lang="tr">İki oyuncu</span><span lang="en">Two players</span></h3>
+        <p><span lang="tr">Ekran ikiye bölünür: mavi solda, kırmızı sağda. Herkesin kendi soruları ve kendi düğmeleri var. Havuca ilk varan kazanır.</span><span lang="en">The screen splits in two: blue on the left, red on the right. Each player has their own questions and their own buttons. First to the carrot wins.</span></p>
       </article>
     </div>
   </section>
 
-  <section class="sec install" id="install" aria-labelledby="install-h">
-    <h2 id="install-h"><span lang="tr">Kurulum</span><span lang="en">Getting started</span></h2>
-    <ol class="install-steps card">
-      <li>
-        <strong><span lang="tr">İndir ve çift tıkla.</span><span lang="en">Download it and double-click.</span></strong>
-        <span lang="tr">Kurulum yok, tek dosya. İlk açılış birkaç saniye sürer.</span><span lang="en">No installer, just one file. The first launch takes a few seconds.</span>
-      </li>
-      <li>
-        <strong><span lang="tr">Windows uyarı verirse:</span><span lang="en">If Windows shows a warning:</span></strong>
-        <span lang="tr">“Windows kişisel bilgisayarınızı korudu” penceresinde <b>Ek bilgi</b>, sonra <b>Yine de çalıştır</b>’a tıkla. Uygulama imzasız olduğu için bu uyarı çıkar.</span><span lang="en">In the “Windows protected your PC” window, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app isn't signed.</span>
-      </li>
-      <li>
-        <strong><span lang="tr">Düğmeler:</span><span lang="en">Buttons:</span></strong>
-        <span lang="tr">Bluetooth düğmeler Windows’a klavye olarak bağlanır. Düğmen yoksa klavyede 1-2-3 (ikinci oyuncu 4-5-6) ya da fare ile oyna.</span><span lang="en">Bluetooth buttons connect to Windows as a keyboard. No buttons? Use keys 1-2-3 (second player 4-5-6) or the mouse.</span>
-      </li>
-    </ol>
-    <div class="again">
-      <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
-        <span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span>
-      </a>
+  <!-- 07 · Sorular -->
+  <section class="faq" id="s-faq" data-name-tr="Sorular" data-name-en="Questions" aria-labelledby="faq-h">
+    <div class="faq-head">
+      <h2 class="claim-xl" id="faq-h" data-reveal><span lang="tr">Sık sorulanlar</span><span lang="en">Questions</span></h2>
+      <div class="carrot-slot faq-slot" data-carrot="faq" aria-hidden="true"></div>
     </div>
-    <p class="req"><span lang="tr">Gerekenler: 64 bit Windows 10 veya 11 ve Microsoft Edge WebView2 (çoğu bilgisayarda zaten kurulu; değilse <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">buradan</a> indir).</span><span lang="en">Needs: 64-bit Windows 10 or 11 and Microsoft Edge WebView2 (already on most PCs; if not, get it <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">here</a>).</span></p>
+    <div class="faq-list" id="faq-list">
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q1" aria-expanded="false" aria-controls="faq-a1"><span class="q-text"><span lang="tr">Ücretsiz mi?</span><span lang="en">Is it free?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1"><div class="faq-a-in"><p><span lang="tr">Evet, tamamen ücretsiz. Kaynak kodu <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a>’da.</span><span lang="en">Yes, completely free. The source code is on <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a>.</span></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q2" aria-expanded="false" aria-controls="faq-a2"><span class="q-text"><span lang="tr">Bluetooth düğmeler şart mı?</span><span lang="en">Do I need the Bluetooth buttons?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2"><div class="faq-a-in"><p><span lang="tr">Hayır. Fareyle, dokunmatik ekranla ya da klavyeyle de oynanır: mavi oyuncu <kbd class="k-b">1</kbd><kbd class="k-b">2</kbd><kbd class="k-b">3</kbd>, kırmızı oyuncu <kbd class="k-r">4</kbd><kbd class="k-r">5</kbd><kbd class="k-r">6</kbd>.</span><span lang="en">No. You can also play with a mouse, a touch screen or the keyboard: blue player <kbd class="k-b">1</kbd><kbd class="k-b">2</kbd><kbd class="k-b">3</kbd>, red player <kbd class="k-r">4</kbd><kbd class="k-r">5</kbd><kbd class="k-r">6</kbd>.</span></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-a3"><span class="q-text"><span lang="tr">Düğmeler nasıl bağlanır?</span><span lang="en">How do the buttons connect?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3"><div class="faq-a-in"><p><span lang="tr">Düğmeleri bir kez Windows’un Bluetooth ayarlarından eşle. Windows onları klavye olarak görür, oyunda ayrıca bağlantı adımı yoktur. Düğmelerin başka tuşlar gönderiyorsa Ayarlar › Düğmeleri tanıt ile her düğmeye bas, oyun kaydeder (vazgeçmek için Esc).</span><span lang="en">Pair the buttons once in Windows Bluetooth settings. Windows sees them as a keyboard, so there is no connect step in the game. If your buttons send other keys, go to Settings › Set up buttons and press each one; the game remembers them (Esc cancels).</span></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q4" aria-expanded="false" aria-controls="faq-a4"><span class="q-text"><span lang="tr">Hangi dilde?</span><span lang="en">What language is it in?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4"><div class="faq-a-in"><p><span lang="tr">Menüler Türkçe ve İngilizce. Öğrettiği kelimeler Almanca.</span><span lang="en">The menus are in Turkish and English. The words it teaches are German.</span></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q5" aria-expanded="false" aria-controls="faq-a5"><span class="q-text"><span lang="tr">Sistem gereksinimleri neler?</span><span lang="en">What does it need?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5"><div class="faq-a-in"><p><span lang="tr">64 bit Windows 10 veya 11 ve Microsoft Edge WebView2 (çoğu bilgisayarda zaten kurulu; değilse <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">buradan</a> indir). İndirme: Hoppel.exe, 68 MB.</span><span lang="en">64-bit Windows 10 or 11 and Microsoft Edge WebView2 (already on most PCs; if not, get it <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">here</a>). Download: Hoppel.exe, 68 MB.</span></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q6" aria-expanded="false" aria-controls="faq-a6"><span class="q-text"><span lang="tr">Kurulum gerekiyor mu?</span><span lang="en">Do I have to install it?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-q6"><div class="faq-a-in"><p><span lang="tr">Hayır. Kurulum yok, tek dosya: indir ve çift tıkla. İlk açılış birkaç saniye sürer.</span><span lang="en">No. There is no installer, just one file: download it and double-click. The first launch takes a few seconds.</span></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal>
+        <h3><button class="faq-q" type="button" id="faq-q7" aria-expanded="false" aria-controls="faq-a7"><span class="q-text"><span lang="tr">Windows bir uyarı gösterdi.</span><span lang="en">Windows showed a warning.</span></span><span class="plus" aria-hidden="true"></span></button></h3>
+        <div class="faq-a" id="faq-a7" role="region" aria-labelledby="faq-q7"><div class="faq-a-in"><p><span lang="tr">“Windows kişisel bilgisayarınızı korudu” penceresinde <b>Ek bilgi</b>, sonra <b>Yine de çalıştır</b>’a tıkla. Uygulama imzasız olduğu için bu uyarı çıkar.</span><span lang="en">In the “Windows protected your PC” window, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app isn’t signed.</span></p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 · Dalga + İndir -->
+  <div class="wave" id="wave" aria-hidden="true">
+    <svg class="w-back" viewBox="0 0 2880 160" preserveAspectRatio="none" focusable="false"><path d="M0 70 Q180 10 360 70 T720 70 T1080 70 T1440 70 T1800 70 T2160 70 T2520 70 T2880 70 V160 H0 Z"/></svg>
+    <svg class="w-front" viewBox="0 0 2880 160" preserveAspectRatio="none" focusable="false"><path d="M0 96 Q180 36 360 96 T720 96 T1080 96 T1440 96 T1800 96 T2160 96 T2520 96 T2880 96 V160 H0 Z"/></svg>
+  </div>
+  <section class="close" id="s-close" data-name-tr="İndir" data-name-en="Download" aria-labelledby="close-h">
+    <div class="close-in">
+      <h2 id="close-h" data-reveal><span lang="tr">Sıra sende.</span><span lang="en">Your turn.</span></h2>
+      <p class="lede"><span lang="tr">Ücretsiz indir, projeksiyona bağla, düğmeleri dağıt.</span><span lang="en">Download it free, plug in the projector, hand out the buttons.</span></p>
+      <div class="close-row">
+        <a class="btn dark" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span></a>
+        <div class="catch" id="catch-bunny" aria-hidden="true">
+          <svg viewBox="0 0 200 252"><use href="#b-play"/></svg>
+          <div class="carrot-slot catch-slot" data-carrot="close"></div>
+        </div>
+      </div>
+      <ul class="facts"><li>Hoppel.exe · 68 MB</li><li>Windows 10 / 11</li></ul>
+    </div>
   </section>
 </main>
 
 <footer class="foot">
-  <div class="foot-carrot mini" aria-hidden="true"><div class="carrot goal" style="--x:23;--y:10;--w:44;--h:68"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></div></div>
-  <p><span lang="tr">Hoppel · Almanca kelime oyunu</span><span lang="en">Hoppel · a German word game</span> · <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a></p>
+  <svg class="foot-carrot" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+  <p>Hoppel · <span lang="tr">Almanca kelime oyunu</span><span lang="en">a German word game</span> · <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a></p>
 </footer>
 
-<script>
-  (function () {
-    var meta = {
-      tr: { title: 'Hoppel — Almanca kelime oyunu', desc: 'Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.', loc: 'tr_TR' },
-      en: { title: 'Hoppel — German word game', desc: 'Hoppel: look at the picture, find the German word. Free download for Windows.', loc: 'en_US' }
-    };
-    var buttons = document.querySelectorAll('[data-lang]');
-    function setMeta(sel, attr, value) { var el = document.querySelector(sel); if (el) el.setAttribute(attr, value); }
-    function set(lang) {
-      var m = meta[lang];
-      document.documentElement.lang = lang;
-      document.title = m.title;
-      setMeta('meta[name="description"]', 'content', m.desc);
-      setMeta('meta[property="og:title"]', 'content', m.title);
-      setMeta('meta[property="og:description"]', 'content', m.desc);
-      setMeta('meta[property="og:locale"]', 'content', m.loc);
-      setMeta('meta[name="twitter:title"]', 'content', m.title);
-      setMeta('meta[name="twitter:description"]', 'content', m.desc);
-      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
-      try { localStorage.setItem('hoppel-site-lang', lang); } catch (e) {}
-    }
-    set(document.documentElement.lang === 'en' ? 'en' : 'tr');
-    buttons.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.lang); }); });
-  })();
-</script>
+<nav class="menu" id="menu" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
+  <ol>
+    <li><a href="#s-start"><small>01</small><span lang="tr">Başlangıç</span><span lang="en">Start</span></a></li>
+    <li><a href="#s-shots"><small>02</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a></li>
+    <li><a href="#s-tunnel"><small>03</small><span lang="de">Der, die, das</span></a></li>
+    <li><a href="#s-topics"><small>04</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
+    <li><a href="#s-how"><small>05</small><span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></a></li>
+    <li><a href="#s-modes"><small>06</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a></li>
+    <li><a href="#s-faq"><small>07</small><span lang="tr">Sorular</span><span lang="en">Questions</span></a></li>
+    <li><a href="#s-close"><small>08</small><span lang="tr">İndir</span><span lang="en">Download</span></a></li>
+  </ol>
+</nav>
+<div class="dock" id="dock">
+  <span class="me" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span>
+  <span class="where"><small><span lang="tr">Şu an buradasın</span><span lang="en">You are here</span></small><b id="where">Başlangıç</b></span>
+  <button class="sw" id="night" type="button" aria-pressed="false" data-aria-tr="Gece modu" data-aria-en="Night mode" aria-label="Gece modu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle id="sun-core" cx="12" cy="12" r="5" fill="#FFC93C"/><g id="sun-rays" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg></button>
+  <button id="lang" type="button" data-aria-tr="Dili değiştir: English" data-aria-en="Switch language: Türkçe" aria-label="Dili değiştir: English">EN</button>
+  <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span lang="tr">Menü</span><span lang="en">Menu</span></button>
+</div>
+
 </body>
 </html>
