@@ -290,6 +290,19 @@
     let walls = [];
     const unitHTML = (offset) => words.map((w, i) => { const x = words[(i + offset) % 3]; return `<span class="w-${x}">${x}</span>`; }).join('');
 
+    // Birim ölçüsü kesirli olmalı (tamsayı scrollWidth/scrollHeight her sarmada 0-1 px kayma bırakır).
+    // Duvarlar 3B dönüşümlü olduğundan ölçüm dönüşümsüz geçici bir şeritte yapılır; #room lang="de" (Türkçe i → İ olmasın).
+    function measure(cls, fs, html, width) {
+      const m = document.createElement('div');
+      m.className = cls;
+      m.style.cssText = `visibility:hidden;pointer-events:none;font-size:${fs}px;` + (width ? `width:${width}px` : '');
+      m.innerHTML = html;
+      room.appendChild(m);
+      const r = m.getBoundingClientRect();
+      m.remove();
+      return r;
+    }
+
     function build() {
       const W = stage.clientWidth, H = stage.clientHeight, D = Math.max(W, H) * 2.6;
       walls = [];
@@ -306,34 +319,46 @@
         const fade = { left: 'to right', right: 'to left', top: 'to bottom', bottom: 'to top' }[side];
         wall.style.webkitMaskImage = wall.style.maskImage = `linear-gradient(${fade}, #000 8%, rgba(0,0,0,.5) 45%, transparent 85%)`;
         wall.innerHTML = '';
+        // Şerit reps birimden oluşur; sarma noktasının iki yanında da en az bir birim fazladan içerik kalır.
+        // Sol/üst: konum (-unit, 0]. Sağ/alt: base bir birim ileri alınır, konum [base, base+unit).
         if (horiz) {
           const rows = 2, fs = H / rows * 1.08;
           for (let r = 0; r < rows; r++) {
+            const unitHtml = unitHTML(r + wi);
+            const u = measure('strip', fs, unitHtml).width, reps = Math.ceil(D / u) + 3;
             const s = document.createElement('div'); s.className = 'strip'; s.style.fontSize = fs + 'px'; s.style.top = (r * H / rows - fs * .04) + 'px';
-            s.innerHTML = unitHTML(r + wi);
+            s.innerHTML = unitHtml.repeat(reps);
             wall.appendChild(s);
-            const u = s.scrollWidth, reps = Math.ceil(D / u) + 2;
-            s.innerHTML = Array.from({ length: reps }, () => unitHTML(r + wi)).join('');
-            walls.push({ el: s, unit: u, axis: 'x', dir: side === 'left' ? -1 : 1, base: side === 'left' ? 0 : -(reps * u - D) });
+            walls.push({ el: s, unit: u, axis: 'x', dir: side === 'left' ? -1 : 1, base: side === 'left' ? 0 : -(reps * u - D) + u });
           }
         } else {
           const fs = W / 6.2;
-          const s = document.createElement('div'); s.className = 'strip col'; s.style.fontSize = fs + 'px'; s.style.width = W + 'px';
           const line = (k) => `<div>${unitHTML(k)}</div>`;
-          s.innerHTML = line(wi);
-          wall.appendChild(s);
-          const u = s.scrollHeight * 3, reps = Math.ceil(D / u) + 2;
+          const u = measure('strip col', fs, line(wi) + line(wi + 1) + line(wi + 2), W).height, reps = Math.ceil(D / u) + 3;   // 3 satır = bir birim
+          const s = document.createElement('div'); s.className = 'strip col'; s.style.fontSize = fs + 'px'; s.style.width = W + 'px';
           s.innerHTML = Array.from({ length: reps * 3 }, (_, k) => line(k + wi)).join('');
-          walls.push({ el: s, unit: u, axis: 'y', dir: side === 'bottom' ? 1 : -1, base: side === 'bottom' ? -(reps * u - D) : 0 });
+          wall.appendChild(s);
+          walls.push({ el: s, unit: u, axis: 'y', dir: side === 'bottom' ? 1 : -1, base: side === 'bottom' ? -(reps * u - D) + u : 0 });
         }
       });
     }
 
-    const tStart = performance.now();
+    // Kaydırma hedefe her karede yumuşakça yaklaşır (üstel sönüm, kare hızından bağımsız); üstüne yavaş sabit akış biner.
+    // Fare tekerinin tek tıkı kelimeleri bir anda ~90 px sıçratmasın diye.
+    let cur = 0, drift = 0, prevT = 0;
     function draw(now) {
       let p = 0;
       if (!reduce) { const r = tunnel.getBoundingClientRect(); p = clamp(0, 1, -r.top / (r.height - innerHeight)); }
-      const travel = p * 2600 + (reduce ? 0 : (now - tStart) * .04);
+      const target = p * 2600;
+      const raw = prevT ? (now - prevT) / 1000 : 0;
+      prevT = now;
+      if (reduce || !raw || raw > .25) cur = target;          // ilk kare / uzun ara (ekran dışından dönüş) / hareket azaltma: sönümsüz hizala
+      else {
+        const dt = Math.min(raw, .1);
+        cur += (target - cur) * (1 - Math.exp(-dt * 8));
+        drift += dt * 40;                                      // 40 px/sn
+      }
+      const travel = cur + drift;
       for (const w of walls) {
         const off = w.base + w.dir * (travel % w.unit);
         w.el.style.transform = w.axis === 'x' ? `translate3d(${off}px,0,0)` : `translate3d(0,${off}px,0)`;
@@ -344,14 +369,200 @@
 
     build(); draw(performance.now());
     if (!reduce) visibleLoop(tunnel, draw);
-    return { relayout: () => { build(); draw(performance.now()); } };
+    return { relayout: () => { build(); prevT = 0; draw(performance.now()); } };
   }
 
 
   /* ------------------------------------------------------------------
-     04 · Konular: halkalı klasör kitap (3B), sabitlenmiş + kaydırmayla sürülür
+     04 · Konular: havuç sayfayı yırtar (sabitlenmiş, kaydırmayla sürülür)
+     u = pin ilerlemesi. 0–.15 sayfa yerine oturur · .15–.65 havuç sağdan girer, uç yırtığı açar, soldan çıkar ·
+     .65–1 iki yarı ayrılıp düşer. Her şey u'nun saf fonksiyonu (render); geri kaydırınca sayfa kendini dikiş gibi kapatır.
+     3B havucun konumu ripState ile carrot.js'e verilir (init({ rip }) → her karede okunur).
      ------------------------------------------------------------------ */
-  // Ortak: sayaç / çizgi / ileri-geri düğmeleri olan başlık satırı
+  const ripState = { w: 0, tipX: 0, tipY: 0, h: 0, angle: 0, spin: 0 };   // w: 0..1 ağırlık · tip: yırtığın ucu (ekran px) · angle: sayfa eğimi (rad, saat yönü)
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const D2R = Math.PI / 180;
+
+  function initRip() {
+    const sec = $('#s-rip'), page = $('#rip-page'), top = $('#rip-top'), slot = $('#rip-slot'), fb = $('#rip-fb'), scrapBox = $('#rip-scraps');
+    if (!sec || !page || !top) return;
+    // Alt yarı: üst yarının aynı içerikli kopyası (ekran okuyucudan gizli). İkisi de tam sayfa boyunda, clip-path ile tamamlayıcı kesilir.
+    const bot = top.cloneNode(true);
+    bot.id = 'rip-bot'; bot.className = 'rip-half rip-bot'; bot.setAttribute('aria-hidden', 'true');
+    $$('[id]', bot).forEach((el) => el.removeAttribute('id'));
+    top.after(bot);
+    const edgeTop = $('.rip-edge', top), edgeBot = $('.rip-edge', bot);
+    const pathTop = $('path', edgeTop), pathBot = $('path', edgeBot);
+
+    // Sabit tohumlu rastgelelik (mulberry32): yırtık her yüklemede aynı
+    const seeded = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    // Yırtık çizgisi: yaklaşık orta yükseklik, yüksekliğin %1,4–2,5'i kadar zikzak (nokta aralığı ~22 px: dar sayfada çok sivri olmasın).
+    // jt/jb: iki kenarın birbirinden bağımsız oynaklığı. Sayfa genişliği değişince yeniden üretilir (aynı tohum).
+    let N = 46, P = [];
+    function buildPoints() {
+      const r = seeded(7421);
+      N = clamp(16, 46, Math.round(pw / 22));
+      P = Array.from({ length: N }, (_, i) => ({
+        fx: i / (N - 1) + (i === 0 || i === N - 1 ? 0 : (r() - .5) * .6 / (N - 1)),
+        fy: (i % 2 ? 1 : -1) * (.014 + r() * .011),
+        jt: (r() - .5) * .7, jb: (r() - .5) * .7
+      }));
+    }
+    const rnd = seeded(913);
+    // Yırtılan kağıt parçacıkları
+    const SC = Array.from({ length: 14 }, (_, i) => {
+      const k = 5 + Math.floor(rnd() * 3), pts = [];
+      for (let m = 0; m < k; m++) { const an = (m / k) * 6.283 + rnd() * .5, r = 38 + rnd() * 12; pts.push(`${(50 + Math.cos(an) * r).toFixed(0)}% ${(50 + Math.sin(an) * r).toFixed(0)}%`); }
+      const el = document.createElement('i'); el.className = 'rip-scrap'; el.style.clipPath = `polygon(${pts.join(',')})`;
+      scrapBox.appendChild(el);
+      return { el, on: false, fx: .05 + .9 * (i + rnd() * .8) / 14, up: i % 2 ? 1 : -1, sz: 9 + rnd() * 13, vx: -.3 + rnd() * 1.1, vy: .6 + rnd() * .8, r0: rnd() * 360, vr: (rnd() - .5) * 540 };
+    });
+
+    let W = 0, H = 0, pw = 0, ph = 0, cx0 = 0, cy0 = 0, h = 0, lead = 0, fh = 0, oMax = 0, aStart = 0, aEnd = 0, fallTop = 0, fallBot = 0, sk = 1, xs = [], ys = [], lastKey = -1;
+
+    function layout() {
+      W = sec.clientWidth; H = sec.clientHeight;
+      pw = page.offsetWidth; ph = page.offsetHeight;
+      cx0 = page.offsetLeft + pw / 2; cy0 = page.offsetTop + ph / 2;   // offset* dönüşümden etkilenmez
+      h = Math.round(clamp(200, 520, Math.min(W * .34, H * .56)));      // havuç boyu (px)
+      lead = h * .012;
+      oMax = clamp(7, 26, h * .05);                                    // yırtığın her yana en çok açılması
+      aStart = W / 2 + 10; aEnd = -(W / 2 + h + 10);                   // uç: sayfa merkezinden eksen boyunca uzaklık (ekranın sağ dışı → kuyruk da sol dışı)
+      const over = pw * .09 + 40;
+      fallTop = -(cy0 + over); fallBot = H - cy0 + over;
+      sk = clamp(.5, 1, pw / 1100);
+      buildPoints();
+      xs = P.map((p) => p.fx * pw); ys = P.map((p) => ph / 2 + p.fy * ph);
+      [edgeTop, edgeBot].forEach((e) => e.setAttribute('viewBox', `0 0 ${pw} ${ph}`));
+      SC.forEach((c) => { c.el.style.width = c.el.style.height = (c.sz * sk).toFixed(1) + 'px'; });
+      // Havuç çapası: ekranın sağ dışında, sayfa merkezi yüksekliğinde (normal yolculuk havucu buraya getirir, sonra sahne devralır)
+      slot.style.cssText = `left:${(W + h * .8 - 5).toFixed(0)}px;top:${(cy0 - h / 2).toFixed(0)}px;width:10px;height:${h}px`;
+      fh = h * .72;                                                    // SVG havuç 3B'den tombul: biraz küçük çizilir
+      fb.style.width = (fh * 90 / 140).toFixed(0) + 'px'; fb.style.height = fh.toFixed(0) + 'px';
+      lastKey = -1; lastG = -1;
+    }
+
+    const yAt = (x) => {
+      let i = 1; while (i < N - 1 && xs[i] < x) i++;
+      const d = xs[i] - xs[i - 1];
+      return ys[i - 1] + (ys[i] - ys[i - 1]) * (d > 0 ? (x - xs[i - 1]) / d : 0);
+    };
+    // Ucun d px arkasında yarım açıklık: ucun arkasında hızla açılır, havucun gövdesi geçtikten sonra biraz kapanır.
+    const openAt = (d) => (d <= 0 ? 0 : oMax * smooth(d / (h * .22)) * (1 - .6 * smooth((d - h * .7) / (h * .5))));
+    // Bir nokta: [x, üst yarının alt kenarı, alt yarının üst kenarı]. Kapalıyken üst yarı 2 px taşar (clip kenarında ince çizgi kalmasın).
+    const mk = (x, y, o, jt, jb) => { const k = Math.min(1, o / 2); return [x, y + 2 * (1 - k) - o * (1 + jt) * k, y + o * (1 + jb)]; };
+    const f1 = (n) => n.toFixed(1);
+
+    // xt: yırtığın ucu (sayfa içi x, px). Ucun önü kapalı (iki poligon aynı çizgide buluşur), arkası açık.
+    function tear(x) {
+      const xt = clamp(-h * 1.3, pw + 1, x), key = Math.round(xt * 2);   // aralığın dışında görüntü değişmez
+      if (key === lastKey) return;
+      lastKey = key;
+      const pts = [];
+      let from = xt <= 0 ? 0 : -1, done = !(xt > 0 && xt < pw);
+      for (let i = 0; i < N; i++) {
+        if (!done && xs[i] > xt) { from = pts.length; pts.push(mk(xt, yAt(xt), 0, 0, 0)); done = true; }
+        pts.push(mk(xs[i], ys[i], openAt(xs[i] - xt), P[i].jt, P[i].jb));
+      }
+      let t = `0px 0px,${f1(pw)}px 0px`, b = '';
+      for (let i = pts.length - 1; i >= 0; i--) t += `,${f1(pts[i][0])}px ${f1(pts[i][1])}px`;
+      for (let i = 0; i < pts.length; i++) b += `${i ? ',' : ''}${f1(pts[i][0])}px ${f1(pts[i][2])}px`;
+      b += `,${f1(pw)}px ${f1(ph)}px,0px ${f1(ph)}px`;
+      top.style.setProperty('--clip', `polygon(${t})`);
+      bot.style.setProperty('--clip', `polygon(${b})`);
+      let dT = '', dB = '';
+      if (from >= 0) for (let i = from; i < pts.length; i++) { const c = i === from ? 'M' : 'L'; dT += `${c}${f1(pts[i][0])} ${f1(pts[i][1])}`; dB += `${c}${f1(pts[i][0])} ${f1(pts[i][2])}`; }
+      pathTop.setAttribute('d', dT); pathBot.setAttribute('d', dB);
+    }
+
+    // g: 0..1 yarılar ayrılıp düşer (üst: yukarı + sola eğik, alt: aşağı + sağa eğik, ikisi biraz büyür, yumuşak gölge)
+    let lastG = -1;
+    function fall(g) {
+      if (g === lastG) return;
+      lastG = g;
+      const e = Math.pow(g, 1.7), sa = (.3 * smooth(g / .2)).toFixed(3);
+      top.style.transform = g > 0 ? `translate3d(${(-.03 * pw * e).toFixed(1)}px,${(fallTop * e).toFixed(1)}px,0) rotate(${(-9 * e).toFixed(2)}deg) scale(${(1 + .07 * e).toFixed(3)})` : '';
+      bot.style.transform = g > 0 ? `translate3d(${(.04 * pw * e).toFixed(1)}px,${(fallBot * e).toFixed(1)}px,0) rotate(${(8 * e).toFixed(2)}deg) scale(${(1 + .1 * e).toFixed(3)})` : '';
+      [top, bot].forEach((el) => {
+        el.classList.toggle('falling', g > 0 && g < 1);
+        el.style.setProperty('--sa', sa);
+        el.style.visibility = g >= 1 ? 'hidden' : '';
+      });
+    }
+
+    // Uç bir parçacığın önünden geçince parça yırtıktan fırlar (uç geçtikten sonra t: 0→1)
+    function scraps(xt, g) {
+      const L = pw * .32;
+      for (const c of SC) {
+        const x0 = c.fx * pw, t = (x0 - xt) / L;
+        if (g > 0 || t <= 0 || t >= 1) { if (c.on) { c.on = false; c.el.style.visibility = 'hidden'; } continue; }
+        if (!c.on) { c.on = true; c.el.style.visibility = 'visible'; }
+        const x = x0 + c.vx * t * 90 * sk, y = yAt(x0) + c.up * c.vy * t * 110 * sk + 190 * sk * t * t, s = c.sz * sk;
+        c.el.style.opacity = (1 - smooth((t - .6) / .4)).toFixed(3);
+        c.el.style.transform = `translate3d(${(x - s / 2).toFixed(1)}px,${(y - s / 2).toFixed(1)}px,0) rotate(${(c.r0 + c.vr * t).toFixed(1)}deg)`;
+      }
+    }
+
+    // SVG havuç (3B yoksa / hareket azaltmada): ucu sola bakar; tip: bölüm içi koordinat, th: sayfa eğimi
+    function placeFb(sx, sy, th) {
+      const cx = sx + Math.cos(th) * fh / 2, cy = sy + Math.sin(th) * fh / 2, fw = fh * 90 / 140;
+      fb.style.transform = `translate3d(${(cx - fw / 2).toFixed(1)}px,${(cy - fh / 2).toFixed(1)}px,0) rotate(${(90 + th / D2R).toFixed(2)}deg)`;
+    }
+
+    function render(u) {
+      const s0 = smooth(u / .15), rot = lerp(-2.8, -1.2, s0), py = (1 - s0) * 28, sc = lerp(.96, 1, s0);
+      page.style.transform = `translate3d(0,${py.toFixed(2)}px,0) rotate(${rot.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
+      const q = clamp(0, 1, (u - .15) / .5), g = clamp(0, 1, (u - .65) / .35);
+      const a = lerp(aStart, aEnd, q), th = rot * D2R;
+      const xt = a / sc + pw / 2 - lead;
+      tear(xt); fall(g); scraps(xt, g);
+      const tsx = cx0 + a * Math.cos(th), tsy = cy0 + py + a * Math.sin(th);
+      // 3B havuç: yırtığın ucu (ekran koordinatı). w: sahne içinde 1; giriş/çıkış havuç ekran dışındayken olur.
+      // Bölümün ekrandaki üstü: pin'liyken 0. Kaydırma konumundan hesaplanır (refresh sırasında DOM geçici durumda olabilir).
+      const st = stRip, top0 = st ? (scrollY < st.start ? st.start - scrollY : scrollY > st.end ? st.end - scrollY : 0) : sec.getBoundingClientRect().top;
+      ripState.tipX = tsx; ripState.tipY = top0 + tsy; ripState.h = h; ripState.angle = th; ripState.spin = .4 + q * 9.4;
+      ripState.w = u > .12 && u < .66 ? smooth((u - .12) / .03) : 0;
+      if (root.classList.contains('no-3d')) placeFb(tsx, tsy, th);
+    }
+
+    // Hareket azaltma: sayfa yırtılmış ve hafif aralık, havuç yırtığın içinde duruyor
+    function renderStatic() {
+      layout();
+      const th = -1.2 * D2R, xt = pw * .1;
+      page.style.transform = 'rotate(-1.2deg)';
+      tear(xt);
+      top.style.transform = 'translate3d(0,-5px,0) rotate(-.4deg)'; bot.style.transform = 'translate3d(0,5px,0) rotate(.4deg)';
+      const a = xt - pw / 2 + lead;
+      placeFb(cx0 + a * Math.cos(th), cy0 + a * Math.sin(th), th);
+    }
+
+    layout();
+    if (reduce) {
+      renderStatic();
+      let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderStatic, 150); });
+      return;
+    }
+    let stRip = null;
+    render(0);
+    const proxy = { u: 0 };
+    gsap.to(proxy, {
+      u: 1, ease: 'none', onUpdate: () => render(proxy.u),
+      scrollTrigger: {
+        id: 'rip', trigger: sec, start: 'top top', end: () => '+=' + Math.round(innerHeight * 2.2),
+        pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true
+      }
+    });
+    stRip = ScrollTrigger.getById('rip');
+    ScrollTrigger.addEventListener('refresh', () => {
+      layout();
+      render(stRip.progress);
+      requestAnimationFrame(() => render(stRip.progress));   // pin konumu oturduktan sonra bir kez daha
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Ortak: sayaç / çizgi / ileri-geri düğmeleri olan başlık satırı (Yorumlar)
+     ------------------------------------------------------------------ */
   function makeStepper(sec, total) {
     const cur = $('.cur', sec), line = $('.line i', sec), prev = $('.prev', sec), next = $('.next', sec);
     const pad = (n) => String(n).padStart(2, '0');
@@ -372,71 +583,15 @@
       }
     };
   }
-  const nextSectionId = (sec) => { let n = sec.nextElementSibling; while (n && n.tagName !== 'SECTION') n = n.nextElementSibling; return n && n.id; };
-
-  function initBook() {
-    const sec = $('#s-topics'), book = $('#book');
-    if (!sec || !book) return;
-    const STEPS = 5;                        // 0 kapak kapalı, 1 kapak açık (konu 1), 2..5 sayfa çevirme
-    const sheets = $$('.sheet', book).sort((a, b) => a.dataset.k - b.dataset.k);   // [kapak, 1, 2, 3, 4]
-    const stackL = $('.stack.l', book), tabs = $$('.tab', book);
-    const stp = makeStepper(sec, STEPS), mob = matchMedia('(max-width: 719px)');
-    const ease = (x) => (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
-    const E = 1.6, N = sheets.length;
-    let curT = 1, animated = false, shownTab = -1;
-
-    function render(t) {
-      curT = t;
-      const m = mob.matches;
-      sheets.forEach((sh, i) => {
-        const a = ease(clamp(0, 1, t - i));
-        // Z-fighting olmasın: her sayfanın kendi derinliği var; çevrilirken öne kalkar, sonra sol yığında ters sırada oturur.
-        const z = m ? (N - i) * E : (a < .5 ? (N - i) : (i + 1)) * E + 16 * Math.sin(Math.PI * a);
-        sh.style.transform = `translate3d(0,0,${z.toFixed(2)}px) rotateY(${(-a * (m ? 100 : 180)).toFixed(2)}deg)`;
-        sh.style.opacity = m ? (1 - smooth((a - .5) / .5)).toFixed(3) : '';
-        sh.style.visibility = m && a > .985 ? 'hidden' : '';
-      });
-      book.style.transform = m ? '' : `translate3d(${(-25 * (1 - ease(clamp(0, 1, t)))).toFixed(2)}%,0,0)`;
-      stackL.style.opacity = m ? 0 : smooth((t - .35) / .45).toFixed(3);
-      const c = clamp(1, STEPS, Math.round(t));
-      if (c !== shownTab) { shownTab = c; tabs.forEach((tb, i) => { if (i + 1 === c) tb.setAttribute('aria-current', 'true'); else tb.removeAttribute('aria-current'); }); }
-      stp.set(c, t / STEPS, t >= STEPS - .02);
-    }
-
-    let go = () => {};
-    stp.next.addEventListener('click', () => { const c = Math.round(curT); if (c >= STEPS) scrollToSection(nextSectionId(sec)); else go(c + 1); });
-    stp.prev.addEventListener('click', () => go(Math.round(curT) - 1));
-    tabs.forEach((tb) => tb.addEventListener('click', () => go(+tb.dataset.step)));
-    mob.addEventListener('change', () => { render(curT); ScrollTrigger.refresh(); });
-
-    const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      animated = true;
-      const proxy = { t: 0 };
-      render(0);
-      gsap.to(proxy, {
-        t: STEPS, ease: 'none', onUpdate: () => render(proxy.t),
-        scrollTrigger: {
-          id: 'book', trigger: sec, start: 'top top', end: () => '+=' + Math.round(innerHeight * .7 * (STEPS + 1)),
-          pin: true, scrub: .4, anticipatePin: 1, invalidateOnRefresh: true,
-          snap: { snapTo: 1 / STEPS, inertia: false, directional: false, duration: { min: .2, max: .5 }, delay: .08, ease: 'power1.inOut' }
-        }
-      });
-      go = (n) => {
-        const st = ScrollTrigger.getById('book'); n = clamp(0, STEPS, n);
-        scrollTo({ top: st.start + (st.end - st.start) * n / STEPS, behavior: 'smooth' });
-      };
-      return () => { animated = false; };
-    });
-    // Hareket azaltma: kitap 1. konuda açık, sekmeler ve ileri düğmesi anında geçirir
-    mm.add('(prefers-reduced-motion: reduce)', () => {
-      render(1);
-      go = (n) => render(clamp(1, STEPS, n));
-    });
-  }
+  // Sonraki bölümün id'si; pin'li bölümler .pin-spacer içine sarıldığı için hem kendi hem komşu sarmalayıcı hesaba katılır.
+  const nextSectionId = (sec) => {
+    let n = (sec.parentElement.classList.contains('pin-spacer') ? sec.parentElement : sec).nextElementSibling;
+    while (n) { const s = n.tagName === 'SECTION' ? n : $('section', n); if (s && s.id) return s.id; n = n.nextElementSibling; }
+    return null;
+  };
 
   /* ------------------------------------------------------------------
-     05 · Büyük cümleler (yeniden kullanılabilir: Nasıl oynanır + Yorumlar)
+     Büyük cümleler (yeniden kullanılabilir; şimdilik sadece Yorumlar)
      ------------------------------------------------------------------ */
   const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const bi = (o) => `<span lang="tr">${esc(o.tr)}</span><span lang="en">${esc(o.en)}</span>`;
@@ -509,12 +664,12 @@
         scrollTrigger: {
           id: idStr, trigger: sec, start: 'top top', end: () => '+=' + Math.round(innerHeight * .7 * n),
           pin: true, scrub: .4, anticipatePin: 1, invalidateOnRefresh: true,
-          snap: { snapTo: 1 / (n - 1), inertia: false, directional: false, duration: { min: .2, max: .5 }, delay: .08, ease: 'power1.inOut' }
+          snap: n > 1 ? { snapTo: 1 / (n - 1), inertia: false, directional: false, duration: { min: .2, max: .5 }, delay: .08, ease: 'power1.inOut' } : false
         }
       });
       go = (i) => {
         const st = ScrollTrigger.getById(idStr); i = clamp(0, n - 1, i);
-        scrollTo({ top: st.start + (st.end - st.start) * i / (n - 1), behavior: 'smooth' });
+        scrollTo({ top: st.start + (st.end - st.start) * i / Math.max(1, n - 1), behavior: 'smooth' });
       };
       return () => {
         ScrollTrigger.removeEventListener('refresh', onRefresh);
@@ -529,24 +684,23 @@
   const reviews = [];
 
   function initQuotes() {
-    const how = $('#s-how');
     // Yorum yoksa şablon hiç sayfaya girmez: ne bölüm, ne menü satırı.
-    const tpl = $('#tpl-reviews');
+    const tpl = $('#tpl-reviews'), modes = $('#s-modes');
     let sec = null;
-    if (reviews.length && tpl && how) {
-      // Yorum bölümü, how'un pin'i kurulmadan ÖNCE eklenir (yoksa pin-spacer'ın içine düşüp yan yana dizilir).
+    if (reviews.length && tpl && modes) {
+      // Yorum bölümü oyun türlerinin hemen altına, kendi pin'i kurulmadan ÖNCE eklenir (yoksa pin-spacer'ın içine düşer).
       sec = tpl.content.firstElementChild.cloneNode(true);
-      how.after(sec);
+      modes.after(sec);
       const menuLi = document.createElement('li');
-      menuLi.innerHTML = '<a href="#s-reviews"><small>·</small><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></a>';
-      $('#menu li a[href="#s-how"]').closest('li').after(menuLi);
+      menuLi.innerHTML = '<a href="#s-reviews"><small></small><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></a>';
+      $('#menu a[href="#s-modes"]').closest('li').after(menuLi);
     }
-    if (how) quoteReveal(how);
+    $$('#menu small').forEach((el, k) => { el.textContent = String(k + 1).padStart(2, '0'); });   // aralık kalmasın
     if (sec) quoteReveal(sec, reviews);
   }
 
   /* ------------------------------------------------------------------
-     06 · Oyun türleri: taşlardan havuca zıplayan mini sahneler
+     05 · Oyun türleri: taşlardan havuca zıplayan mini sahneler
      ------------------------------------------------------------------ */
   function makeTrack(scene) {
     const kind = scene.dataset.track; // solo | blue | red
@@ -561,7 +715,7 @@
     const goalX = () => centre(goal) - hopW() / 2;
     const lift = () => scene.clientWidth * (kind === 'solo' ? .07 : .12);
     const paint = () => stones.forEach((s, i) => s.classList.toggle('done', i < idx));
-    const place = () => { gsap.set(hopper, { x: stoneX(idx), y: 0, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, transformOrigin: '50% 100%' }); paint(); };
+    const place = () => { gsap.set(hopper, { x: idx >= n ? goalX() : stoneX(idx), y: 0, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, transformOrigin: '50% 100%' }); paint(); };
 
     function hop(x, cb) {
       tl = gsap.timeline({ onComplete: cb });
@@ -615,7 +769,7 @@
   }
 
   /* ------------------------------------------------------------------
-     07 · SSS akordeonu
+     06 · SSS akordeonu
      ------------------------------------------------------------------ */
   function initFaq() {
     const items = $$('.faq-item');
@@ -636,7 +790,7 @@
   }
 
   /* ------------------------------------------------------------------
-     08 · Dalga bölücü (CSS animasyonu; ekran dışında durur)
+     07 · Dalga bölücü (CSS animasyonu; ekran dışında durur)
      ------------------------------------------------------------------ */
   function initWave() {
     const wave = $('#wave');
@@ -792,7 +946,7 @@
     const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 600));
     loaderDone.then(() => idle(() => {
       import('./carrot.js')
-        .then((m) => m.init({ arrive: catcher.arrive, leave: catcher.leave, fail: fallback }))
+        .then((m) => m.init({ arrive: catcher.arrive, leave: catcher.leave, fail: fallback, rip: ripState }))
         .then((ctl) => { carrotCtl = ctl; window.Hoppel.carrot = ctl; })
         .catch(fallback);
     }));
@@ -813,7 +967,7 @@
     const hero = initHero();
     initShots();            // ScrollTrigger'lar sayfa sırasıyla oluşturulur (pin boşlukları doğru hesaplansın)
     const tunnel = initTunnel();
-    initBook();
+    initRip();              // pin'ler sayfa sırasında: kareler → (tünel: sticky) → yırtılan sayfa → (oyun türleri) → yorumlar
     initQuotes();
     const modes = initModes();
     initFaq();

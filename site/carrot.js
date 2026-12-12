@@ -12,15 +12,14 @@ const POSES = {
   hero:   { rx: .12, ry: -.55, rz: -.52, s: 1,    spin: 0, m: { s: 1 } },
   shots:  { rx: .10, ry: 1.2,  rz: .62,  s: 1,    spin: 1 },
   tunnel: { rx: .25, ry: 2.4,  rz: -.9,  s: 1,    spin: 1 },
-  topics: { rx: .05, ry: .6,   rz: 1.45, s: 1,    spin: 1 },
-  how:    { rx: .10, ry: -.4,  rz: .12,  s: 1,    spin: 1 },
+  rip:    { rx: 0,   ry: .4,   rz: -Math.PI / 2, s: 1, spin: 1 },   // yatay, ucu sola; çapa ekranın sağ dışında, sayfayı yırtmadan önceki bekleyiş
   modes:  { rx: .12, ry: .5,   rz: .38,  s: 1,    spin: 1 },
   faq:    { rx: .10, ry: -.7,  rz: -.45, s: 1,    spin: 0 },
   close:  { rx: 0,   ry: 0,    rz: -2.7, s: 1,   spin: 1 }   // uç yukarı-sola: #b-nib0'daki tutuş
 };
 // Bir çapaya varış: kaydırma mesafesi (ekran yüksekliği katı) boyunca ilerler.
 // Bir sonraki çapa ekran altından görünür görünmez uçuş başlar (daha erken değil: önceki bölüm kendi yerinde sakin kalsın).
-const RAMP = { hero: .6, shots: .62, tunnel: .62, topics: .62, how: .6, modes: .62, faq: .62, close: .7 };
+const RAMP = { hero: .6, shots: .62, tunnel: .62, rip: .62, modes: .62, faq: .62, close: .7 };
 
 const easeIO = (x) => (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -162,6 +161,9 @@ export async function init(api) {
   { let acc = 0; anchors.forEach((a, i) => { acc += (POSES[a.name]?.spin || 0); spinTotals[i] = acc * Math.PI * 2; }); }
   const poseOf = (a) => { const p = POSES[a.name] || POSES.hero; return mobMQ.matches && p.m ? { ...p, ...p.m } : p; };
 
+  // #s-rip sahnesi (main.js doldurur): { w: 0..1 ağırlık, tipX/tipY: yırtığın ucu (ekran px), h: havuç boyu, angle: sayfa eğimi (rad, saat yönü), spin }
+  const rip = api.rip || null;
+  const KEYS = ['x', 'y', 'h', 'rx', 'ry', 'rz'];
   const target = { x: 0, y: 0, h: 100, rx: 0, ry: 0, rz: 0, idle: 1, last: 0 };
   const rects = anchors.map(() => ({ x: 0, y: 0, h: 0 }));
 
@@ -211,12 +213,19 @@ export async function init(api) {
     Object.assign(target, P);
     target.idle = 1 - smooth((lastE - .5) / .5);   // yakalanma yaklaşırken bob/sallanma sönsün
     target.last = lastE;
+    if (rip && rip.w > 0) {
+      // Yırtma sahnesi havucun yerini alır: yatay, ucu sola, uç yırtığın ucuna tam oturur. Sahne dışında w = 0.
+      const w = rip.w, ca = Math.cos(rip.angle), sa = Math.sin(rip.angle);
+      const R = { x: rip.tipX + ca * rip.h / 2, y: rip.tipY + sa * rip.h / 2, h: rip.h, rx: 0, ry: rip.spin, rz: -Math.PI / 2 - rip.angle };
+      KEYS.forEach((k) => { target[k] = lerp(target[k], R[k], w); });
+      target.idle *= 1 - w;
+    }
   }
 
   /* ----- Yumuşatma + çizim ----- */
   const st = { x: 0, y: 0, h: 100, rx: 0, ry: 0, rz: 0, init: false };
   const fx = { vis: 1, enter: 0 };
-  let t0 = performance.now(), prev = t0, raf = 0, lastDraw = 0, lastMoveT = 0, lastSy = -1, caught = false, running = true;
+  let t0 = performance.now(), prev = t0, raf = 0, lastDraw = 0, lastMoveT = 0, lastSy = -1, caught = false, running = true, ripWas = false;
 
   function frame(now) {
     raf = 0;
@@ -224,9 +233,13 @@ export async function init(api) {
     const dt = Math.min(.1, (now - prev) / 1000); prev = now;
     computeTarget();
     if (!st.init) { Object.assign(st, target); st.init = true; }
+    // Yırtma sahnesinde (ve girişte/çıkışta bir kare) yumuşatma yok: uç yırtıkla birebir kalmalı. Geçişler havuç ekran dışındayken olur.
+    const ripOn = !!(rip && rip.w > 0);
+    if (ripOn || ripWas) KEYS.forEach((key) => { st[key] = target[key]; });
+    ripWas = ripOn;
     const k = 1 - Math.exp(-dt * 11);
     let moving = 0;
-    for (const key of ['x', 'y', 'h', 'rx', 'ry', 'rz']) { const d = target[key] - st[key]; moving += Math.abs(d) / (key === 'h' ? 40 : key.length === 1 ? 20 : .05); st[key] += d * k; }
+    for (const key of KEYS) { const d = target[key] - st[key]; moving += Math.abs(d) / (key === 'h' ? 40 : key.length === 1 ? 20 : .05); st[key] += d * k; }
     if (scrollY !== lastSy) { lastSy = scrollY; lastMoveT = now; }
     const calm = moving < .02 && now - lastMoveT > 1500 && fx.vis === 1 && fx.enter === 1;
     // sakin durumda (sadece bob/sallanma) 30 fps yeter

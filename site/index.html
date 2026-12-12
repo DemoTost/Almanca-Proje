@@ -781,283 +781,62 @@
       </div>
     </section>
 
-    <!-- 04 · Konular: ring-binder kitap -->
-    <section class="book-sec" id="s-topics" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="topics-h">
-      <header class="sec-head">
-        <div class="sec-title">
-          <p class="eyebrow">04 · <span lang="tr">Konular</span><span lang="en">Topics</span></p>
-          <h2 class="claim-xl sm" id="topics-h">
-            <span lang="tr">Beş konu, 74 kelime.</span>
-            <span lang="en">Five topics, 74 words.</span>
-          </h2>
-          <div class="carrot-slot topics-slot" data-carrot="topics" aria-hidden="true"></div>
+    <!-- 04 · Konular: havuç sayfayı yırtar (alt yarı main.js'te üst yarının kopyası olarak eklenir) -->
+    <section class="rip" id="s-rip" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="rip-h">
+      <div class="rip-page" id="rip-page">
+        <div class="rip-half rip-top" id="rip-top">
+          <div class="rip-lip"></div>
+          <div class="rip-sheet">
+            <div class="rip-zone-top">
+              <div class="rip-head">
+                <p class="rip-kicker"><span lang="tr">Konular</span><span lang="en">Topics</span></p>
+                <h2 class="rip-h" id="rip-h">
+                  <span lang="tr"><span class="l">74 kelime,</span> <span class="l">5 konu.</span></span>
+                  <span lang="en"><span class="l">74 words,</span> <span class="l">5 topics.</span></span>
+                </h2>
+              </div>
+              <ul class="rip-ex">
+                <li lang="de"><span class="art der">der</span> Hut</li>
+                <li lang="de"><span class="art das">das</span> Brot</li>
+                <li lang="de"><span class="art die">die</span> Lehrerin</li>
+                <li lang="de"><span class="art die">die</span> Katze</li>
+                <li lang="de"><span class="art das">das</span> T-Shirt</li>
+              </ul>
+            </div>
+            <ul class="rip-topics">
+              <li class="rt" style="--tc:var(--coral);--tl:var(--coral-lip)">
+                <span class="rt-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg></span>
+                <span class="rt-name"><span lang="tr">Giysiler</span><span lang="en">Clothes</span></span>
+                <span class="rt-n"><b>19</b> <span lang="tr">kelime</span><span lang="en">words</span></span>
+              </li>
+              <li class="rt" style="--tc:var(--orange);--tl:var(--orange-lip)">
+                <span class="rt-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-food"/></svg></span>
+                <span class="rt-name"><span lang="tr">Yiyecekler</span><span lang="en">Food</span></span>
+                <span class="rt-n"><b>26</b> <span lang="tr">kelime</span><span lang="en">words</span></span>
+              </li>
+              <li class="rt" style="--tc:var(--sky);--tl:var(--sky-lip)">
+                <span class="rt-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-jobs"/></svg></span>
+                <span class="rt-name"><span lang="tr">Meslekler</span><span lang="en">Jobs</span></span>
+                <span class="rt-n"><b>9</b> <span lang="tr">kelime</span><span lang="en">words</span></span>
+              </li>
+              <li class="rt" style="--tc:var(--grass);--tl:var(--grass-lip)">
+                <span class="rt-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-animals"/></svg></span>
+                <span class="rt-name"><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></span>
+                <span class="rt-n"><b>10</b> <span lang="tr">kelime</span><span lang="en">words</span></span>
+              </li>
+              <li class="rt" style="--tc:var(--sun);--tl:var(--sun-lip)">
+                <span class="rt-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-colors"/></svg></span>
+                <span class="rt-name"><span lang="tr">Renkler</span><span lang="en">Colors</span></span>
+                <span class="rt-n"><b>10</b> <span lang="tr">kelime</span><span lang="en">words</span></span>
+              </li>
+            </ul>
+          </div>
+          <svg class="rip-edge" aria-hidden="true" focusable="false"><path d=""/></svg>
         </div>
-        <div class="stepper">
-          <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">05</span></p>
-          <div class="line" aria-hidden="true"><i></i></div>
-          <div class="rbtns">
-            <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </header>
-      <div class="book-stage">
-        <div class="book" id="book">
-          <div class="stack l" aria-hidden="true"></div>
-          <div class="stack r" aria-hidden="true">
-            <div class="pg pg-text" style="--tc:var(--sun);--tl:var(--sun-lip)">
-              <div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-colors"/></svg></div>
-              <div class="tx">
-                <span class="no">05</span>
-                <h3><span lang="tr">Renkler</span><span lang="en">Colors</span></h3>
-                <p class="cnt"><span lang="tr">10 kelime</span><span lang="en">10 words</span></p>
-                <ul class="words chips">
-                  <li lang="de" class="chipw c-b1">Blau</li>
-                  <li lang="de" class="chipw c-sun">Gelb</li>
-                  <li lang="de" class="chipw c-b2">Grün</li>
-                  <li lang="de" class="chipw c-b4">Rot</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <div class="sheet" data-k="4">
-            <div class="face front" aria-hidden="true">
-              <div class="pg pg-text" style="--tc:var(--grass);--tl:var(--grass-lip)">
-                <div class="mob-ill" aria-hidden="true">
-                  <svg viewBox="0 0 240 240"><use href="#ill-animals"/></svg>
-                </div>
-                <div class="tx">
-                  <span class="no">04</span>
-                  <h3><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></h3>
-                  <p class="cnt"><span lang="tr">10 kelime</span><span lang="en">10 words</span></p>
-                  <ul class="words">
-                    <li lang="de"><span class="art der">der</span> Hund</li>
-                    <li lang="de"><span class="art die">die</span> Katze</li>
-                    <li lang="de"><span class="art das">das</span> Pferd</li>
-                    <li lang="de"><span class="art der">der</span> Vogel</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <div class="face back" aria-hidden="true">
-              <div class="pg pg-ill" style="--tc:var(--sun);--tl:var(--sun-lip)">
-                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-colors"/></svg>
-              </div>
-            </div>
-          </div>
-          <div class="sheet" data-k="3">
-            <div class="face front" aria-hidden="true">
-              <div class="pg pg-text" style="--tc:var(--sky);--tl:var(--sky-lip)">
-                <div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-jobs"/></svg></div>
-                <div class="tx">
-                  <span class="no">03</span>
-                  <h3><span lang="tr">Meslekler</span><span lang="en">Jobs</span></h3>
-                  <p class="cnt"><span lang="tr">9 kelime</span><span lang="en">9 words</span></p>
-                  <ul class="words">
-                    <li lang="de"><span class="art der">der</span> Koch</li>
-                    <li lang="de"><span class="art der">der</span> Pilot</li>
-                    <li lang="de"><span class="art die">die</span> Lehrerin</li>
-                    <li lang="de"><span class="art die">die</span> Kellnerin</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <div class="face back" aria-hidden="true">
-              <div class="pg pg-ill" style="--tc:var(--grass);--tl:var(--grass-lip)">
-                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-animals"/></svg>
-              </div>
-            </div>
-          </div>
-          <div class="sheet" data-k="2">
-            <div class="face front" aria-hidden="true">
-              <div class="pg pg-text" style="--tc:var(--orange);--tl:var(--orange-lip)">
-                <div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-food"/></svg></div>
-                <div class="tx">
-                  <span class="no">02</span>
-                  <h3><span lang="tr">Yiyecekler</span><span lang="en">Food</span></h3>
-                  <p class="cnt"><span lang="tr">26 kelime</span><span lang="en">26 words</span></p>
-                  <ul class="words">
-                    <li lang="de"><span class="art das">das</span> Brot</li>
-                    <li lang="de"><span class="art das">das</span> Ei</li>
-                    <li lang="de"><span class="art der">der</span> Apfel</li>
-                    <li lang="de"><span class="art der">der</span> Kuchen</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <div class="face back" aria-hidden="true">
-              <div class="pg pg-ill" style="--tc:var(--sky);--tl:var(--sky-lip)">
-                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-jobs"/></svg>
-              </div>
-            </div>
-          </div>
-          <div class="sheet" data-k="1">
-            <div class="face front" aria-hidden="true">
-              <div class="pg pg-text" style="--tc:var(--coral);--tl:var(--coral-lip)">
-                <div class="mob-ill" aria-hidden="true">
-                  <svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg>
-                </div>
-                <div class="tx">
-                  <span class="no">01</span>
-                  <h3><span lang="tr">Giysiler</span><span lang="en">Clothes</span></h3>
-                  <p class="cnt"><span lang="tr">19 kelime</span><span lang="en">19 words</span></p>
-                  <ul class="words">
-                    <li lang="de"><span class="art der">der</span> Hut</li>
-                    <li lang="de"><span class="art der">der</span> Pullover</li>
-                    <li lang="de"><span class="art der">der</span> Handschuh</li>
-                    <li lang="de"><span class="art das">das</span> T-Shirt</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <div class="face back" aria-hidden="true">
-              <div class="pg pg-ill" style="--tc:var(--orange);--tl:var(--orange-lip)">
-                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-food"/></svg>
-              </div>
-            </div>
-          </div>
-          <div class="sheet cover" data-k="0">
-            <div class="face front cov-front" aria-hidden="true">
-              <div class="peek" style="--tc:var(--coral)">
-                <svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg>
-              </div>
-              <svg class="frame" viewBox="0 0 520 551" preserveAspectRatio="none" focusable="false">
-                <path fill-rule="evenodd" style="fill:var(--orange)" d="M0 0 H496 Q520 0 520 24 V527 Q520 551 496 551 H0 Z M70 112 H450 Q484 112 484 146 V300 Q484 334 450 334 H70 Q36 334 36 300 V146 Q36 112 70 112 Z"/>
-                <path d="M70 112 H450 Q484 112 484 146 V300 Q484 334 450 334 H70 Q36 334 36 300 V146 Q36 112 70 112 Z" fill="none" style="stroke:var(--orange-lip)" stroke-width="7"/>
-              </svg>
-              <span class="cov-brand">HOPPEL</span>
-              <h3 class="cov-title"><span lang="tr">Konular</span><span lang="en">Topics</span></h3>
-              <span class="cov-range">01 — 05</span>
-            </div>
-            <div class="face back inside" aria-hidden="true">
-              <div class="pg pg-ill" style="--tc:var(--coral);--tl:var(--coral-lip)">
-                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-clothes"/></svg>
-              </div>
-            </div>
-          </div>
-          <i class="ring" style="top:12%"></i>
-          <i class="ring" style="top:37%"></i>
-          <i class="ring" style="top:63%"></i>
-          <i class="ring" style="top:88%"></i>
-          <div class="tabs" role="group" data-aria-tr="Konular" data-aria-en="Topics" aria-label="Konular">
-            <button class="tab" type="button" data-step="1" style="--tc:var(--coral);--tl:var(--coral-lip)"><span class="tn" aria-hidden="true">01</span><span class="tl"><span lang="tr">Giysiler</span><span lang="en">Clothes</span></span></button>
-            <button class="tab" type="button" data-step="2" style="--tc:var(--orange);--tl:var(--orange-lip)"><span class="tn" aria-hidden="true">02</span><span class="tl"><span lang="tr">Yiyecekler</span><span lang="en">Food</span></span></button>
-            <button class="tab" type="button" data-step="3" style="--tc:var(--sky);--tl:var(--sky-lip)"><span class="tn" aria-hidden="true">03</span><span class="tl"><span lang="tr">Meslekler</span><span lang="en">Jobs</span></span></button>
-            <button class="tab" type="button" data-step="4" style="--tc:var(--grass);--tl:var(--grass-lip)"><span class="tn" aria-hidden="true">04</span><span class="tl"><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></span></button>
-            <button class="tab" type="button" data-step="5" style="--tc:var(--sun);--tl:var(--sun-lip)"><span class="tn" aria-hidden="true">05</span><span class="tl"><span lang="tr">Renkler</span><span lang="en">Colors</span></span></button>
-          </div>
-        </div>
+        <div class="rip-scraps" id="rip-scraps" aria-hidden="true"></div>
       </div>
-      <ul class="soon">
-        <li class="soon-l"><span lang="tr">Yakında</span><span lang="en">Coming soon</span></li>
-        <li><span lang="tr">Eşyalar</span><span lang="en">Things</span></li>
-        <li><span lang="tr">Tarihler</span><span lang="en">Dates</span></li>
-        <li><span lang="tr">Sayılar</span><span lang="en">Numbers</span></li>
-        <li><span lang="tr">Araçlar</span><span lang="en">Vehicles</span></li>
-        <li><span lang="tr">Mobilyalar</span><span lang="en">Furniture</span></li>
-        <li><span lang="tr">Sıfatlar</span><span lang="en">Adjectives</span></li>
-      </ul>
-      <ul class="sr-only">
-        <li><span lang="tr">Giysiler: 19 kelime</span><span lang="en">Clothes: 19 words</span>, <span lang="de">der Hut</span>, <span lang="de">der Pullover</span>, <span lang="de">der Handschuh</span>, <span lang="de">das T-Shirt</span></li>
-        <li><span lang="tr">Yiyecekler: 26 kelime</span><span lang="en">Food: 26 words</span>, <span lang="de">das Brot</span>, <span lang="de">das Ei</span>, <span lang="de">der Apfel</span>, <span lang="de">der Kuchen</span></li>
-        <li><span lang="tr">Meslekler: 9 kelime</span><span lang="en">Jobs: 9 words</span>, <span lang="de">der Koch</span>, <span lang="de">der Pilot</span>, <span lang="de">die Lehrerin</span>, <span lang="de">die Kellnerin</span></li>
-        <li><span lang="tr">Hayvanlar: 10 kelime</span><span lang="en">Animals: 10 words</span>, <span lang="de">der Hund</span>, <span lang="de">die Katze</span>, <span lang="de">das Pferd</span>, <span lang="de">der Vogel</span></li>
-        <li><span lang="tr">Renkler: 10 kelime</span><span lang="en">Colors: 10 words</span>, <span lang="de">Blau</span>, <span lang="de">Gelb</span>, <span lang="de">Grün</span>, <span lang="de">Rot</span></li>
-      </ul>
-    </section>
-
-    <!-- 05 · Nasıl oynanır -->
-    <section class="quotes" id="s-how" data-name-tr="Nasıl oynanır" data-name-en="How to play" aria-labelledby="how-h">
-      <header class="sec-head">
-        <div class="sec-title">
-          <h2 class="eyebrow" id="how-h">05 · <span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></h2>
-        </div>
-        <div class="stepper">
-          <div class="carrot-slot how-slot" data-carrot="how" aria-hidden="true"></div>
-          <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">04</span></p>
-          <div class="line" aria-hidden="true"><i></i></div>
-          <div class="rbtns">
-            <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </header>
-      <div class="q-stage">
-        <ol class="q-list">
-          <li class="q-item">
-            <p class="statement">
-              <span lang="tr">Düğmeleri bir kez Windows’un Bluetooth ayarlarından eşle. Klavye gibi çalışırlar; oyunda bağlantı adımı yok.</span>
-              <span lang="en">Pair the buttons once in Windows Bluetooth settings. They act as a keyboard, so the game has no connect step.</span>
-            </p>
-            <div class="who">
-              <span class="av av-btns" aria-hidden="true"><i class="d1"></i><i class="d4"></i></span>
-              <span class="who-t">
-                <b><span lang="tr">Düğmeler</span><span lang="en">The buttons</span></b>
-                <span><span lang="tr">Varsayılan: mavi 1–3, kırmızı 4–6 · Ayarlar › Düğmeleri tanıt</span><span lang="en">Default: blue 1–3, red 4–6 · Settings › Set up buttons</span></span>
-              </span>
-            </div>
-          </li>
-          <li class="q-item">
-            <p class="statement">
-              <span lang="tr">Tek oyuncu mu, iki oyuncu mu? Birini seç.</span>
-              <span lang="en">One player or two players? Pick one.</span>
-            </p>
-            <div class="who">
-              <span class="av av-sky" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span>
-              <span class="who-t">
-                <b><span lang="tr">Oyun türü</span><span lang="en">Mode</span></b>
-                <span><span lang="tr">İkide ekran ikiye bölünür</span><span lang="en">With two, the screen splits in half</span></span>
-              </span>
-            </div>
-          </li>
-          <li class="q-item">
-            <p class="statement">
-              <span lang="tr">Konuları seç, sonra havuca kaç adım olacağını.</span>
-              <span lang="en">Pick the topics, then how many steps to the carrot.</span>
-            </p>
-            <div class="who">
-              <span class="av av-butter" aria-hidden="true">
-                <svg viewBox="0 0 90 140"><use href="#carrot"/></svg>
-              </span>
-              <span class="who-t">
-                <b><span lang="tr">Konular ve adımlar</span><span lang="en">Topics and steps</span></b>
-                <span><span lang="tr">5 ile 30 adım arası</span><span lang="en">Between 5 and 30 steps</span></span>
-              </span>
-            </div>
-          </li>
-          <li class="q-item">
-            <p class="statement">
-              <span lang="tr">Her doğru cevap tavşanı bir taş ileri, her yanlış bir taş geri götürür. Havuca ilk varan kazanır.</span>
-              <span lang="en">Each right answer moves the bunny one stone forward, each wrong one sends it one back. First to the carrot wins.</span>
-            </p>
-            <div class="who">
-              <span class="av av-grass" aria-hidden="true">
-                <svg viewBox="0 0 200 252"><use href="#b-happy"/></svg>
-              </span>
-              <span class="who-t">
-                <b><span lang="tr">Kazanmak</span><span lang="en">Winning</span></b>
-                <span><span lang="tr">Yanlışta doğru cevap hep gösterilir</span><span lang="en">After a wrong answer the right one is always shown</span></span>
-              </span>
-            </div>
-          </li>
-        </ol>
-      </div>
+      <svg class="rip-fb" id="rip-fb" viewBox="0 0 90 140" aria-hidden="true" focusable="false"><use href="#carrot"/></svg>
+      <div class="carrot-slot rip-slot" id="rip-slot" data-carrot="rip" aria-hidden="true"></div>
     </section>
 
     <!-- Yorumlar: main.js içindeki reviews dizisi boşken hiçbir şey çizilmez / nothing renders while the array is empty -->
@@ -1088,7 +867,7 @@
       </section>
     </template>
 
-    <!-- 06 · Oyun türleri -->
+    <!-- 05 · Oyun türleri -->
     <section class="modes" id="s-modes" data-name-tr="Oyun türleri" data-name-en="Ways to play" aria-labelledby="modes-h">
       <div class="modes-head">
         <h2 class="claim-xl" id="modes-h">
@@ -1161,7 +940,7 @@
       </div>
     </section>
 
-    <!-- 07 · Sorular -->
+    <!-- 06 · Sorular -->
     <section class="faq" id="s-faq" data-name-tr="Sorular" data-name-en="Questions" aria-labelledby="faq-h">
       <div class="faq-head">
         <h2 class="claim-xl" id="faq-h" data-reveal>
@@ -1286,7 +1065,7 @@
       </div>
     </section>
 
-    <!-- 08 · Dalga + İndir -->
+    <!-- 07 · Dalga + İndir -->
     <div class="wave" id="wave" aria-hidden="true">
     <svg class="w-back" viewBox="0 0 2880 160" preserveAspectRatio="none" focusable="false"><path d="M0 70 Q180 10 360 70 T720 70 T1080 70 T1440 70 T1800 70 T2160 70 T2520 70 T2880 70 V160 H0 Z"/></svg>
     <svg class="w-front" viewBox="0 0 2880 160" preserveAspectRatio="none" focusable="false"><path d="M0 96 Q180 36 360 96 T720 96 T1080 96 T1440 96 T1800 96 T2160 96 T2520 96 T2880 96 V160 H0 Z"/></svg>
@@ -1324,15 +1103,12 @@
         <a href="#s-shots"><small>02</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a>
       </li>
       <li><a href="#s-tunnel"><small>03</small><span lang="de">Der, die, das</span></a></li>
-      <li><a href="#s-topics"><small>04</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
+      <li><a href="#s-rip"><small>04</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
       <li>
-        <a href="#s-how"><small>05</small><span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></a>
+        <a href="#s-modes"><small>05</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a>
       </li>
-      <li>
-        <a href="#s-modes"><small>06</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a>
-      </li>
-      <li><a href="#s-faq"><small>07</small><span lang="tr">Sorular</span><span lang="en">Questions</span></a></li>
-      <li><a href="#s-close"><small>08</small><span lang="tr">İndir</span><span lang="en">Download</span></a></li>
+      <li><a href="#s-faq"><small>06</small><span lang="tr">Sorular</span><span lang="en">Questions</span></a></li>
+      <li><a href="#s-close"><small>07</small><span lang="tr">İndir</span><span lang="en">Download</span></a></li>
     </ol>
   </nav>
   <div class="dock" id="dock">
