@@ -173,13 +173,14 @@ export async function init(api) {
       const r = a.el.getBoundingClientRect();
       rects[i].x = r.left + r.width / 2; rects[i].y = r.top + r.height / 2; rects[i].h = r.height;
     });
-    // çapası ekran dışına çıkınca havuç kenarda 'park eder' (tamamen görünür kalacak kadar içeride)
-    const clampY = (y, h) => Math.max(Math.min(h * .5, .3 * H), Math.min(H - Math.min(h * .5, .3 * H), y));
+    // Çapası ekrandan çıkan havuç onunla birlikte gider (içerik üstünde 'park etmez').
+    // Mobilde uçuşlar sağ kenar şeridinden geçer: gövde metninin ortasından asla geçmez.
+    const mob = mobMQ.matches;
     let P = null, lastE = 1;
     anchors.forEach((a, i) => {
       const pose = poseOf(a), c = rects[i];
       const ah = Math.max(8, c.h * pose.s);
-      const A = { x: c.x, y: clampY(c.y, ah), h: ah, rx: pose.rx, ry: pose.ry + spinTotals[i], rz: pose.rz };
+      const A = { x: c.x, y: c.y, h: ah, rx: pose.rx, ry: pose.ry + spinTotals[i], rz: pose.rz };
       if (!P) { P = A; return; }
       // varış: çapa ekranın %40 çizgisine (veya sayfa sonunda duracağı yere) gelince tamamlanır
       const cyEnd = c.y + sy - maxScroll;
@@ -193,9 +194,17 @@ export async function init(api) {
       const arc = Math.sin(Math.PI * e) * Math.min(dist * .18, .16 * H);   // hafif kavisli uçuş
       const nx = -dy / dist, ny = dx / dist;
       const ph = lerp(Math.log(P.h), Math.log(A.h), e);
+      const bell = Math.sin(Math.PI * e);
+      let x = lerp(P.x, A.x, e) + nx * arc;
+      let hh = Math.exp(ph) * (1 + .16 * bell);
+      if (mob) {   // kenar şeridi: uçuşun ortasında merkez ekranın sağ kenarına yakın, küçük ölçek
+        const h2 = Math.exp(ph) * (1 - .2 * bell);
+        const lane = W + h2 * .1, w = Math.min(1, bell * 1.8);
+        x = lerp(x, lane, w); hh = h2;
+      }
       P = {
-        x: lerp(P.x, A.x, e) + nx * arc, y: lerp(P.y, A.y, e) + ny * arc,
-        h: Math.exp(ph) * (1 + .16 * Math.sin(Math.PI * e)),
+        x, y: lerp(P.y, A.y, e) + (mob ? 0 : ny * arc),
+        h: hh,
         rx: lerp(P.rx, A.rx, e), ry: lerp(P.ry, A.ry, e), rz: lerp(P.rz, A.rz, e)
       };
     });

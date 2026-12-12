@@ -374,7 +374,7 @@ h2.eyebrow { font-size: clamp(18px, 1.6vw, 24px); margin: 0; }
 /* ---------- KONULAR: ring-binder kitap ---------- */
 .book-sec { --bw: min(1040px, 90vw); --bh: calc(var(--bw) * .53); padding: 14vh 24px 140px; border-top: 1px solid var(--line); }
 .book-sec .sec-head { margin-bottom: 5vh; }
-.topics-slot { left: calc(100% + 1.2vw); top: 2%; width: 6vw; height: 9vw; }
+.topics-slot { left: calc(100% + 1.2vw + 24px); top: 2%; width: 6vw; height: 9vw; }
 .book-stage { display: grid; place-items: center; padding: 0 64px; perspective: 1900px; perspective-origin: 50% 35%; }
 .book { position: relative; width: var(--bw); height: var(--bh); transform-style: preserve-3d; }
 .stack, .sheet { position: absolute; top: 0; height: 100%; }
@@ -526,3 +526,6 @@ html:not(.js) .tabs, html:not(.js) .stepper { display: none; }
   .book-sec { padding-bottom: 130px; } /* sabit dock, 'yakında' satırının üstüne binmesin */
   .stage { position: relative; height: 100vh; height: 100svh; }
 }
+
+/* Fredoka kerns uppercase "IV" so tightly that FIVE reads as FVE: switch kerning off for headings. */
+h2, h3, .claim { font-kerning: none; }
