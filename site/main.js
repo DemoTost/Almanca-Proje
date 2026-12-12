@@ -27,6 +27,14 @@
     return kick;
   }
 
+  // Sabitlenmiş (pin) bölümlerde doğru başlangıca kaydırır; diğerlerinde bölümün üstüne.
+  function scrollToSection(id, behavior) {
+    const el = document.getElementById(id); if (!el) return;
+    const pinned = ScrollTrigger.getAll().find((st) => st.pin === el);
+    const y = pinned ? pinned.start : el.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: Math.max(0, y), behavior: behavior || (reduce ? 'auto' : 'smooth') });
+  }
+
   /* ------------------------------------------------------------------
      Dil: TR / EN
      ------------------------------------------------------------------ */
@@ -206,10 +214,10 @@
   const FLY_DESK = [
     [-1.25, -.45], [1.05, .85], [1.35, -.70], [-1.30, .75], [.60, -1.30], [-.60, 1.25], [-1.50, .05],
     [1.45, .20], [-.75, -1.25], [.80, 1.25], [1.00, -1.05], [-1.00, 1.00], [-.25, -1.40], [.30, 1.35]
-  ].map((c, i) => [c[0], c[1], [-5, 6, 4, -6, -3, 5, 3, -5, 4, -4, 5, -3, 4, -4][i], -.75 + ((i * 5) % 14) / 13 * 1.3]);
+  ].map((c, i) => [c[0], c[1], [-5, 6, 4, -6, -3, 5, 3, -5, 4, -4, 5, -3, 4, -4][i], ((i * 5) % 14) / 14]); // başlangıç fazı: 14 kart yolda eşit aralıklı
   const FLY_MOB = [ // mobilde sadece data-m="1" kartları (8 tane)
     [-.80, -1.10], [.90, -.75], [.60, 1.15], [-.90, .90], [.10, -1.40], [-.20, 1.35], [-1.30, -.10], [1.35, .20]
-  ].map((c, i) => [c[0], c[1], [-5, 6, 4, -6, -3, 5, 3, -5][i], -.7 + ((i * 3) % 8) / 7 * 1.2]);
+  ].map((c, i) => [c[0], c[1], [-5, 6, 4, -6, -3, 5, 3, -5][i], ((i * 3) % 8) / 8]);
 
   function initShots() {
     const sec = $('#s-shots'), stage = $('#shots-stage'), copy = $('.shots-copy-in', sec);
@@ -224,7 +232,7 @@
       const mob = !!ctx.conditions.mob;
       const cards = mob ? all.filter((c) => c.dataset.m === '1') : all;
       const cfg = (mob ? FLY_MOB : FLY_DESK).slice(0, cards.length);
-      const P = mob ? 800 : 1000, ZFAR = -1200, ZNEAR = P * .5, SPAN = mob ? 1.4 : 1.25, floor = mob ? .42 : .22;
+      const P = mob ? 800 : 1000, ZFAR = -1200, ZNEAR = P * .5, SPAN = mob ? 1.2 : 1.5, floor = mob ? .42 : .22;
       stage.style.perspective = P + 'px';
 
       let W = 0, H = 0, hw = 0, hh = 0, sizes = [];
@@ -238,13 +246,14 @@
       function render() {
         const p = proxy.p;
         for (let i = 0; i < cards.length; i++) {
-          const c = cards[i], d = cfg[i], u = d[3] + p * SPAN;
-          if (u <= 0 || u >= 1) { if (c._on) { c._on = false; c.style.visibility = 'hidden'; c.style.opacity = 0; } continue; }
+          // Her kart yolunu döngüyle tekrarlar (faz sarar): ekranda hep benzer yoğunlukta kart olur; uçlarda opaklık 0 olduğundan sıçrama görünmez.
+          const c = cards[i], d = cfg[i], u = (d[3] + p * SPAN) % 1;
+          if (u <= 0.001) { if (c._on) { c._on = false; c.style.visibility = 'hidden'; c.style.opacity = 0; } continue; }
           const z = ZFAR + u * (ZNEAR - ZFAR), k = P / (P - z);
-          const x = d[0] * W / 2, y = d[1] * H / 2, sx = x * k, sy = y * k;
+          const x = d[0] * .86 * W / 2, y = d[1] * .9 * H / 2, sx = x * k, sy = y * k;
           // Okunur kalsın: yazı kutusunun üstüne binen kart solar (kart yazının ARKASINDAN geçer).
           const sep = Math.max(Math.abs(sx) - sizes[i][0] * k - hw, Math.abs(sy) - sizes[i][1] * k - hh);
-          const o = smooth(u / .2) * (1 - smooth((u - .8) / .2)) * (floor + (1 - floor) * smooth((sep + 50) / 110));
+          const o = smooth(u / .12) * (1 - smooth((u - .88) / .12)) * (floor + (1 - floor) * smooth((sep + 50) / 110));
           c._on = true;
           c.style.visibility = o > .003 ? 'visible' : 'hidden';
           c.style.opacity = o.toFixed(3);
@@ -336,6 +345,180 @@
     build(); draw(performance.now());
     if (!reduce) visibleLoop(tunnel, draw);
     return { relayout: () => { build(); draw(performance.now()); } };
+  }
+
+
+  /* ------------------------------------------------------------------
+     04 · Konular: halkalı klasör kitap (3B), sabitlenmiş + kaydırmayla sürülür
+     ------------------------------------------------------------------ */
+  // Ortak: sayaç / çizgi / ileri-geri düğmeleri olan başlık satırı
+  function makeStepper(sec, total) {
+    const cur = $('.cur', sec), line = $('.line i', sec), prev = $('.prev', sec), next = $('.next', sec);
+    const pad = (n) => String(n).padStart(2, '0');
+    let shown = -1;
+    return {
+      prev, next,
+      set(idx, frac, atEnd) { // idx: 1..total
+        if (idx !== shown) { shown = idx; cur.textContent = pad(idx); }
+        line.style.transform = `scaleX(${clamp(0, 1, frac).toFixed(3)})`;
+        prev.disabled = idx <= 1 && frac <= 0.001;
+        const was = next.classList.contains('end');
+        next.classList.toggle('end', atEnd);
+        if (was !== atEnd) {
+          const tr = atEnd ? 'Sonraki bölüm' : 'Sonraki', en = atEnd ? 'Next section' : 'Next';
+          next.dataset.ariaTr = tr; next.dataset.ariaEn = en;
+          next.setAttribute('aria-label', curLang() === 'tr' ? tr : en);
+        }
+      }
+    };
+  }
+  const nextSectionId = (sec) => { let n = sec.nextElementSibling; while (n && n.tagName !== 'SECTION') n = n.nextElementSibling; return n && n.id; };
+
+  function initBook() {
+    const sec = $('#s-topics'), book = $('#book');
+    if (!sec || !book) return;
+    const STEPS = 5;                        // 0 kapak kapalı, 1 kapak açık (konu 1), 2..5 sayfa çevirme
+    const sheets = $$('.sheet', book).sort((a, b) => a.dataset.k - b.dataset.k);   // [kapak, 1, 2, 3, 4]
+    const stackL = $('.stack.l', book), tabs = $$('.tab', book);
+    const stp = makeStepper(sec, STEPS), mob = matchMedia('(max-width: 719px)');
+    const ease = (x) => (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+    const E = 1.6, N = sheets.length;
+    let curT = 1, animated = false, shownTab = -1;
+
+    function render(t) {
+      curT = t;
+      const m = mob.matches;
+      sheets.forEach((sh, i) => {
+        const a = ease(clamp(0, 1, t - i));
+        // Z-fighting olmasın: her sayfanın kendi derinliği var; çevrilirken öne kalkar, sonra sol yığında ters sırada oturur.
+        const z = m ? (N - i) * E : (a < .5 ? (N - i) : (i + 1)) * E + 16 * Math.sin(Math.PI * a);
+        sh.style.transform = `translate3d(0,0,${z.toFixed(2)}px) rotateY(${(-a * (m ? 100 : 180)).toFixed(2)}deg)`;
+        sh.style.opacity = m ? (1 - smooth((a - .5) / .5)).toFixed(3) : '';
+        sh.style.visibility = m && a > .985 ? 'hidden' : '';
+      });
+      book.style.transform = m ? '' : `translate3d(${(-25 * (1 - ease(clamp(0, 1, t)))).toFixed(2)}%,0,0)`;
+      stackL.style.opacity = m ? 0 : smooth((t - .35) / .45).toFixed(3);
+      const c = clamp(1, STEPS, Math.round(t));
+      if (c !== shownTab) { shownTab = c; tabs.forEach((tb, i) => { if (i + 1 === c) tb.setAttribute('aria-current', 'true'); else tb.removeAttribute('aria-current'); }); }
+      stp.set(c, t / STEPS, t >= STEPS - .02);
+    }
+
+    let go = () => {};
+    stp.next.addEventListener('click', () => { const c = Math.round(curT); if (c >= STEPS) scrollToSection(nextSectionId(sec)); else go(c + 1); });
+    stp.prev.addEventListener('click', () => go(Math.round(curT) - 1));
+    tabs.forEach((tb) => tb.addEventListener('click', () => go(+tb.dataset.step)));
+    mob.addEventListener('change', () => { render(curT); ScrollTrigger.refresh(); });
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      animated = true;
+      const proxy = { t: 0 };
+      render(0);
+      gsap.to(proxy, {
+        t: STEPS, ease: 'none', onUpdate: () => render(proxy.t),
+        scrollTrigger: {
+          id: 'book', trigger: sec, start: 'top top', end: () => '+=' + Math.round(innerHeight * .7 * (STEPS + 1)),
+          pin: true, scrub: .4, anticipatePin: 1, invalidateOnRefresh: true,
+          snap: { snapTo: 1 / STEPS, inertia: false, directional: false, duration: { min: .2, max: .5 }, delay: .08, ease: 'power1.inOut' }
+        }
+      });
+      go = (n) => {
+        const st = ScrollTrigger.getById('book'); n = clamp(0, STEPS, n);
+        scrollTo({ top: st.start + (st.end - st.start) * n / STEPS, behavior: 'smooth' });
+      };
+      return () => { animated = false; };
+    });
+    // Hareket azaltma: kitap 1. konuda açık, sekmeler ve ileri düğmesi anında geçirir
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      render(1);
+      go = (n) => render(clamp(1, STEPS, n));
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     05 · Büyük cümleler (yeniden kullanılabilir: Nasıl oynanır + Yorumlar)
+     ------------------------------------------------------------------ */
+  const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const bi = (o) => `<span lang="tr">${esc(o.tr)}</span><span lang="en">${esc(o.en)}</span>`;
+  function quoteItemHTML(it) {
+    const av = it.avatar
+      ? `<span class="av"><img src="${esc(it.avatar)}" alt="" width="48" height="48" loading="lazy" decoding="async"></span>`
+      : `<span class="av av-init" aria-hidden="true">${esc(it.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</span>`;
+    return `<li class="q-item"><p class="statement">${bi(it.text)}</p><div class="who">${av}<span class="who-t"><b>${esc(it.name)}</b><span>${bi(it.role)}</span></span></div></li>`;
+  }
+
+  // items verilirse .q-list içine çizer; verilmezse sayfadaki hazır .q-item'ları kullanır.
+  function quoteReveal(sec, items) {
+    const list = $('.q-list', sec);
+    if (items) list.innerHTML = items.map(quoteItemHTML).join('');
+    const els = $$('.q-item', list), n = els.length;
+    if (!n) return;
+    const stp = makeStepper(sec, n);
+    $('.tot', sec).textContent = String(n).padStart(2, '0');
+    const stage = $('.q-stage', sec), mob = matchMedia('(max-width: 719px)'), idStr = sec.id;
+    let curT = 0, active = -1;
+
+    function render(t) {
+      curT = t;
+      const W = stage.clientWidth, m = mob.matches;
+      const w = els[0].offsetWidth, x0 = W * (m ? .10 : .13), step = w + W * (m ? .04 : .05);
+      els.forEach((el, i) => {
+        const d = i - t, ad = Math.min(1, Math.abs(d));
+        el.style.transform = `translate3d(${(x0 + d * step).toFixed(1)}px,-50%,0) scale(${(1 - .12 * ad).toFixed(3)})`;
+        el.style.opacity = (1 - .75 * ad).toFixed(3);
+        el.style.filter = ad > .01 ? `blur(${(6 * ad).toFixed(1)}px)` : 'none';
+        el.style.zIndex = ad < .5 ? 2 : 1;
+      });
+      const c = clamp(0, n - 1, Math.round(t));
+      if (c !== active) { active = c; els.forEach((el, i) => { if (i === c) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); }); }
+      stp.set(c + 1, n > 1 ? t / (n - 1) : 1, t >= n - 1 - .02);
+    }
+
+    let go = () => {};
+    stp.next.addEventListener('click', () => { const c = Math.round(curT); if (c >= n - 1) scrollToSection(nextSectionId(sec)); else go(c + 1); });
+    stp.prev.addEventListener('click', () => go(Math.round(curT) - 1));
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const proxy = { t: 0 };
+      render(0);
+      const onRefresh = () => render(proxy.t);
+      ScrollTrigger.addEventListener('refresh', onRefresh);
+      gsap.to(proxy, {
+        t: n - 1, ease: 'none', onUpdate: () => render(proxy.t),
+        scrollTrigger: {
+          id: idStr, trigger: sec, start: 'top top', end: () => '+=' + Math.round(innerHeight * .7 * n),
+          pin: true, scrub: .4, anticipatePin: 1, invalidateOnRefresh: true,
+          snap: { snapTo: 1 / (n - 1), inertia: false, directional: false, duration: { min: .2, max: .5 }, delay: .08, ease: 'power1.inOut' }
+        }
+      });
+      go = (i) => {
+        const st = ScrollTrigger.getById(idStr); i = clamp(0, n - 1, i);
+        scrollTo({ top: st.start + (st.end - st.start) * i / (n - 1), behavior: 'smooth' });
+      };
+      return () => {
+        ScrollTrigger.removeEventListener('refresh', onRefresh);
+        els.forEach((el) => { el.style.cssText = ''; el.removeAttribute('aria-current'); });
+      };
+    });
+  }
+
+  // GERÇEK YORUMLAR BURAYA / REAL REVIEWS GO HERE.
+  // Only add quotes real teachers or students actually said, with their permission. Never invent any.
+  // Shape: { text: {tr, en}, name: 'Ayşe K.', role: {tr: 'Almanca öğretmeni, ...', en: 'German teacher, ...'}, avatar: 'img/reviews/ayse.webp' | null }
+  const reviews = [];
+
+  function initQuotes() {
+    const how = $('#s-how');
+    if (how) quoteReveal(how);
+    // Yorum yoksa şablon hiç sayfaya girmez: ne bölüm, ne menü satırı.
+    const tpl = $('#tpl-reviews');
+    if (!reviews.length || !tpl || !how) return;
+    const sec = tpl.content.firstElementChild.cloneNode(true);
+    how.after(sec);
+    quoteReveal(sec, reviews);
+    const menuLi = document.createElement('li');
+    menuLi.innerHTML = '<a href="#s-reviews"><small>·</small><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></a>';
+    $('#menu li a[href="#s-how"]').closest('li').after(menuLi);
   }
 
   /* ------------------------------------------------------------------
@@ -482,13 +665,8 @@
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#menu, #menu-btn')) setMenu(false, false); });
     menu.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !e.relatedTarget.closest('#menu, #menu-btn')) setMenu(false, false); });
 
-    // menü bağlantıları: sabitlenmiş (pin) bölümde doğru başlangıca kaydır
-    function goTo(id, behavior) {
-      const el = document.getElementById(id); if (!el) return;
-      const pinned = ScrollTrigger.getAll().find((s) => s.pin === el);
-      const y = pinned ? pinned.start : el.getBoundingClientRect().top + scrollY;
-      scrollTo({ top: Math.max(0, y), behavior: behavior || (reduce ? 'auto' : 'smooth') });
-    }
+    // menü bağlantıları
+    const goTo = scrollToSection;
     menu.addEventListener('click', (e) => {
       const a = e.target.closest('a'); if (!a) return;
       e.preventDefault();
@@ -527,6 +705,8 @@
     const hero = initHero();
     initShots();            // ScrollTrigger'lar sayfa sırasıyla oluşturulur (pin boşlukları doğru hesaplansın)
     const tunnel = initTunnel();
+    initBook();
+    initQuotes();
     const modes = initModes();
     initFaq();
     initWave();
