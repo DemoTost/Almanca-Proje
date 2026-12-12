@@ -9,7 +9,7 @@ import * as THREE from './vendor/three.module.min.js';
    s: havuç boyunun çapa yüksekliğine oranı. spin: bu duruşa varırken eklenen tam tur (ry).
    dx/dy: çapa merkezinden piksel kayma (çapa yüksekliği oranı). m: mobil için üzerine yazılan alanlar. */
 const POSES = {
-  hero:   { rx: .12, ry: -.55, rz: -.52, s: 1,    spin: 0, m: { s: 1 } },
+  hero:   { rx: .12, ry: -.55, rz: -.34, s: 1,    spin: 0, m: { s: 1 } },
   shots:  { rx: .10, ry: 1.2,  rz: .62,  s: 1,    spin: 1 },
   tunnel: { rx: .25, ry: 2.4,  rz: -.9,  s: 1,    spin: 1 },
   rip:    { rx: 0,   ry: .4,   rz: -Math.PI / 2, s: 1, spin: 1 },   // yatay, ucu sola; çapa ekranın sağ dışında, sayfayı yırtmadan önceki bekleyiş
@@ -19,7 +19,9 @@ const POSES = {
 };
 // Bir çapaya varış: kaydırma mesafesi (ekran yüksekliği katı) boyunca ilerler.
 // Bir sonraki çapa ekran altından görünür görünmez uçuş başlar (daha erken değil: önceki bölüm kendi yerinde sakin kalsın).
-const RAMP = { hero: .6, shots: .62, tunnel: .62, rip: .62, modes: .62, faq: .62, close: .7 };
+const RAMP = { hero: .6, rip: .62, shots: .62, tunnel: .62, modes: .62, faq: .62, close: .7 };
+// Sayfa sırası (DOM sırası değil: resimler katmanı yırtılan sayfanın içinde, kağıdın arkasında durur).
+const ORDER = ['hero', 'rip', 'shots', 'tunnel', 'modes', 'faq', 'close'];
 
 const easeIO = (x) => (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -115,7 +117,8 @@ function buildCarrot() {
 
 /* ---------- Başlatma ---------- */
 export async function init(api) {
-  const anchors = [...document.querySelectorAll('[data-carrot]')].map((el) => ({ el, name: el.dataset.carrot }));
+  const ord = (n) => { const k = ORDER.indexOf(n); return k < 0 ? 99 : k; };
+  const anchors = [...document.querySelectorAll('[data-carrot]')].map((el) => ({ el, name: el.dataset.carrot })).sort((a, b) => ord(a.name) - ord(b.name));
   if (!anchors.length) throw new Error('no anchors');
   const mobMQ = matchMedia('(max-width: 719px)');
 
@@ -161,7 +164,8 @@ export async function init(api) {
   { let acc = 0; anchors.forEach((a, i) => { acc += (POSES[a.name]?.spin || 0); spinTotals[i] = acc * Math.PI * 2; }); }
   const poseOf = (a) => { const p = POSES[a.name] || POSES.hero; return mobMQ.matches && p.m ? { ...p, ...p.m } : p; };
 
-  // #s-rip sahnesi (main.js doldurur): { w: 0..1 ağırlık, tipX/tipY: yırtığın ucu (ekran px), h: havuç boyu, angle: sayfa eğimi (rad, saat yönü), spin }
+  // #s-rip sahnesi (main.js doldurur): { w: 0..1 ağırlık, tipX/tipY: yırtığın ucu (ekran px), h: havuç boyu, angle: sayfa eğimi (rad, saat yönü), spin,
+  //   after: havuç sahneden çıktı, f: çıkıştan resimlerin başlığına uçuş ilerlemesi (0..1), exitX/exitY: çıkış anındaki havuç merkezi (ekran px) }
   const rip = api.rip || null;
   const KEYS = ['x', 'y', 'h', 'rx', 'ry', 'rz'];
   const target = { x: 0, y: 0, h: 100, rx: 0, ry: 0, rz: 0, idle: 1, last: 0 };
@@ -188,7 +192,12 @@ export async function init(api) {
       const cyEnd = c.y + sy - maxScroll;
       const arriveY = Math.max(.4 * H, cyEnd + 6);
       const L = (RAMP[a.name] || 1) * H;
-      const f = clamp01(1.04 * (1 - (c.y - arriveY) / L));
+      let f = clamp01(1.04 * (1 - (c.y - arriveY) / L));
+      if (a.name === 'shots' && rip) {
+        // Resimler katmanı pin'in içinde: çapası hep ekranda. Uçuşu pin ilerlemesi sürer; havuç yırtıktan çıktığı yerden (sol dış) başlar.
+        f = rip.f;
+        if (rip.after) P = { x: rip.exitX, y: rip.exitY, h: rip.h, rx: 0, ry: rip.spin, rz: -Math.PI / 2 - rip.angle };
+      }
       const e = easeIO(f);
       if (i === anchors.length - 1) lastE = f;
       if (e <= 0) return;
@@ -199,7 +208,7 @@ export async function init(api) {
       const bell = Math.sin(Math.PI * e);
       let x = lerp(P.x, A.x, e) + nx * arc;
       let hh = Math.exp(ph) * (1 + .16 * bell);
-      if (mob) {   // kenar şeridi: uçuşun ortasında merkez ekranın sağ kenarına yakın, küçük ölçek
+      if (mob && !(a.name === 'shots' && rip)) {   // kenar şeridi: uçuşun ortasında merkez ekranın sağ kenarına yakın, küçük ölçek
         const h2 = Math.exp(ph) * (1 - .2 * bell);
         const lane = W + h2 * .1, w = Math.min(1, bell * 1.8);
         x = lerp(x, lane, w); hh = h2;
@@ -227,6 +236,102 @@ export async function init(api) {
   const fx = { vis: 1, enter: 0 };
   let t0 = performance.now(), prev = t0, raf = 0, lastDraw = 0, lastMoveT = 0, lastSy = -1, caught = false, running = true, ripWas = false;
 
+  /* ----- Etkileşim: üzerine gel (titrer), tut ve sürükle (hıza göre eğilir/döner), bırak (fırlar, yaylanarak geri döner) -----
+     Tuval pointer-events:none kalır; vuruş testi belge düzeyinde, son çizilen havucun ekran şekline (kapsül) karşı yapılır.
+     Havucun asıl yeri (kaydırma koreografisi) st'de kalır; etkileşim üstüne binen bir ofset/açı katmanıdır (I). */
+  const TAU = Math.PI * 2, html = document.documentElement;
+  const I = { ox: 0, oy: 0, vx: 0, vy: 0, a: 0, av: 0, y: 0, yv: 0, g: 0, drag: false, pid: -1, gx: 0, gy: 0, px: 0, py: 0, sx: 0, sy: 0, t0: 0, moved: 0, wobT: -9, hover: false, cool: 0, active: false };
+  const mouse = { x: -9999, y: -9999, ign: true };
+  const view = { cx: -9999, cy: -9999, h: 0, rz: 0 };   // son karede çizilen havuç (ekran px)
+  const blocked = () => !!(rip && (rip.w > 0 || ripWas)) || caught || target.last >= .96 || fx.enter < 1 || fx.vis < 1 || !carrot.visible;
+  const ignore = (t) => !!(t && t.closest && t.closest('#dock, #menu, #loader'));
+  const nowT = () => (performance.now() - t0) / 1000;
+
+  // Kapsül: eksen boyunca yarıçap profili (uçta ince, omuzda kalın, yaprakta daralır). Birim: havuç boyu.
+  function hit(x, y, pad) {
+    const hh = view.h; if (!hh) return false;
+    const dx = x - view.cx, dy = y - view.cy, ax = -Math.sin(view.rz), ay = -Math.cos(view.rz);
+    const s = (dx * ax + dy * ay) / hh, d = Math.abs(-dx * ay + dy * ax) / hh, pp = pad / hh;
+    if (s < -.5 - pp || s > .5 + pp) return false;
+    const r = s < .206 ? .03 + .105 * Math.pow(clamp01((s + .5) / .706), .72) : .03 + .115 * (1 - clamp01((s - .206) / .294));
+    return d <= r + pp;
+  }
+  const setCursor = (mode) => { html.classList.toggle('carrot-grab', mode === 1); html.classList.toggle('carrot-grabbing', mode === 2); };
+
+  function endDrag(e, thrown) {
+    if (!I.drag) return;
+    I.drag = false;
+    try { html.releasePointerCapture(I.pid); } catch (err) { /* yakalama yok */ }
+    document.body.style.userSelect = '';
+    const click = e && e.type === 'pointerup' && I.moved < 7 && performance.now() - I.t0 < 450;
+    if (thrown === false) { I.vx = I.vy = I.av = I.yv = 0; }
+    else if (click) { I.yv += 26 * (I.vx < 0 ? -1 : 1); I.av += (Math.random() < .5 ? -1 : 1) * 2.4; I.vy -= 420; I.wobT = nowT(); }   // tık: hızlı dönüş + küçük zıplama
+    else { I.av = clamp11(I.vx * .0042, 15); I.yv = clamp11(I.vx * .006 + I.vy * .0015, 22); }                                         // fırlatma: hıza göre dönüş
+    setCursor(mouse.ign ? 0 : hit(mouse.x, mouse.y, 6) ? 1 : 0);
+    kick();
+  }
+  const clamp11 = (v, m) => Math.max(-m, Math.min(m, v));
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button > 0 || I.drag || blocked() || ignore(e.target)) return;
+    if (!hit(e.clientX, e.clientY, e.pointerType === 'touch' ? 22 : 6)) return;
+    e.preventDefault(); e.stopPropagation();
+    I.drag = true; I.pid = e.pointerId;
+    I.gx = e.clientX - view.cx; I.gy = e.clientY - view.cy;
+    I.px = I.sx = e.clientX; I.py = I.sy = e.clientY; I.t0 = performance.now(); I.moved = 0;
+    I.vx = I.vy = I.av = I.yv = 0;
+    try { html.setPointerCapture(e.pointerId); } catch (err) { /* yakalama yok */ }
+    document.body.style.userSelect = 'none';
+    setCursor(2); kick();
+  }, true);
+  // Dokunmatikte havucun üstünden başlayan hareket sayfayı kaydırmasın
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || blocked() || ignore(e.target)) return;
+    const t = e.touches[0];
+    if (hit(t.clientX, t.clientY, 22)) e.preventDefault();
+  }, { passive: false });
+  addEventListener('pointermove', (e) => {
+    if (I.drag) {
+      if (e.pointerId !== I.pid) return;
+      I.px = e.clientX; I.py = e.clientY; I.moved = Math.max(I.moved, Math.hypot(e.clientX - I.sx, e.clientY - I.sy));
+      kick(); return;
+    }
+    if (e.pointerType === 'touch') return;
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.ign = ignore(e.target);
+    kick();
+  }, { passive: true });
+  html.addEventListener('pointerleave', () => { mouse.ign = true; setCursor(0); I.hover = false; });
+  addEventListener('pointerup', (e) => { if (e.pointerId === I.pid) endDrag(e); });
+  addEventListener('pointercancel', (e) => { if (e.pointerId === I.pid) endDrag(e, true); });
+  addEventListener('blur', () => endDrag(null, true));
+
+  // Fizik (sabit adım): ofset yayı + açı yayı (en yakın tam tura çeker, böylece fırlatılan havuç birkaç tur atıp dik durur)
+  function physics(dt) {
+    if (I.drag) {
+      const tx = I.px - I.gx - st.x, ty = I.py - I.gy - st.y, k = 1 - Math.exp(-dt * 26);
+      const nx = I.ox + (tx - I.ox) * k, ny = I.oy + (ty - I.oy) * k, kv = 1 - Math.exp(-dt * 14);
+      I.vx += ((nx - I.ox) / dt - I.vx) * kv; I.vy += ((ny - I.oy) / dt - I.vy) * kv;
+      I.ox = nx; I.oy = ny;
+      const kt = 1 - Math.exp(-dt * 10);
+      I.a += (clamp11(I.vx * .00045, .7) - I.a) * kt;
+      I.y += (clamp11(I.vx * .0007, 1) - I.y) * (1 - Math.exp(-dt * 8));
+      I.g += (1 - I.g) * (1 - Math.exp(-dt * 14));
+      return;
+    }
+    I.vx += (-40 * I.ox - 7.2 * I.vx) * dt; I.vy += (-40 * I.oy - 7.2 * I.vy) * dt;
+    I.ox += I.vx * dt; I.oy += I.vy * dt;
+    I.av += (-26 * (I.a - Math.round(I.a / TAU) * TAU) - 2.6 * I.av) * dt; I.a += I.av * dt;
+    I.yv += (-20 * (I.y - Math.round(I.y / TAU) * TAU) - 2.2 * I.yv) * dt; I.y += I.yv * dt;
+    I.g += (0 - I.g) * (1 - Math.exp(-dt * 10));
+  }
+  function settled() {
+    const ta = Math.round(I.a / TAU) * TAU, ty = Math.round(I.y / TAU) * TAU;
+    if (Math.abs(I.ox) + Math.abs(I.oy) < .3 && Math.abs(I.vx) + Math.abs(I.vy) < 4 && Math.abs(I.a - ta) < .004 && Math.abs(I.av) < .05 && Math.abs(I.y - ty) < .004 && Math.abs(I.yv) < .05 && I.g < .01) {
+      I.ox = I.oy = I.vx = I.vy = I.a = I.av = I.y = I.yv = I.g = 0; return true;
+    }
+    return false;
+  }
+
   function frame(now) {
     raf = 0;
     if (document.hidden || !running) return;
@@ -241,7 +346,26 @@ export async function init(api) {
     let moving = 0;
     for (const key of KEYS) { const d = target[key] - st[key]; moving += Math.abs(d) / (key === 'h' ? 40 : key.length === 1 ? 20 : .05); st[key] += d * k; }
     if (scrollY !== lastSy) { lastSy = scrollY; lastMoveT = now; }
-    const calm = moving < .02 && now - lastMoveT > 1500 && fx.vis === 1 && fx.enter === 1;
+
+    // etkileşim: engelliyse (yırtma sahnesi, yakalama, giriş) her şey sıfırlanır
+    if (blocked()) {
+      if (I.drag) endDrag(null, false);
+      if (I.ox || I.oy || I.a || I.y || I.g || I.hover) { I.ox = I.oy = I.vx = I.vy = I.a = I.av = I.y = I.yv = I.g = 0; I.hover = false; setCursor(0); }
+    } else {
+      if (!I.drag && !mouse.ign) {   // üzerine gelme: imleç + küçük titreme
+        const over = hit(mouse.x, mouse.y, 6);
+        if (over !== I.hover) {
+          I.hover = over; setCursor(over ? 1 : 0);
+          if (over && nowT() - I.wobT > .6) I.wobT = nowT();
+        }
+      }
+      let rest = dt; while (rest > 1e-4) { const sd = Math.min(rest, .016); physics(sd); rest -= sd; }
+      if (!I.drag) settled();
+    }
+    const wt = nowT() - I.wobT, wob = wt < 1.6 ? Math.exp(-wt * 4.2) : 0;
+    I.active = I.drag || I.g > 0 || I.ox !== 0 || I.oy !== 0 || I.a !== 0 || I.y !== 0 || wob > .01;
+
+    const calm = moving < .02 && now - lastMoveT > 1500 && fx.vis === 1 && fx.enter === 1 && !I.active;
     // sakin durumda (sadece bob/sallanma) 30 fps yeter
     if (calm && now - lastDraw < 33) { raf = requestAnimationFrame(frame); return; }
     lastDraw = now;
@@ -251,14 +375,16 @@ export async function init(api) {
     else if (caught && target.last < .9) { caught = false; api.leave && api.leave(); }
 
     const T = (now - t0) / 1000;
-    const bob = Math.sin(T * 1.6) * 4 * target.idle;
+    const bob = Math.sin(T * 1.6) * 4 * target.idle * (1 - I.g);
     const sway = Math.sin(T * 1.1) * .2 * target.idle;
-    const sc = Math.max(.0001, fx.vis * fx.enter);
-    const px = st.x, py = st.y + bob;
+    const sc = Math.max(.0001, fx.vis * fx.enter) * (1 + .08 * I.g);
+    const px = st.x + I.ox, py = st.y + I.oy + bob;
+    const wz = Math.sin(wt * 17) * wob * .16, wy = Math.sin(wt * 13 + 1) * wob * .35;
     carrot.position.set((px - W / 2) * wpp, -(py - H / 2) * wpp, 0);
     carrot.scale.setScalar(st.h * wpp / MODEL_H * sc);
-    carrot.rotation.set(st.rx, st.ry + sway + (1 - fx.enter) * Math.PI * 2, st.rz);
+    carrot.rotation.set(st.rx, st.ry + sway + I.y + wy + (1 - fx.enter) * Math.PI * 2, st.rz + I.a + wz);
     carrot.visible = sc > .002;
+    view.cx = px; view.cy = py; view.h = st.h * sc; view.rz = st.rz + I.a + wz;
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
@@ -283,6 +409,6 @@ export async function init(api) {
     hide() { if (typeof gsap !== 'undefined') gsap.to(fx, { vis: 0, duration: .15, ease: 'power2.in', overwrite: true }); else fx.vis = 0; kick(); },
     show() { if (typeof gsap !== 'undefined') gsap.to(fx, { vis: 1, duration: .3, ease: 'back.out(2)', overwrite: true }); else fx.vis = 1; kick(); },
     // test/hata ayıklama için anlık durum
-    state: () => ({ ...st, target: { ...target }, W, H, caught })
+    state: () => ({ ...st, target: { ...target }, W, H, caught, grab: { ox: I.ox, oy: I.oy, a: I.a, y: I.y, drag: I.drag, hover: I.hover }, view: { ...view } })
   };
 }

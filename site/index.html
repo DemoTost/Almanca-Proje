@@ -638,9 +638,7 @@
     <div class="topbar">
       <span>Hoppel</span>
       <span class="muted hide-s"><span lang="tr">Almanca kelime oyunu</span><span lang="en">A German word game</span></span>
-      <span class="muted right"><span lang="tr">Sınıf saati</span><span lang="en">Class time</span> <span class="clock" id="clock">--:--</span></span>
     </div>
-    <div class="hl" style="top:56px" aria-hidden="true"></div>
     <div class="mark-wrap">
       <h1 class="wordmark" id="wordmark" aria-label="Hoppel">
         <span aria-hidden="true">H</span>
@@ -656,7 +654,6 @@
       <div class="carrot-slot hero-slot" data-carrot="hero" aria-hidden="true"></div>
     </div>
     <div class="hero-low">
-      <div class="hl" style="top:0" aria-hidden="true"></div>
       <div class="stickers" aria-hidden="true">
         <div class="sticker round s1">
           <span lang="tr">Tamamen<br>ücretsiz</span>
@@ -669,10 +666,6 @@
         <p class="claim">
           <span lang="tr">Resme bak. Artikeli bul. Havuca zıpla.</span>
           <span lang="en">See the picture. Find the article. Hop to the carrot.</span>
-        </p>
-        <p class="lede">
-          <span lang="tr">Sınıfta projeksiyonda oynanan bir Almanca kelime oyunu. İki oyuncu, altı renkli düğme, bir havuç.</span>
-          <span lang="en">A German word game for the classroom projector. Two players, six coloured buttons, one carrot.</span>
         </p>
         <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
@@ -688,101 +681,71 @@
     <svg class="grass" id="grass" aria-hidden="true" focusable="false"></svg>
   </header>
   <main id="main">
-    <!-- 02 · Oyundan kareler: resimler üstüne uçar -->
-
-    <!-- Gerçek ekran görüntüsü için aynı adla site/img/ içine koyun / drop real screenshots with the same name into site/img/ to replace these -->
-    <section class="shots" id="s-shots" data-name-tr="Oyundan kareler" data-name-en="Inside the game" aria-labelledby="shots-h">
-      <div class="shots-stage" id="shots-stage">
-        <figure class="shot-card card-img" data-m="1" data-big="1">
-          <img src="img/screen-solo.webp" width="920" height="518" alt="Hoppel: Tek oyuncu ekranı" data-alt-tr="Hoppel: Tek oyuncu ekranı" data-alt-en="Hoppel: One-player screen" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-ill ill-butter " data-m="1" aria-hidden="true">
-          <svg viewBox="0 0 200 252"><use href="#b-happy"/></svg>
-        </figure>
-        <figure class="shot-card card-img">
-          <img src="img/screen-menu.webp" width="920" height="518" alt="Hoppel: Ana menü" data-alt-tr="Hoppel: Ana menü" data-alt-en="Hoppel: Main menu" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-ill ill-grass " data-m="1" aria-hidden="true">
-          <svg viewBox="0 0 90 140"><use href="#carrot"/></svg>
-        </figure>
-        <figure class="shot-card card-img" data-m="1">
-          <img src="img/screen-versus.webp" width="920" height="518" alt="Hoppel: İki oyuncu bölünmüş ekran" data-alt-tr="Hoppel: İki oyuncu bölünmüş ekran" data-alt-en="Hoppel: Two-player split screen" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-ill ill-cream chips" data-m="1" aria-hidden="true" lang="de">
-          <span class="chip c-der">der</span>
-          <span class="chip c-die">die</span>
-          <span class="chip c-das">das</span>
-        </figure>
-        <figure class="shot-card card-img" data-m="1" data-big="1">
-          <img src="img/screen-topics.webp" width="920" height="518" alt="Hoppel: Konu seçimi" data-alt-tr="Hoppel: Konu seçimi" data-alt-en="Hoppel: Topic picker" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-ill ill-sky wide" data-m="1" aria-hidden="true">
-          <svg viewBox="0 0 270 130"><use href="#plane"/></svg>
-        </figure>
-        <figure class="shot-card card-img" data-m="1">
-          <img src="img/screen-steps.webp" width="920" height="518" alt="Hoppel: Havuca kaç adım olacağı" data-alt-tr="Hoppel: Havuca kaç adım olacağı" data-alt-en="Hoppel: Steps to the carrot" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-ill ill-sun " aria-hidden="true">
-          <svg viewBox="0 0 100 110"><use href="#apple"/></svg>
-        </figure>
-        <figure class="shot-card card-img" data-big="1">
-          <img src="img/screen-results.webp" width="920" height="518" alt="Hoppel: Sonuç ekranı" data-alt-tr="Hoppel: Sonuç ekranı" data-alt-en="Hoppel: Results screen" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-ill ill-coral wide" aria-hidden="true">
-          <svg viewBox="0 0 200 90"><use href="#cloud"/></svg>
-        </figure>
-        <figure class="shot-card card-img">
-          <img src="img/screen-intro.webp" width="920" height="518" alt="Hoppel: Açılış ekranı" data-alt-tr="Hoppel: Açılış ekranı" data-alt-en="Hoppel: Title screen" loading="lazy" decoding="async">
-        </figure>
-        <figure class="shot-card card-img">
-          <img src="img/screen-settings.webp" width="920" height="518" alt="Hoppel: Ayarlar" data-alt-tr="Hoppel: Ayarlar" data-alt-en="Hoppel: Settings" loading="lazy" decoding="async">
-        </figure>
-      </div>
-      <div class="shots-copy">
-        <div class="shots-copy-in">
-          <div class="carrot-slot shots-slot" data-carrot="shots" aria-hidden="true"></div>
-          <h2 class="claim-xl" id="shots-h">
-            <span lang="tr"><span class="l">Bir resim.</span> <span class="l accent">Üç kelime.</span></span>
-            <span lang="en"><span class="l">One picture.</span> <span class="l accent">Three words.</span></span>
-          </h2>
-          <p class="lede">
-            <span lang="tr">Her soruda bir resim ve üç cevap var. Doğrusunu bul, tavşan havuca bir adım yaklaşsın.</span>
-            <span lang="en">Every question is one picture and three answers. Find the right one and the bunny gets a step closer to the carrot.</span>
-          </p>
-          <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
-            <span lang="tr">Windows için indir</span>
-            <span lang="en">Download for Windows</span>
-          </a>
+    <!-- 02 · Konular: havuç sayfayı baştan sona yırtar; yarılar ayrılınca açıklıktan oyun resimleri uçar (alt yarı main.js'te üst yarının kopyası olarak eklenir) -->
+    <section class="rip" id="s-rip" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="rip-h">
+      <!-- 03 · Oyundan kareler: kağıdın ARKASINDA durur, yırtık açılınca görünür -->
+      <div class="shots" id="s-shots" role="region" data-sub-tr="Oyundan kareler" data-sub-en="Inside the game" data-pin-u=".6" aria-labelledby="shots-h">
+        <div class="shots-stage" id="shots-stage">
+          <figure class="shot-card card-img" data-m="1" data-big="1">
+            <img src="img/screen-solo.webp" width="920" height="518" alt="Hoppel: Tek oyuncu ekranı" data-alt-tr="Hoppel: Tek oyuncu ekranı" data-alt-en="Hoppel: One-player screen" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-ill ill-butter " data-m="1" aria-hidden="true">
+            <svg viewBox="0 0 200 252"><use href="#b-happy"/></svg>
+          </figure>
+          <figure class="shot-card card-img">
+            <img src="img/screen-menu.webp" width="920" height="518" alt="Hoppel: Ana menü" data-alt-tr="Hoppel: Ana menü" data-alt-en="Hoppel: Main menu" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-ill ill-grass " data-m="1" aria-hidden="true">
+            <svg viewBox="0 0 90 140"><use href="#carrot"/></svg>
+          </figure>
+          <figure class="shot-card card-img" data-m="1">
+            <img src="img/screen-versus.webp" width="920" height="518" alt="Hoppel: İki oyuncu bölünmüş ekran" data-alt-tr="Hoppel: İki oyuncu bölünmüş ekran" data-alt-en="Hoppel: Two-player split screen" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-ill ill-cream chips" data-m="1" aria-hidden="true" lang="de">
+            <span class="chip c-der">der</span>
+            <span class="chip c-die">die</span>
+            <span class="chip c-das">das</span>
+          </figure>
+          <figure class="shot-card card-img" data-m="1" data-big="1">
+            <img src="img/screen-topics.webp" width="920" height="518" alt="Hoppel: Konu seçimi" data-alt-tr="Hoppel: Konu seçimi" data-alt-en="Hoppel: Topic picker" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-ill ill-sky wide" data-m="1" aria-hidden="true">
+            <svg viewBox="0 0 270 130"><use href="#plane"/></svg>
+          </figure>
+          <figure class="shot-card card-img" data-m="1">
+            <img src="img/screen-steps.webp" width="920" height="518" alt="Hoppel: Havuca kaç adım olacağı" data-alt-tr="Hoppel: Havuca kaç adım olacağı" data-alt-en="Hoppel: Steps to the carrot" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-ill ill-sun " aria-hidden="true">
+            <svg viewBox="0 0 100 110"><use href="#apple"/></svg>
+          </figure>
+          <figure class="shot-card card-img" data-big="1">
+            <img src="img/screen-results.webp" width="920" height="518" alt="Hoppel: Sonuç ekranı" data-alt-tr="Hoppel: Sonuç ekranı" data-alt-en="Hoppel: Results screen" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-ill ill-coral wide" aria-hidden="true">
+            <svg viewBox="0 0 200 90"><use href="#cloud"/></svg>
+          </figure>
+          <figure class="shot-card card-img">
+            <img src="img/screen-intro.webp" width="920" height="518" alt="Hoppel: Açılış ekranı" data-alt-tr="Hoppel: Açılış ekranı" data-alt-en="Hoppel: Title screen" loading="lazy" decoding="async">
+          </figure>
+          <figure class="shot-card card-img">
+            <img src="img/screen-settings.webp" width="920" height="518" alt="Hoppel: Ayarlar" data-alt-tr="Hoppel: Ayarlar" data-alt-en="Hoppel: Settings" loading="lazy" decoding="async">
+          </figure>
         </div>
-      </div>
-    </section>
-
-    <!-- 03 · der / die / das tüneli -->
-    <section class="tunnel" id="s-tunnel" data-name-tr="Der, die, das" data-name-en="Der, die, das" aria-labelledby="tunnel-h">
-      <div class="stage" id="stage">
-        <div class="room" id="room" lang="de" aria-hidden="true">
-          <div class="wall" data-wall="left"></div>
-          <div class="wall" data-wall="right"></div>
-          <div class="wall" data-wall="top"></div>
-          <div class="wall" data-wall="bottom"></div>
-        </div>
-        <div class="tunnel-copy">
-          <div class="box" id="tunnel-box">
-            <h2 id="tunnel-h" lang="de"><span class="w-der">der</span> · <span class="w-die">die</span> · <span class="w-das">das</span>?</h2>
-            <p>
-              <span lang="tr">Her resimde üç cevap var. Doğrusunu seç, tavşan bir taş ilerlesin. Yanlışta bir taş geri.</span>
-              <span lang="en">Every picture has three answers. Pick the right one and the bunny moves a stone ahead. A wrong one sends it back.</span>
-            </p>
-            <span class="num"><span lang="tr">74 kelime · 5 konu</span><span lang="en">74 words · 5 topics</span></span>
+        <div class="shots-copy">
+          <div class="shots-copy-in">
+            <div class="carrot-slot shots-slot" data-carrot="shots" aria-hidden="true"></div>
+            <h2 class="claim-xl" id="shots-h">
+              <span lang="tr"><span class="l">Bir resim.</span> <span class="l accent">Üç kelime.</span></span>
+              <span lang="en"><span class="l">One picture.</span> <span class="l accent">Three words.</span></span>
+            </h2>
+            <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
+              <span lang="tr">Windows için indir</span>
+              <span lang="en">Download for Windows</span>
+            </a>
           </div>
         </div>
-        <div class="carrot-slot tunnel-slot" data-carrot="tunnel" aria-hidden="true"></div>
       </div>
-    </section>
-
-    <!-- 04 · Konular: havuç sayfayı yırtar (alt yarı main.js'te üst yarının kopyası olarak eklenir) -->
-    <section class="rip" id="s-rip" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="rip-h">
       <div class="rip-page" id="rip-page">
         <div class="rip-half rip-top" id="rip-top">
           <div class="rip-lip"></div>
@@ -837,6 +800,25 @@
       </div>
       <svg class="rip-fb" id="rip-fb" viewBox="0 0 90 140" aria-hidden="true" focusable="false"><use href="#carrot"/></svg>
       <div class="carrot-slot rip-slot" id="rip-slot" data-carrot="rip" aria-hidden="true"></div>
+    </section>
+
+    <!-- 04 · der / die / das tüneli -->
+    <section class="tunnel" id="s-tunnel" data-name-tr="Der, die, das" data-name-en="Der, die, das" aria-labelledby="tunnel-h">
+      <div class="stage" id="stage">
+        <div class="room" id="room" lang="de" aria-hidden="true">
+          <div class="wall" data-wall="left"></div>
+          <div class="wall" data-wall="right"></div>
+          <div class="wall" data-wall="top"></div>
+          <div class="wall" data-wall="bottom"></div>
+        </div>
+        <div class="tunnel-copy">
+          <div class="box" id="tunnel-box">
+            <h2 id="tunnel-h" lang="de"><span class="w-der">der</span> · <span class="w-die">die</span> · <span class="w-das">das</span>?</h2>
+            <span class="num"><span lang="tr">74 kelime · 5 konu</span><span lang="en">74 words · 5 topics</span></span>
+          </div>
+        </div>
+        <div class="carrot-slot tunnel-slot" data-carrot="tunnel" aria-hidden="true"></div>
+      </div>
     </section>
 
     <!-- Yorumlar: main.js içindeki reviews dizisi boşken hiçbir şey çizilmez / nothing renders while the array is empty -->
@@ -895,10 +877,6 @@
             </div>
           </div>
           <h3><span lang="tr">Tek oyuncu</span><span lang="en">One player</span></h3>
-          <p>
-            <span lang="tr">Kendi hızında oyna. Konuları ve havuca kaç adım olacağını sen seç.</span>
-            <span lang="en">Play at your own pace. You choose the topics and how many steps to the carrot.</span>
-          </p>
         </article>
         <article class="mode-card versus-card" data-reveal>
           <div class="scene versus" role="img" aria-label="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-tr="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-en="Two players: a blue and a red bunny race on a split screen">
@@ -932,10 +910,6 @@
             </div>
           </div>
           <h3><span lang="tr">İki oyuncu</span><span lang="en">Two players</span></h3>
-          <p>
-            <span lang="tr">Ekran ikiye bölünür: mavi solda, kırmızı sağda. Herkesin kendi soruları ve kendi düğmeleri var. Havuca ilk varan kazanır.</span>
-            <span lang="en">The screen splits in two: blue on the left, red on the right. Each player has their own questions and their own buttons. First to the carrot wins.</span>
-          </p>
         </article>
       </div>
     </section>
@@ -1073,22 +1047,20 @@
     <section class="close" id="s-close" data-name-tr="İndir" data-name-en="Download" aria-labelledby="close-h">
       <div class="close-in">
         <h2 id="close-h" data-reveal><span lang="tr">Sıra sende.</span><span lang="en">Your turn.</span></h2>
-        <p class="lede">
-          <span lang="tr">Ücretsiz indir, projeksiyona bağla, düğmeleri dağıt.</span>
-          <span lang="en">Download it free, plug in the projector, hand out the buttons.</span>
-        </p>
         <div class="close-row">
-          <a class="btn dark" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
-            <span lang="tr">Windows için indir</span>
-            <span lang="en">Download for Windows</span>
-          </a>
+          <div class="close-cta">
+            <a class="btn dark" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
+              <span lang="tr">Windows için indir</span>
+              <span lang="en">Download for Windows</span>
+            </a>
+            <ul class="facts"><li>Hoppel.exe · 68 MB</li><li>Windows 10 / 11</li></ul>
+          </div>
           <div class="catch" id="catch-bunny" aria-hidden="true">
             <svg viewBox="0 0 200 252"><use href="#b-play"/></svg>
             <div class="carrot-slot catch-slot" data-carrot="close"></div>
           </div>
         </div>
-        <ul class="facts"><li>Hoppel.exe · 68 MB</li><li>Windows 10 / 11</li></ul>
       </div>
     </section>
   </main>
@@ -1099,11 +1071,11 @@
   <nav class="menu" id="menu" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
     <ol>
       <li><a href="#s-start"><small>01</small><span lang="tr">Başlangıç</span><span lang="en">Start</span></a></li>
+      <li><a href="#s-rip"><small>02</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
       <li>
-        <a href="#s-shots"><small>02</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a>
+        <a href="#s-shots"><small>03</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a>
       </li>
-      <li><a href="#s-tunnel"><small>03</small><span lang="de">Der, die, das</span></a></li>
-      <li><a href="#s-rip"><small>04</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
+      <li><a href="#s-tunnel"><small>04</small><span lang="de">Der, die, das</span></a></li>
       <li>
         <a href="#s-modes"><small>05</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a>
       </li>
