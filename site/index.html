@@ -1,365 +1,1359 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hoppel — Almanca kelime oyunu</title>
-<meta name="description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
-<meta name="theme-color" content="#FFF6E0">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Hoppel">
-<meta property="og:title" content="Hoppel — Almanca kelime oyunu">
-<meta property="og:description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
-<meta property="og:locale" content="tr_TR">
-<meta property="og:locale:alternate" content="en_US">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Hoppel — Almanca kelime oyunu">
-<meta name="twitter:description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
-<link rel="icon" href="favicon.ico">
-<link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script>
-  /* Dil + "js" sınıfı: sayfa çizilmeden önce, yanıp sönme olmasın diye. */
-  (function () {
-    var d = document.documentElement, l = null;
-    try { l = localStorage.getItem('hoppel-site-lang'); } catch (e) {}
-    if (l !== 'tr' && l !== 'en') l = /^tr\b/i.test(navigator.language || '') ? 'tr' : 'en';
-    d.lang = l;
-    d.classList.add('js');
-    // Yükleme perdesi sadece hareket serbestse; 6 sn sonra ne olursa olsun kalkar.
-    if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      d.classList.add('loading');
-      setTimeout(function () { d.classList.remove('loading'); }, 6000);
-    }
-  })();
-</script>
-<script src="vendor/gsap.min.js" defer></script>
-<script src="vendor/ScrollTrigger.min.js" defer></script>
-<script src="main.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hoppel — Almanca kelime oyunu</title>
+  <meta name="description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
+  <meta name="theme-color" content="#FFF6E0">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hoppel">
+  <meta property="og:title" content="Hoppel — Almanca kelime oyunu">
+  <meta property="og:description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Hoppel — Almanca kelime oyunu">
+  <meta name="twitter:description" content="Hoppel: resme bak, Almanca kelimeyi bul. Windows için ücretsiz indir.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="preload" href="fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Dil + "js" sınıfı: sayfa çizilmeden önce, yanıp sönme olmasın diye. */
+    (function () {
+      var d = document.documentElement, l = null;
+      try { l = localStorage.getItem('hoppel-site-lang'); } catch (e) {}
+      if (l !== 'tr' && l !== 'en') l = /^tr\b/i.test(navigator.language || '') ? 'tr' : 'en';
+      d.lang = l;
+      d.classList.add('js');
+      // Yükleme perdesi sadece hareket serbestse; 6 sn sonra ne olursa olsun kalkar.
+      if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        d.classList.add('loading');
+        setTimeout(function () { d.classList.remove('loading'); }, 6000);
+      }
+    })();
+  </script>
+  <script src="vendor/gsap.min.js" defer></script>
+  <script src="vendor/ScrollTrigger.min.js" defer></script>
+  <script src="main.js" defer></script>
 </head>
 <body>
+  <!-- Oyunun çizimleri (style-guide-v2: tavşan B, uçak, havuç, elma, simgeler) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="bp">
+        <g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"/></g>
+        <circle cx="160" cy="224" r="15" fill="#FFFAEB"/>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-8 84 72)" fill="#EBCB98"/>
+        </g>
+        <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-8 84 72)" fill="#FFF1D4"/>
+        <ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-8 84 72)" fill="#FFA9BA"/>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(8 116 72)" fill="#EBCB98"/>
+        </g>
+        <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(8 116 72)" fill="#FFF1D4"/>
+        <ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(8 116 72)" fill="#FFA9BA"/>
+        <g transform="translate(0 4.5)">
+          <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"/>
+        </g>
+        <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"/>
+        <g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g>
+        <ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/>
+        <ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/>
+        <g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g>
+        <ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/>
+        <ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/>
+        <path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"/>
+        <g transform="translate(0 4.5)">
+          <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"/>
+        </g>
+        <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"/>
+        <ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.75"/>
+        <ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.75"/>
+        <ellipse cx="71" cy="119" rx="6" ry="6.6" fill="#2E2433"/>
+        <ellipse cx="129" cy="119" rx="6" ry="6.6" fill="#2E2433"/>
+        <ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"/>
+        <path d="M 91.6 129 q 4.2 6.83 8.4 0 q 4.2 6.83 8.4 0" fill="none" stroke="#2E2433" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="47" cy="196" rx="11.5" ry="27.36" transform="rotate(21.25 47 196)" fill="#EBCB98"/>
+        </g>
+        <ellipse cx="47" cy="196" rx="11.5" ry="27.36" transform="rotate(21.25 47 196)" fill="#FFF1D4"/>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="153" cy="196" rx="11.5" ry="27.36" transform="rotate(-21.25 153 196)" fill="#EBCB98"/>
+        </g>
+        <ellipse cx="153" cy="196" rx="11.5" ry="27.36" transform="rotate(-21.25 153 196)" fill="#FFF1D4"/>
+        <g transform="translate(0 4.5)"><circle cx="40" cy="214" r="13" fill="#EBCB98"/></g>
+        <circle cx="40" cy="214" r="13" fill="#FFF1D4"/>
+        <g transform="translate(0 4.5)"><circle cx="160" cy="214" r="13" fill="#EBCB98"/></g>
+        <circle cx="160" cy="214" r="13" fill="#FFF1D4"/>
+      </g>
+      <symbol id="b-play" viewBox="0 0 200 252"><use href="#bp"/></symbol>
+      <symbol id="b-play-m" viewBox="0 0 200 252">
+        <use href="#bp"/>
+        <g transform="translate(68 63)">
+          <g transform="translate(0 2.8)" fill="#000" opacity=".2">
+            <circle cx="0" cy="-10.5" r="9"/>
+            <circle cx="9.99" cy="-3.24" r="9"/>
+            <circle cx="6.17" cy="8.49" r="9"/>
+            <circle cx="-6.17" cy="8.49" r="9"/>
+            <circle cx="-9.99" cy="-3.24" r="9"/>
+          </g>
+          <circle cx="0" cy="-10.5" r="9" fill="currentColor"/>
+          <circle cx="9.99" cy="-3.24" r="9" fill="currentColor"/>
+          <circle cx="6.17" cy="8.49" r="9" fill="currentColor"/>
+          <circle cx="-6.17" cy="8.49" r="9" fill="currentColor"/>
+          <circle cx="-9.99" cy="-3.24" r="9" fill="currentColor"/>
+          <circle r="6.2" fill="#FFD54F"/>
+          <circle cx="-1.6" cy="-1.8" r="1.8" fill="#fff" opacity=".7"/>
+        </g>
+      </symbol>
+      <symbol id="b-happy" viewBox="0 0 200 252">
+        <g transform="translate(0 -4)">
+          <g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"/></g>
+          <circle cx="160" cy="224" r="15" fill="#FFFAEB"/>
+          <g transform="translate(0 4.5)">
+            <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-16 84 72)" fill="#EBCB98"/>
+          </g>
+          <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-16 84 72)" fill="#FFF1D4"/>
+          <ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-16 84 72)" fill="#FFA9BA"/>
+          <g transform="translate(0 4.5)">
+            <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(16 116 72)" fill="#EBCB98"/>
+          </g>
+          <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(16 116 72)" fill="#FFF1D4"/>
+          <ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(16 116 72)" fill="#FFA9BA"/>
+          <g transform="translate(0 4.5)">
+            <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"/>
+          </g>
+          <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"/>
+          <g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g>
+          <ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/>
+          <ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/>
+          <g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g>
+          <ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/>
+          <ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/>
+          <path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"/>
+          <g transform="translate(0 4.5)">
+            <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"/>
+          </g>
+          <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"/>
+          <ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"/>
+          <ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"/>
+          <path d="M 63.8 122 Q 71 110.72 78.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"/>
+          <path d="M 121.8 122 Q 129 110.72 136.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"/>
+          <ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"/>
+          <path d="M 88.45 127 Q 100 148.95 111.55 127 Z" fill="#C9455F" stroke="#2E2433" stroke-width="2.4" stroke-linejoin="round"/>
+          <ellipse cx="100" cy="138.45" rx="5.46" ry="3.15" fill="#FF8FA6"/>
+          <g transform="translate(0 3.15)">
+            <g transform="translate(102 204) rotate(28) scale(0.95)">
+              <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"/>
+              <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#4FA83A"/>
+              <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#4FA83A"/>
+              <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15 -4 7 22 0 38 C -7 22 -15 -4 -16 -22 Z" fill="#DD7A00"/>
+            </g>
+          </g>
+          <g transform="translate(102 204) rotate(28) scale(0.95)">
+            <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"/>
+            <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#7CCB4E"/>
+            <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#7CCB4E"/>
+            <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15 -4 7 22 0 38 C -7 22 -15 -4 -16 -22 Z" fill="#FF9F1C"/>
+            <path d="M -7 -8 h 8 M 1 6 h 7 M -4 20 h 5" stroke="#DD7A00" stroke-width="3" stroke-linecap="round" fill="none"/>
+          </g>
+          <g transform="translate(0 4.5)">
+            <ellipse cx="70" cy="191.5" rx="11.5" ry="28.98" transform="rotate(-49.84 70 191.5)" fill="#EBCB98"/>
+          </g>
+          <ellipse cx="70" cy="191.5" rx="11.5" ry="28.98" transform="rotate(-49.84 70 191.5)" fill="#FFF1D4"/>
+          <g transform="translate(0 4.5)">
+            <ellipse cx="130" cy="191.5" rx="11.5" ry="28.98" transform="rotate(49.84 130 191.5)" fill="#EBCB98"/>
+          </g>
+          <ellipse cx="130" cy="191.5" rx="11.5" ry="28.98" transform="rotate(49.84 130 191.5)" fill="#FFF1D4"/>
+          <g transform="translate(0 4.5)"><circle cx="86" cy="205" r="13" fill="#EBCB98"/></g>
+          <circle cx="86" cy="205" r="13" fill="#FFF1D4"/>
+          <g transform="translate(0 4.5)"><circle cx="114" cy="205" r="13" fill="#EBCB98"/></g>
+          <circle cx="114" cy="205" r="13" fill="#FFF1D4"/>
+          <path transform="translate(20 46) scale(1.1)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#FFC93C"/>
+          <path transform="translate(182 64) scale(0.9)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#FFC93C"/>
+          <path transform="translate(176 150) scale(0.7)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#fff"/>
+          <path transform="translate(26 150) scale(0.6)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#fff"/>
+        </g>
+      </symbol>
+      <symbol id="carrot" viewBox="0 0 90 140">
+        <path d="M44 40 C30 30 22 16 26 4 C38 10 46 24 46 38 Z" style="fill:var(--grass)"/>
+        <path d="M46 38 C46 22 50 8 58 2 C64 14 58 30 48 40 Z" style="fill:var(--grass-deep)"/>
+        <path d="M48 41 C56 28 70 22 82 24 C78 36 64 42 50 43 Z" style="fill:var(--grass)"/>
+        <path d="M20 44 C30 36 62 36 72 46 C70 70 56 110 48 132 C46 137 42 137 40 132 C32 110 20 70 20 44 Z" style="fill:var(--orange)"/>
+        <path d="M46 39 C58 39 68 41 72 46 C70 70 56 110 48 132 C46 137 44 137 43 134 C52 104 60 70 46 39 Z" style="fill:var(--orange-lip)"/>
+        <path d="M30 62 h12 M50 78 h12 M36 98 h10" style="stroke:var(--orange-lip)" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </symbol>
+      <symbol id="apple" viewBox="0 0 100 110">
+        <path d="M50 30 C30 14 6 30 8 58 C10 86 30 104 50 98 C70 104 90 86 92 58 C94 30 70 14 50 30 Z" style="fill:var(--b4)"/>
+        <path d="M92 58 C90 86 70 104 50 98 C66 90 78 74 80 54 C80 44 77 37 71 32 C86 36 94 44 92 58 Z" style="fill:var(--b4-lip)"/>
+        <path d="M50 30 C50 21 54 13 59 8" fill="none" style="stroke:var(--bark)" stroke-width="6" stroke-linecap="round"/>
+        <path d="M57 22 C62 10 76 8 85 14 C79 27 67 29 57 22 Z" style="fill:var(--grass)"/>
+        <path d="M21 52 C21 42 27 36 34 33" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="plane" viewBox="0 0 270 130">
+        <path d="M44 64 L24 20 Q20 9 31 10 L46 13 Q56 15 60 27 L74 60 Z" style="fill:var(--coral-lip)"/>
+        <path d="M40 62 L20 16 Q17 7 27 8 L41 10 Q50 12 54 24 L66 58 Z" style="fill:var(--coral)"/>
+        <path d="M26 66 C26 50 42 40 74 38 L174 36 C208 36 234 50 234 66 C234 82 210 94 176 94 L74 92 C44 90 26 80 26 66 Z" style="fill:var(--orange-lip)"/>
+        <path d="M26 64 C26 48 42 38 74 36 L174 34 C208 34 234 48 234 64 C234 78 210 88 176 88 L74 86 C44 84 26 76 26 64 Z" style="fill:var(--orange)"/>
+        <rect x="66" y="56" width="124" height="10" rx="5" style="fill:var(--cream)"/>
+        <path d="M102 70 L154 70 Q165 70 161 81 L148 106 Q144 112 134 112 L108 112 Q98 112 100 102 Z" style="fill:var(--sun-lip)"/>
+        <path d="M102 66 L154 66 Q165 66 161 77 L148 102 Q144 108 134 108 L108 108 Q98 108 100 98 Z" style="fill:var(--sun)"/>
+        <ellipse cx="192" cy="40" rx="3.6" ry="10" style="fill:var(--cream)"/>
+        <ellipse cx="203" cy="40" rx="3.6" ry="10" style="fill:var(--cream)"/>
+        <ellipse cx="192" cy="41" rx="1.6" ry="6.5" fill="#FFA9BA"/>
+        <ellipse cx="203" cy="41" rx="1.6" ry="6.5" fill="#FFA9BA"/>
+        <circle cx="198" cy="56" r="16" style="fill:var(--sky)"/>
+        <circle cx="198" cy="56" r="16" fill="none" style="stroke:var(--cream)" stroke-width="3.5"/>
+        <circle cx="198" cy="58" r="9.5" style="fill:var(--cream)"/>
+        <circle cx="194.4" cy="58" r="1.7" style="fill:var(--ink)"/>
+        <circle cx="201.6" cy="58" r="1.7" style="fill:var(--ink)"/>
+        <ellipse cx="190.6" cy="61.5" rx="2.2" ry="1.4" fill="#FFA9BA" opacity=".9"/>
+        <ellipse cx="205.4" cy="61.5" rx="2.2" ry="1.4" fill="#FFA9BA" opacity=".9"/>
+        <path d="M232 50 Q248 56 248 66 Q248 76 232 82 Z" style="fill:var(--ink-soft)"/>
+        <ellipse cx="252" cy="66" rx="5" ry="34" style="fill:var(--ink)" opacity=".28"/>
+        <circle cx="250" cy="66" r="6" style="fill:var(--ink)"/>
+        <circle cx="122" cy="116" r="8" style="fill:var(--ink)"/>
+        <circle cx="122" cy="116" r="3" style="fill:var(--cream)"/>
+        <rect x="10" y="63" width="22" height="10" rx="5" style="fill:var(--ink-soft)"/>
+        <circle cx="12" cy="68" r="9" style="fill:var(--ink)"/>
+        <circle cx="12" cy="68" r="4.2" style="fill:var(--cream)"/>
+      </symbol>
+      <symbol id="cloud" viewBox="0 0 200 90">
+        <g fill="#DDF0FA" transform="translate(0 5)">
+          <circle cx="52" cy="58" r="30"/>
+          <circle cx="98" cy="44" r="42"/>
+          <circle cx="148" cy="58" r="30"/>
+          <rect x="52" y="56" width="96" height="34" rx="12"/>
+        </g>
+        <g fill="#fff">
+          <circle cx="52" cy="58" r="30"/>
+          <circle cx="98" cy="44" r="42"/>
+          <circle cx="148" cy="58" r="30"/>
+          <rect x="52" y="56" width="96" height="30" rx="12"/>
+        </g>
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3.5 V15 M6.5 10 L12 15.5 L17.5 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 19.5 H20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24">
+        <path d="M3.5 9.5 a1.5 1.5 0 0 1 1.5 -1.5 h3 l5 -4 a1 1 0 0 1 1.6 .8 v15.4 a1 1 0 0 1 -1.6 .8 l-5 -4 h-3 a1.5 1.5 0 0 1 -1.5 -1.5 z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M17.2 8.6 q2.8 3.4 0 6.8 M19.8 5.8 q5 6.2 0 12.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="ill-clothes" viewBox="0 0 240 240">
+        <g transform="translate(-14 14)">
+          <path d="M70 62 L92 54 Q106 76 120 54 L142 62 L176 90 L158 116 L142 104 L142 190 Q142 198 134 198 L78 198 Q70 198 70 190 L70 104 L54 116 L36 90 Z" transform="translate(0 7)" style="fill:var(--coral-lip)"/>
+          <path d="M70 62 L92 54 Q106 76 120 54 L142 62 L176 90 L158 116 L142 104 L142 190 Q142 198 134 198 L78 198 Q70 198 70 190 L70 104 L54 116 L36 90 Z" style="fill:var(--coral)"/>
+          <path d="M92 55 Q106 82 120 55 Q106 62 92 55Z" style="fill:var(--coral-lip)"/>
+          <rect x="82" y="124" width="26" height="24" rx="7" style="fill:var(--white-lip)" transform="translate(0 3)"/>
+          <rect x="82" y="124" width="26" height="24" rx="7" style="fill:var(--white)"/>
+        </g>
+        <path d="M138 80 Q138 64 184 64 Q230 64 230 80 Q230 96 184 96 Q138 96 138 80 Z" transform="translate(0 7)" style="fill:var(--sky-lip)"/>
+        <path d="M138 80 Q138 64 184 64 Q230 64 230 80 Q230 96 184 96 Q138 96 138 80 Z" style="fill:var(--sky)"/>
+        <path d="M152 78 Q150 30 184 30 Q218 30 216 78 Q184 90 152 78 Z" transform="translate(0 6)" style="fill:var(--b1-lip)"/>
+        <path d="M152 78 Q150 30 184 30 Q218 30 216 78 Q184 90 152 78 Z" style="fill:var(--b1)"/>
+        <path d="M152 66 Q184 78 216 66 L216 78 Q184 90 152 78 Z" style="fill:var(--sun)"/>
+      </symbol>
+      <symbol id="ill-food" viewBox="0 0 240 240">
+        <path d="M22 152 Q22 104 80 104 Q138 104 138 152 L138 178 Q138 192 124 192 L36 192 Q22 192 22 178 Z" transform="translate(0 7)" style="fill:var(--bark-lip)"/>
+        <path d="M22 152 Q22 104 80 104 Q138 104 138 152 L138 178 Q138 192 124 192 L36 192 Q22 192 22 178 Z" style="fill:var(--bark)"/>
+        <path d="M50 122 l9 22 M76 116 l9 24 M102 122 l9 22" stroke="var(--butter)" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <use href="#apple" x="116" y="12" width="106" height="116"/>
+        <path d="M150 170 Q140 142 172 140 Q206 132 216 158 Q228 184 200 198 Q174 212 158 198 Q146 188 150 170 Z" transform="translate(0 7)" style="fill:var(--cream-lip)"/>
+        <path d="M150 170 Q140 142 172 140 Q206 132 216 158 Q228 184 200 198 Q174 212 158 198 Q146 188 150 170 Z" style="fill:var(--white)"/>
+        <circle cx="184" cy="170" r="17" transform="translate(0 4)" style="fill:var(--sun-lip)"/>
+        <circle cx="184" cy="170" r="17" style="fill:var(--sun)"/>
+        <circle cx="178" cy="164" r="4" fill="#fff" opacity=".7"/>
+      </symbol>
+      <symbol id="ill-jobs" viewBox="0 0 240 240">
+        <g transform="translate(-10 0)">
+          <circle cx="66" cy="84" r="30" transform="translate(0 6)" style="fill:var(--white-lip)"/>
+          <circle cx="66" cy="84" r="30" style="fill:var(--white)"/>
+          <circle cx="102" cy="66" r="34" transform="translate(0 6)" style="fill:var(--white-lip)"/>
+          <circle cx="102" cy="66" r="34" style="fill:var(--white)"/>
+          <circle cx="138" cy="86" r="28" transform="translate(0 6)" style="fill:var(--white-lip)"/>
+          <circle cx="138" cy="86" r="28" style="fill:var(--white)"/>
+          <path d="M60 104 L144 104 L140 176 Q140 184 132 184 L72 184 Q64 184 64 176 Z" transform="translate(0 6)" style="fill:var(--white-lip)"/>
+          <path d="M60 104 L144 104 L140 176 Q140 184 132 184 L72 184 Q64 184 64 176 Z" style="fill:var(--white)"/>
+          <path d="M63 160 H141" stroke="var(--cream-lip)" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <path d="M128 182 Q128 128 180 128 Q232 128 232 182 Z" transform="translate(0 6)" style="fill:var(--ink)"/>
+        <path d="M128 182 Q128 128 180 128 Q232 128 232 182 Z" style="fill:var(--ink-soft)"/>
+        <path d="M124 182 Q180 170 236 182 Q226 200 180 200 Q134 200 124 182 Z" transform="translate(0 5)" style="fill:var(--ink-lip)"/>
+        <path d="M124 182 Q180 170 236 182 Q226 200 180 200 Q134 200 124 182 Z" style="fill:var(--ink)"/>
+        <circle cx="180" cy="152" r="11" transform="translate(0 3)" style="fill:var(--sun-lip)"/>
+        <circle cx="180" cy="152" r="11" style="fill:var(--sun)"/>
+        <path d="M168 158 Q158 152 152 156 M192 158 Q202 152 208 156" stroke="var(--sun)" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </symbol>
+      <symbol id="ill-animals" viewBox="0 0 240 240">
+        <g transform="translate(0 10)">
+          <ellipse cx="22" cy="128" rx="16" ry="34" transform="translate(0 5) rotate(12 22 128)" style="fill:var(--ink-soft)"/>
+          <ellipse cx="22" cy="128" rx="16" ry="34" transform="rotate(12 22 128)" style="fill:var(--bark-lip)"/>
+          <ellipse cx="110" cy="128" rx="16" ry="34" transform="translate(0 5) rotate(-12 110 128)" style="fill:var(--ink-soft)"/>
+          <ellipse cx="110" cy="128" rx="16" ry="34" transform="rotate(-12 110 128)" style="fill:var(--bark-lip)"/>
+          <circle cx="66" cy="136" r="48" transform="translate(0 6)" style="fill:var(--bark-lip)"/>
+          <circle cx="66" cy="136" r="48" style="fill:var(--bark)"/>
+          <ellipse cx="66" cy="156" rx="25" ry="19" transform="translate(0 4)" style="fill:var(--cream-lip)"/>
+          <ellipse cx="66" cy="156" rx="25" ry="19" style="fill:var(--cream)"/>
+          <ellipse cx="66" cy="146" rx="10" ry="7" style="fill:var(--ink)"/>
+          <circle cx="50" cy="124" r="5.5" style="fill:var(--ink)"/>
+          <circle cx="82" cy="124" r="5.5" style="fill:var(--ink)"/>
+          <path d="M66 152 V160 M66 160 q-8 8 -14 2 M66 160 q8 8 14 2" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <ellipse cx="66" cy="172" rx="7" ry="6" style="fill:var(--coral)"/>
+          <path d="M130 96 L136 48 Q138 40 146 46 L168 74 Z" transform="translate(0 5)" style="fill:var(--orange-lip)"/>
+          <path d="M130 96 L136 48 Q138 40 146 46 L168 74 Z" style="fill:var(--orange)"/>
+          <path d="M222 96 L216 48 Q214 40 206 46 L184 74 Z" transform="translate(0 5)" style="fill:var(--orange-lip)"/>
+          <path d="M222 96 L216 48 Q214 40 206 46 L184 74 Z" style="fill:var(--orange)"/>
+          <path d="M140 80 L142 58 L158 74Z" fill="#FFA9BA"/>
+          <path d="M212 80 L210 58 L194 74Z" fill="#FFA9BA"/>
+          <ellipse cx="176" cy="122" rx="52" ry="46" transform="translate(0 6)" style="fill:var(--orange-lip)"/>
+          <ellipse cx="176" cy="122" rx="52" ry="46" style="fill:var(--orange)"/>
+          <path d="M170 80 v12 M176 78 v14 M182 80 v12" stroke="var(--orange-lip)" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="146" cy="138" rx="9" ry="6" fill="#FF8FA6" opacity=".75"/>
+          <ellipse cx="206" cy="138" rx="9" ry="6" fill="#FF8FA6" opacity=".75"/>
+          <circle cx="158" cy="120" r="5.5" style="fill:var(--ink)"/>
+          <circle cx="194" cy="120" r="5.5" style="fill:var(--ink)"/>
+          <ellipse cx="176" cy="132" rx="5.5" ry="4" fill="#E9788F"/>
+          <path d="M176 136 q-6 9 -13 4 M176 136 q6 9 13 4" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M128 130 l-16 -4 M128 140 l-16 4 M224 130 l16 -4 M224 140 l16 4" stroke="var(--cream)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </symbol>
+      <symbol id="ill-colors" viewBox="0 0 240 240">
+        <path d="M28 118 Q28 50 118 42 Q214 38 218 112 Q220 166 170 176 Q142 182 150 204 Q156 226 110 224 Q28 222 28 118 Z" transform="translate(0 8)" style="fill:var(--white-lip)"/>
+        <path d="M28 118 Q28 50 118 42 Q214 38 218 112 Q220 166 170 176 Q142 182 150 204 Q156 226 110 224 Q28 222 28 118 Z" style="fill:var(--white)"/>
+        <circle cx="152" cy="200" r="13" transform="translate(0 0)" style="fill:var(--cream-lip)"/>
+        <circle cx="152" cy="200" r="13" style="fill:var(--cream)"/>
+        <circle cx="78" cy="92" r="20" transform="translate(0 5)" style="fill:var(--b1-lip)"/>
+        <circle cx="78" cy="92" r="20" style="fill:var(--b1)"/>
+        <circle cx="128" cy="72" r="20" transform="translate(0 5)" style="fill:var(--sun-lip)"/>
+        <circle cx="128" cy="72" r="20" style="fill:var(--sun)"/>
+        <circle cx="178" cy="98" r="20" transform="translate(0 5)" style="fill:var(--b2-lip)"/>
+        <circle cx="178" cy="98" r="20" style="fill:var(--b2)"/>
+        <circle cx="72" cy="146" r="20" transform="translate(0 5)" style="fill:var(--b4-lip)"/>
+        <circle cx="72" cy="146" r="20" style="fill:var(--b4)"/>
+        <g transform="translate(196 132) rotate(-38)">
+          <rect x="-8" y="2" width="16" height="74" rx="8" style="fill:var(--bark-lip)" transform="translate(0 5)"/>
+          <rect x="-8" y="2" width="16" height="74" rx="8" style="fill:var(--bark)"/>
+          <rect x="-10" y="-22" width="20" height="26" rx="4" style="fill:var(--ink-soft)"/>
+          <path d="M-10 -22 Q0 -58 10 -22 Z" style="fill:var(--b4)"/>
+        </g>
+      </symbol>
+      <symbol id="b-nib0" viewBox="0 0 200 252">
+        <g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"></circle></g>
+        <circle cx="160" cy="224" r="15" fill="#FFFAEB"></circle>
+        <g data-ear="l" data-pv="84 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-14 84 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g data-ear="r" data-pv="116 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(14 116 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g transform="translate(0 4.5)">
+          <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"></path>
+        <g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"></path>
+        <g transform="translate(0 4.5)">
+          <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"></path>
+        <ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <g data-eyes="">
+          <path d="M 63.8 122 Q 71 110.72 78.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+          <path d="M 121.8 122 Q 129 110.72 136.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+        </g>
+        <ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"></ellipse>
+        <path d="M 91.6 129 q 4.2 6.83 8.4 0 q 4.2 6.83 8.4 0" fill="none" stroke="#2E2433" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+        <g transform="translate(0 3.15)">
+          <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+            <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+            <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#4FA83A"></path>
+            <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#4FA83A"></path>
+            <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15 -4 7 22 0 38 C -7 22 -15 -4 -16 -22 Z" fill="#DD7A00"></path>
+          </g>
+        </g>
+        <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+          <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+          <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15 -4 7 22 0 38 C -7 22 -15 -4 -16 -22 Z" fill="#FF9F1C"></path>
+          <path d="M -7 -8 h 8 M 1 6 h 7 M -4 20 h 5" stroke="#DD7A00" stroke-width="3" stroke-linecap="round" fill="none"></path>
+        </g>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)"><circle cx="83" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="83" cy="182" r="13" fill="#FFF1D4"></circle>
+        <g transform="translate(0 4.5)"><circle cx="117" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="117" cy="182" r="13" fill="#FFF1D4"></circle>
+      </symbol>
+      <symbol id="b-nib1" viewBox="0 0 200 252">
+        <g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"></circle></g>
+        <circle cx="160" cy="224" r="15" fill="#FFFAEB"></circle>
+        <g data-ear="l" data-pv="84 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-14 84 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g data-ear="r" data-pv="116 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(14 116 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g transform="translate(0 4.5)">
+          <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"></path>
+        <g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"></path>
+        <g transform="translate(0 4.5)">
+          <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"></path>
+        <ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <g data-eyes="">
+          <path d="M 63.8 122 Q 71 110.72 78.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+          <path d="M 121.8 122 Q 129 110.72 136.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+        </g>
+        <ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"></ellipse>
+        <path d="M 88.45 127 Q 100 148.95 111.55 127 Z" fill="#C9455F" stroke="#2E2433" stroke-width="2.4" stroke-linejoin="round"></path>
+        <ellipse cx="100" cy="138.45" rx="5.46" ry="3.15" fill="#FF8FA6"></ellipse>
+        <g transform="translate(0 3.15)">
+          <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+            <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+            <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#4FA83A"></path>
+            <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#4FA83A"></path>
+            <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15.17 -7.08 9.53 13.34 3.64 29 A 1.21 1.5 0 0 0 1.21 29 A 1.21 1.5 0 0 0 -1.21 29 A 1.21 1.5 0 0 0 -3.64 29 C -9.53 13.34 -15.17 -7.08 -16 -22 Z" fill="#DD7A00"></path>
+          </g>
+        </g>
+        <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+          <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+          <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15.17 -7.08 9.53 13.34 3.64 29 A 1.21 1.5 0 0 0 1.21 29 A 1.21 1.5 0 0 0 -1.21 29 A 1.21 1.5 0 0 0 -3.64 29 C -9.53 13.34 -15.17 -7.08 -16 -22 Z" fill="#FF9F1C"></path>
+          <path d="M -7 -8 h 8 M 1 6 h 7 M -4 20 h 5" stroke="#DD7A00" stroke-width="3" stroke-linecap="round" fill="none"></path>
+        </g>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)"><circle cx="83" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="83" cy="182" r="13" fill="#FFF1D4"></circle>
+        <g transform="translate(0 4.5)"><circle cx="117" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="117" cy="182" r="13" fill="#FFF1D4"></circle>
+      </symbol>
+      <symbol id="b-nib2" viewBox="0 0 200 252">
+        <g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"></circle></g>
+        <circle cx="160" cy="224" r="15" fill="#FFFAEB"></circle>
+        <g data-ear="l" data-pv="84 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-14 84 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g data-ear="r" data-pv="116 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(14 116 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g transform="translate(0 4.5)">
+          <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"></path>
+        <g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"></path>
+        <g transform="translate(0 4.5)">
+          <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"></path>
+        <ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <g data-eyes="">
+          <path d="M 63.8 122 Q 71 110.72 78.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+          <path d="M 121.8 122 Q 129 110.72 136.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+        </g>
+        <ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"></ellipse>
+        <path d="M 88.45 127 Q 100 148.95 111.55 127 Z" fill="#C9455F" stroke="#2E2433" stroke-width="2.4" stroke-linejoin="round"></path>
+        <ellipse cx="100" cy="138.45" rx="5.46" ry="3.15" fill="#FF8FA6"></ellipse>
+        <g transform="translate(0 3.15)">
+          <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+            <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+            <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#4FA83A"></path>
+            <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#4FA83A"></path>
+            <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15.32 -9.81 11.43 6.06 6.82 20 A 2.27 2.82 0 0 0 2.27 20 A 2.27 2.82 0 0 0 -2.27 20 A 2.27 2.82 0 0 0 -6.82 20 C -11.43 6.06 -15.32 -9.81 -16 -22 Z" fill="#DD7A00"></path>
+          </g>
+        </g>
+        <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+          <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+          <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15.32 -9.81 11.43 6.06 6.82 20 A 2.27 2.82 0 0 0 2.27 20 A 2.27 2.82 0 0 0 -2.27 20 A 2.27 2.82 0 0 0 -6.82 20 C -11.43 6.06 -15.32 -9.81 -16 -22 Z" fill="#FF9F1C"></path>
+          <path d="M -7 -8 h 8 M 1 6 h 7" stroke="#DD7A00" stroke-width="3" stroke-linecap="round" fill="none"></path>
+        </g>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)"><circle cx="83" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="83" cy="182" r="13" fill="#FFF1D4"></circle>
+        <g transform="translate(0 4.5)"><circle cx="117" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="117" cy="182" r="13" fill="#FFF1D4"></circle>
+      </symbol>
+      <symbol id="b-nib3" viewBox="0 0 200 252">
+        <g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"></circle></g>
+        <circle cx="160" cy="224" r="15" fill="#FFFAEB"></circle>
+        <g data-ear="l" data-pv="84 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-14 84 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-14 84 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g data-ear="r" data-pv="116 72">
+          <g transform="translate(0 4.5)">
+            <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#EBCB98"></ellipse>
+          </g>
+          <ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(14 116 72)" fill="#FFF1D4"></ellipse>
+          <ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(14 116 72)" fill="#FFA9BA"></ellipse>
+        </g>
+        <g transform="translate(0 4.5)">
+          <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"></path>
+        <g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"></ellipse></g>
+        <ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"></ellipse>
+        <ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"></ellipse>
+        <path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"></path>
+        <g transform="translate(0 4.5)">
+          <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"></path>
+        </g>
+        <path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"></path>
+        <ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"></ellipse>
+        <g data-eyes="">
+          <path d="M 63.8 122 Q 71 110.72 78.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+          <path d="M 121.8 122 Q 129 110.72 136.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"></path>
+        </g>
+        <ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"></ellipse>
+        <path d="M 88.45 127 Q 100 148.95 111.55 127 Z" fill="#C9455F" stroke="#2E2433" stroke-width="2.4" stroke-linejoin="round"></path>
+        <ellipse cx="100" cy="138.45" rx="5.46" ry="3.15" fill="#FF8FA6"></ellipse>
+        <g transform="translate(0 3.15)">
+          <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+            <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+            <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#4FA83A"></path>
+            <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#4FA83A"></path>
+            <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15.47 -12.37 12.93 -0.45 9.61 11 A 3.2 3.97 0 0 0 3.2 11 A 3.2 3.97 0 0 0 -3.2 11 A 3.2 3.97 0 0 0 -9.61 11 C -12.93 -0.45 -15.47 -12.37 -16 -22 Z" fill="#DD7A00"></path>
+          </g>
+        </g>
+        <g transform="translate(100 178) rotate(158) scale(1.0924999999999998)">
+          <path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"></path>
+          <path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#7CCB4E"></path>
+          <path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15.47 -12.37 12.93 -0.45 9.61 11 A 3.2 3.97 0 0 0 3.2 11 A 3.2 3.97 0 0 0 -3.2 11 A 3.2 3.97 0 0 0 -9.61 11 C -12.93 -0.45 -15.47 -12.37 -16 -22 Z" fill="#FF9F1C"></path>
+          <path d="M -7 -8 h 8" stroke="#DD7A00" stroke-width="3" stroke-linecap="round" fill="none"></path>
+        </g>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="68.5" cy="180" rx="11.5" ry="22.69" transform="rotate(-82.15 68.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)">
+          <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#EBCB98"></ellipse>
+        </g>
+        <ellipse cx="131.5" cy="180" rx="11.5" ry="22.69" transform="rotate(82.15 131.5 180)" fill="#FFF1D4"></ellipse>
+        <g transform="translate(0 4.5)"><circle cx="83" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="83" cy="182" r="13" fill="#FFF1D4"></circle>
+        <g transform="translate(0 4.5)"><circle cx="117" cy="182" r="13" fill="#EBCB98"></circle></g>
+        <circle cx="117" cy="182" r="13" fill="#FFF1D4"></circle>
+      </symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#main"><span lang="tr">İçeriğe geç</span><span lang="en">Skip to content</span></a>
 
-<!-- Oyunun çizimleri (style-guide-v2: tavşan B, uçak, havuç, elma, simgeler) -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <g id="bp"><g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"/></g><circle cx="160" cy="224" r="15" fill="#FFFAEB"/><g transform="translate(0 4.5)"><ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-8 84 72)" fill="#EBCB98"/></g><ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-8 84 72)" fill="#FFF1D4"/><ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-8 84 72)" fill="#FFA9BA"/><g transform="translate(0 4.5)"><ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(8 116 72)" fill="#EBCB98"/></g><ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(8 116 72)" fill="#FFF1D4"/><ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(8 116 72)" fill="#FFA9BA"/><g transform="translate(0 4.5)"><path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"/></g><path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"/><g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/><ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/><g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/><ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/><path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"/><g transform="translate(0 4.5)"><path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"/></g><path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"/><ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.75"/><ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.75"/><ellipse cx="71" cy="119" rx="6" ry="6.6" fill="#2E2433"/><ellipse cx="129" cy="119" rx="6" ry="6.6" fill="#2E2433"/><ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"/><path d="M 91.6 129 q 4.2 6.83 8.4 0 q 4.2 6.83 8.4 0" fill="none" stroke="#2E2433" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(0 4.5)"><ellipse cx="47" cy="196" rx="11.5" ry="27.36" transform="rotate(21.25 47 196)" fill="#EBCB98"/></g><ellipse cx="47" cy="196" rx="11.5" ry="27.36" transform="rotate(21.25 47 196)" fill="#FFF1D4"/><g transform="translate(0 4.5)"><ellipse cx="153" cy="196" rx="11.5" ry="27.36" transform="rotate(-21.25 153 196)" fill="#EBCB98"/></g><ellipse cx="153" cy="196" rx="11.5" ry="27.36" transform="rotate(-21.25 153 196)" fill="#FFF1D4"/><g transform="translate(0 4.5)"><circle cx="40" cy="214" r="13" fill="#EBCB98"/></g><circle cx="40" cy="214" r="13" fill="#FFF1D4"/><g transform="translate(0 4.5)"><circle cx="160" cy="214" r="13" fill="#EBCB98"/></g><circle cx="160" cy="214" r="13" fill="#FFF1D4"/></g>
-    <symbol id="b-play" viewBox="0 0 200 252"><use href="#bp"/></symbol>
-    <symbol id="b-play-m" viewBox="0 0 200 252"><use href="#bp"/><g transform="translate(68 63)"><g transform="translate(0 2.8)" fill="#000" opacity=".2"><circle cx="0" cy="-10.5" r="9"/><circle cx="9.99" cy="-3.24" r="9"/><circle cx="6.17" cy="8.49" r="9"/><circle cx="-6.17" cy="8.49" r="9"/><circle cx="-9.99" cy="-3.24" r="9"/></g><circle cx="0" cy="-10.5" r="9" fill="currentColor"/><circle cx="9.99" cy="-3.24" r="9" fill="currentColor"/><circle cx="6.17" cy="8.49" r="9" fill="currentColor"/><circle cx="-6.17" cy="8.49" r="9" fill="currentColor"/><circle cx="-9.99" cy="-3.24" r="9" fill="currentColor"/><circle r="6.2" fill="#FFD54F"/><circle cx="-1.6" cy="-1.8" r="1.8" fill="#fff" opacity=".7"/></g></symbol>
-    <symbol id="b-happy" viewBox="0 0 200 252"><g transform="translate(0 -4)"><g transform="translate(0 4.5)"><circle cx="160" cy="224" r="15" fill="#EBCB98"/></g><circle cx="160" cy="224" r="15" fill="#FFFAEB"/><g transform="translate(0 4.5)"><ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-16 84 72)" fill="#EBCB98"/></g><ellipse cx="78" cy="37" rx="18" ry="33" transform="rotate(-16 84 72)" fill="#FFF1D4"/><ellipse cx="78" cy="41" rx="9" ry="22" transform="rotate(-16 84 72)" fill="#FFA9BA"/><g transform="translate(0 4.5)"><ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(16 116 72)" fill="#EBCB98"/></g><ellipse cx="122" cy="37" rx="18" ry="33" transform="rotate(16 116 72)" fill="#FFF1D4"/><ellipse cx="122" cy="41" rx="9" ry="22" transform="rotate(16 116 72)" fill="#FFA9BA"/><g transform="translate(0 4.5)"><path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#EBCB98"/></g><path d="M 52 154 C 30 188 34 242 100 244 C 166 242 170 188 148 154 Z" fill="#FFF1D4"/><g transform="translate(0 4.5)"><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g><ellipse cx="69" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/><ellipse cx="69" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/><g transform="translate(0 4.5)"><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#EBCB98"/></g><ellipse cx="131" cy="236.5" rx="24" ry="11.5" fill="#FFF1D4"/><ellipse cx="131" cy="238.8" rx="10.08" ry="4.14" fill="#FFA9BA"/><path d="M 100 172 C 126 172 142 196 142 218 C 142 238 122 244 100 244 C 78 244 58 238 58 218 C 58 196 74 172 100 172 Z" fill="#FFF9EA"/><g transform="translate(0 4.5)"><path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#EBCB98"/></g><path d="M 25 113 C 25 76 60 52 100 52 C 140 52 175 76 175 113 C 175 146 142 170 100 170 C 58 170 25 146 25 113 Z" fill="#FFF1D4"/><ellipse cx="52" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"/><ellipse cx="148" cy="134" rx="12" ry="7.4" fill="#FF8FA6" opacity="0.95"/><path d="M 63.8 122 Q 71 110.72 78.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"/><path d="M 121.8 122 Q 129 110.72 136.2 122" fill="none" stroke="#2E2433" stroke-width="3.72" stroke-linecap="round"/><ellipse cx="100" cy="123" rx="3.78" ry="2.63" fill="#E9788F"/><path d="M 88.45 127 Q 100 148.95 111.55 127 Z" fill="#C9455F" stroke="#2E2433" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="100" cy="138.45" rx="5.46" ry="3.15" fill="#FF8FA6"/><g transform="translate(0 3.15)"><g transform="translate(102 204) rotate(28) scale(0.95)"><path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"/><path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#4FA83A"/><path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#4FA83A"/><path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15 -4 7 22 0 38 C -7 22 -15 -4 -16 -22 Z" fill="#DD7A00"/></g></g><g transform="translate(102 204) rotate(28) scale(0.95)"><path d="M 0 -27 C -8 -42 -6 -56 0 -66 C 6 -56 8 -42 0 -27 Z" fill="#4FA83A"/><path d="M -4 -27 C -18 -36 -26 -48 -24 -58 C -14 -54 -6 -42 -4 -27 Z" fill="#7CCB4E"/><path d="M 4 -27 C 18 -36 26 -48 24 -58 C 14 -54 6 -42 4 -27 Z" fill="#7CCB4E"/><path d="M -16 -22 C -16 -32 16 -32 16 -22 C 15 -4 7 22 0 38 C -7 22 -15 -4 -16 -22 Z" fill="#FF9F1C"/><path d="M -7 -8 h 8 M 1 6 h 7 M -4 20 h 5" stroke="#DD7A00" stroke-width="3" stroke-linecap="round" fill="none"/></g><g transform="translate(0 4.5)"><ellipse cx="70" cy="191.5" rx="11.5" ry="28.98" transform="rotate(-49.84 70 191.5)" fill="#EBCB98"/></g><ellipse cx="70" cy="191.5" rx="11.5" ry="28.98" transform="rotate(-49.84 70 191.5)" fill="#FFF1D4"/><g transform="translate(0 4.5)"><ellipse cx="130" cy="191.5" rx="11.5" ry="28.98" transform="rotate(49.84 130 191.5)" fill="#EBCB98"/></g><ellipse cx="130" cy="191.5" rx="11.5" ry="28.98" transform="rotate(49.84 130 191.5)" fill="#FFF1D4"/><g transform="translate(0 4.5)"><circle cx="86" cy="205" r="13" fill="#EBCB98"/></g><circle cx="86" cy="205" r="13" fill="#FFF1D4"/><g transform="translate(0 4.5)"><circle cx="114" cy="205" r="13" fill="#EBCB98"/></g><circle cx="114" cy="205" r="13" fill="#FFF1D4"/><path transform="translate(20 46) scale(1.1)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#FFC93C"/><path transform="translate(182 64) scale(0.9)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#FFC93C"/><path transform="translate(176 150) scale(0.7)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#fff"/><path transform="translate(26 150) scale(0.6)" d="M0 -9 Q1.2 -1.2 9 0 Q1.2 1.2 0 9 Q-1.2 1.2 -9 0 Q-1.2 -1.2 0 -9 Z" fill="#fff"/></g></symbol>
-    <symbol id="carrot" viewBox="0 0 90 140"><path d="M44 40 C30 30 22 16 26 4 C38 10 46 24 46 38 Z" style="fill:var(--grass)"/><path d="M46 38 C46 22 50 8 58 2 C64 14 58 30 48 40 Z" style="fill:var(--grass-deep)"/><path d="M48 41 C56 28 70 22 82 24 C78 36 64 42 50 43 Z" style="fill:var(--grass)"/><path d="M20 44 C30 36 62 36 72 46 C70 70 56 110 48 132 C46 137 42 137 40 132 C32 110 20 70 20 44 Z" style="fill:var(--orange)"/><path d="M46 39 C58 39 68 41 72 46 C70 70 56 110 48 132 C46 137 44 137 43 134 C52 104 60 70 46 39 Z" style="fill:var(--orange-lip)"/><path d="M30 62 h12 M50 78 h12 M36 98 h10" style="stroke:var(--orange-lip)" stroke-width="4" stroke-linecap="round" fill="none"/></symbol>
-    <symbol id="apple" viewBox="0 0 100 110"><path d="M50 30 C30 14 6 30 8 58 C10 86 30 104 50 98 C70 104 90 86 92 58 C94 30 70 14 50 30 Z" style="fill:var(--b4)"/><path d="M92 58 C90 86 70 104 50 98 C66 90 78 74 80 54 C80 44 77 37 71 32 C86 36 94 44 92 58 Z" style="fill:var(--b4-lip)"/><path d="M50 30 C50 21 54 13 59 8" fill="none" style="stroke:var(--bark)" stroke-width="6" stroke-linecap="round"/><path d="M57 22 C62 10 76 8 85 14 C79 27 67 29 57 22 Z" style="fill:var(--grass)"/><path d="M21 52 C21 42 27 36 34 33" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/></symbol>
-    <symbol id="plane" viewBox="0 0 270 130"><path d="M44 64 L24 20 Q20 9 31 10 L46 13 Q56 15 60 27 L74 60 Z" style="fill:var(--coral-lip)"/><path d="M40 62 L20 16 Q17 7 27 8 L41 10 Q50 12 54 24 L66 58 Z" style="fill:var(--coral)"/><path d="M26 66 C26 50 42 40 74 38 L174 36 C208 36 234 50 234 66 C234 82 210 94 176 94 L74 92 C44 90 26 80 26 66 Z" style="fill:var(--orange-lip)"/><path d="M26 64 C26 48 42 38 74 36 L174 34 C208 34 234 48 234 64 C234 78 210 88 176 88 L74 86 C44 84 26 76 26 64 Z" style="fill:var(--orange)"/><rect x="66" y="56" width="124" height="10" rx="5" style="fill:var(--cream)"/><path d="M102 70 L154 70 Q165 70 161 81 L148 106 Q144 112 134 112 L108 112 Q98 112 100 102 Z" style="fill:var(--sun-lip)"/><path d="M102 66 L154 66 Q165 66 161 77 L148 102 Q144 108 134 108 L108 108 Q98 108 100 98 Z" style="fill:var(--sun)"/><ellipse cx="192" cy="40" rx="3.6" ry="10" style="fill:var(--cream)"/><ellipse cx="203" cy="40" rx="3.6" ry="10" style="fill:var(--cream)"/><ellipse cx="192" cy="41" rx="1.6" ry="6.5" fill="#FFA9BA"/><ellipse cx="203" cy="41" rx="1.6" ry="6.5" fill="#FFA9BA"/><circle cx="198" cy="56" r="16" style="fill:var(--sky)"/><circle cx="198" cy="56" r="16" fill="none" style="stroke:var(--cream)" stroke-width="3.5"/><circle cx="198" cy="58" r="9.5" style="fill:var(--cream)"/><circle cx="194.4" cy="58" r="1.7" style="fill:var(--ink)"/><circle cx="201.6" cy="58" r="1.7" style="fill:var(--ink)"/><ellipse cx="190.6" cy="61.5" rx="2.2" ry="1.4" fill="#FFA9BA" opacity=".9"/><ellipse cx="205.4" cy="61.5" rx="2.2" ry="1.4" fill="#FFA9BA" opacity=".9"/><path d="M232 50 Q248 56 248 66 Q248 76 232 82 Z" style="fill:var(--ink-soft)"/><ellipse cx="252" cy="66" rx="5" ry="34" style="fill:var(--ink)" opacity=".28"/><circle cx="250" cy="66" r="6" style="fill:var(--ink)"/><circle cx="122" cy="116" r="8" style="fill:var(--ink)"/><circle cx="122" cy="116" r="3" style="fill:var(--cream)"/><rect x="10" y="63" width="22" height="10" rx="5" style="fill:var(--ink-soft)"/><circle cx="12" cy="68" r="9" style="fill:var(--ink)"/><circle cx="12" cy="68" r="4.2" style="fill:var(--cream)"/></symbol>
-    <symbol id="cloud" viewBox="0 0 200 90"><g fill="#DDF0FA" transform="translate(0 5)"><circle cx="52" cy="58" r="30"/><circle cx="98" cy="44" r="42"/><circle cx="148" cy="58" r="30"/><rect x="52" y="56" width="96" height="34" rx="12"/></g><g fill="#fff"><circle cx="52" cy="58" r="30"/><circle cx="98" cy="44" r="42"/><circle cx="148" cy="58" r="30"/><rect x="52" y="56" width="96" height="30" rx="12"/></g></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5 V15 M6.5 10 L12 15.5 L17.5 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19.5 H20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
-    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M3.5 9.5 a1.5 1.5 0 0 1 1.5 -1.5 h3 l5 -4 a1 1 0 0 1 1.6 .8 v15.4 a1 1 0 0 1 -1.6 .8 l-5 -4 h-3 a1.5 1.5 0 0 1 -1.5 -1.5 z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M17.2 8.6 q2.8 3.4 0 6.8 M19.8 5.8 q5 6.2 0 12.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-  <symbol id="ill-clothes" viewBox="0 0 240 240"><g transform="translate(-14 14)"><path d="M70 62 L92 54 Q106 76 120 54 L142 62 L176 90 L158 116 L142 104 L142 190 Q142 198 134 198 L78 198 Q70 198 70 190 L70 104 L54 116 L36 90 Z" transform="translate(0 7)" style="fill:var(--coral-lip)"/><path d="M70 62 L92 54 Q106 76 120 54 L142 62 L176 90 L158 116 L142 104 L142 190 Q142 198 134 198 L78 198 Q70 198 70 190 L70 104 L54 116 L36 90 Z" style="fill:var(--coral)"/><path d="M92 55 Q106 82 120 55 Q106 62 92 55Z" style="fill:var(--coral-lip)"/><rect x="82" y="124" width="26" height="24" rx="7" style="fill:var(--white-lip)" transform="translate(0 3)"/><rect x="82" y="124" width="26" height="24" rx="7" style="fill:var(--white)"/></g><path d="M138 80 Q138 64 184 64 Q230 64 230 80 Q230 96 184 96 Q138 96 138 80 Z" transform="translate(0 7)" style="fill:var(--sky-lip)"/><path d="M138 80 Q138 64 184 64 Q230 64 230 80 Q230 96 184 96 Q138 96 138 80 Z" style="fill:var(--sky)"/><path d="M152 78 Q150 30 184 30 Q218 30 216 78 Q184 90 152 78 Z" transform="translate(0 6)" style="fill:var(--b1-lip)"/><path d="M152 78 Q150 30 184 30 Q218 30 216 78 Q184 90 152 78 Z" style="fill:var(--b1)"/><path d="M152 66 Q184 78 216 66 L216 78 Q184 90 152 78 Z" style="fill:var(--sun)"/></symbol><symbol id="ill-food" viewBox="0 0 240 240"><path d="M22 152 Q22 104 80 104 Q138 104 138 152 L138 178 Q138 192 124 192 L36 192 Q22 192 22 178 Z" transform="translate(0 7)" style="fill:var(--bark-lip)"/><path d="M22 152 Q22 104 80 104 Q138 104 138 152 L138 178 Q138 192 124 192 L36 192 Q22 192 22 178 Z" style="fill:var(--bark)"/><path d="M50 122 l9 22 M76 116 l9 24 M102 122 l9 22" stroke="var(--butter)" stroke-width="8" stroke-linecap="round" fill="none"/><use href="#apple" x="116" y="12" width="106" height="116"/><path d="M150 170 Q140 142 172 140 Q206 132 216 158 Q228 184 200 198 Q174 212 158 198 Q146 188 150 170 Z" transform="translate(0 7)" style="fill:var(--cream-lip)"/><path d="M150 170 Q140 142 172 140 Q206 132 216 158 Q228 184 200 198 Q174 212 158 198 Q146 188 150 170 Z" style="fill:var(--white)"/><circle cx="184" cy="170" r="17" transform="translate(0 4)" style="fill:var(--sun-lip)"/><circle cx="184" cy="170" r="17" style="fill:var(--sun)"/><circle cx="178" cy="164" r="4" fill="#fff" opacity=".7"/></symbol><symbol id="ill-jobs" viewBox="0 0 240 240"><g transform="translate(-10 0)"><circle cx="66" cy="84" r="30" transform="translate(0 6)" style="fill:var(--white-lip)"/><circle cx="66" cy="84" r="30" style="fill:var(--white)"/><circle cx="102" cy="66" r="34" transform="translate(0 6)" style="fill:var(--white-lip)"/><circle cx="102" cy="66" r="34" style="fill:var(--white)"/><circle cx="138" cy="86" r="28" transform="translate(0 6)" style="fill:var(--white-lip)"/><circle cx="138" cy="86" r="28" style="fill:var(--white)"/><path d="M60 104 L144 104 L140 176 Q140 184 132 184 L72 184 Q64 184 64 176 Z" transform="translate(0 6)" style="fill:var(--white-lip)"/><path d="M60 104 L144 104 L140 176 Q140 184 132 184 L72 184 Q64 184 64 176 Z" style="fill:var(--white)"/><path d="M63 160 H141" stroke="var(--cream-lip)" stroke-width="5" stroke-linecap="round"/></g><path d="M128 182 Q128 128 180 128 Q232 128 232 182 Z" transform="translate(0 6)" style="fill:var(--ink)"/><path d="M128 182 Q128 128 180 128 Q232 128 232 182 Z" style="fill:var(--ink-soft)"/><path d="M124 182 Q180 170 236 182 Q226 200 180 200 Q134 200 124 182 Z" transform="translate(0 5)" style="fill:var(--ink-lip)"/><path d="M124 182 Q180 170 236 182 Q226 200 180 200 Q134 200 124 182 Z" style="fill:var(--ink)"/><circle cx="180" cy="152" r="11" transform="translate(0 3)" style="fill:var(--sun-lip)"/><circle cx="180" cy="152" r="11" style="fill:var(--sun)"/><path d="M168 158 Q158 152 152 156 M192 158 Q202 152 208 156" stroke="var(--sun)" stroke-width="4" stroke-linecap="round" fill="none"/></symbol><symbol id="ill-animals" viewBox="0 0 240 240"><g transform="translate(0 10)"><ellipse cx="22" cy="128" rx="16" ry="34" transform="translate(0 5) rotate(12 22 128)" style="fill:var(--ink-soft)"/><ellipse cx="22" cy="128" rx="16" ry="34" transform="rotate(12 22 128)" style="fill:var(--bark-lip)"/><ellipse cx="110" cy="128" rx="16" ry="34" transform="translate(0 5) rotate(-12 110 128)" style="fill:var(--ink-soft)"/><ellipse cx="110" cy="128" rx="16" ry="34" transform="rotate(-12 110 128)" style="fill:var(--bark-lip)"/><circle cx="66" cy="136" r="48" transform="translate(0 6)" style="fill:var(--bark-lip)"/><circle cx="66" cy="136" r="48" style="fill:var(--bark)"/><ellipse cx="66" cy="156" rx="25" ry="19" transform="translate(0 4)" style="fill:var(--cream-lip)"/><ellipse cx="66" cy="156" rx="25" ry="19" style="fill:var(--cream)"/><ellipse cx="66" cy="146" rx="10" ry="7" style="fill:var(--ink)"/><circle cx="50" cy="124" r="5.5" style="fill:var(--ink)"/><circle cx="82" cy="124" r="5.5" style="fill:var(--ink)"/><path d="M66 152 V160 M66 160 q-8 8 -14 2 M66 160 q8 8 14 2" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="66" cy="172" rx="7" ry="6" style="fill:var(--coral)"/><path d="M130 96 L136 48 Q138 40 146 46 L168 74 Z" transform="translate(0 5)" style="fill:var(--orange-lip)"/><path d="M130 96 L136 48 Q138 40 146 46 L168 74 Z" style="fill:var(--orange)"/><path d="M222 96 L216 48 Q214 40 206 46 L184 74 Z" transform="translate(0 5)" style="fill:var(--orange-lip)"/><path d="M222 96 L216 48 Q214 40 206 46 L184 74 Z" style="fill:var(--orange)"/><path d="M140 80 L142 58 L158 74Z" fill="#FFA9BA"/><path d="M212 80 L210 58 L194 74Z" fill="#FFA9BA"/><ellipse cx="176" cy="122" rx="52" ry="46" transform="translate(0 6)" style="fill:var(--orange-lip)"/><ellipse cx="176" cy="122" rx="52" ry="46" style="fill:var(--orange)"/><path d="M170 80 v12 M176 78 v14 M182 80 v12" stroke="var(--orange-lip)" stroke-width="4" stroke-linecap="round"/><ellipse cx="146" cy="138" rx="9" ry="6" fill="#FF8FA6" opacity=".75"/><ellipse cx="206" cy="138" rx="9" ry="6" fill="#FF8FA6" opacity=".75"/><circle cx="158" cy="120" r="5.5" style="fill:var(--ink)"/><circle cx="194" cy="120" r="5.5" style="fill:var(--ink)"/><ellipse cx="176" cy="132" rx="5.5" ry="4" fill="#E9788F"/><path d="M176 136 q-6 9 -13 4 M176 136 q6 9 13 4" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M128 130 l-16 -4 M128 140 l-16 4 M224 130 l16 -4 M224 140 l16 4" stroke="var(--cream)" stroke-width="3" stroke-linecap="round"/></g></symbol><symbol id="ill-colors" viewBox="0 0 240 240"><path d="M28 118 Q28 50 118 42 Q214 38 218 112 Q220 166 170 176 Q142 182 150 204 Q156 226 110 224 Q28 222 28 118 Z" transform="translate(0 8)" style="fill:var(--white-lip)"/><path d="M28 118 Q28 50 118 42 Q214 38 218 112 Q220 166 170 176 Q142 182 150 204 Q156 226 110 224 Q28 222 28 118 Z" style="fill:var(--white)"/><circle cx="152" cy="200" r="13" transform="translate(0 0)" style="fill:var(--cream-lip)"/><circle cx="152" cy="200" r="13" style="fill:var(--cream)"/><circle cx="78" cy="92" r="20" transform="translate(0 5)" style="fill:var(--b1-lip)"/><circle cx="78" cy="92" r="20" style="fill:var(--b1)"/><circle cx="128" cy="72" r="20" transform="translate(0 5)" style="fill:var(--sun-lip)"/><circle cx="128" cy="72" r="20" style="fill:var(--sun)"/><circle cx="178" cy="98" r="20" transform="translate(0 5)" style="fill:var(--b2-lip)"/><circle cx="178" cy="98" r="20" style="fill:var(--b2)"/><circle cx="72" cy="146" r="20" transform="translate(0 5)" style="fill:var(--b4-lip)"/><circle cx="72" cy="146" r="20" style="fill:var(--b4)"/><g transform="translate(196 132) rotate(-38)"><rect x="-8" y="2" width="16" height="74" rx="8" style="fill:var(--bark-lip)" transform="translate(0 5)"/><rect x="-8" y="2" width="16" height="74" rx="8" style="fill:var(--bark)"/><rect x="-10" y="-22" width="20" height="26" rx="4" style="fill:var(--ink-soft)"/><path d="M-10 -22 Q0 -58 10 -22 Z" style="fill:var(--b4)"/></g></symbol></defs>
-</svg>
-
-
-<a class="skip" href="#main"><span lang="tr">İçeriğe geç</span><span lang="en">Skip to content</span></a>
-
-<!-- 00 · Yükleme perdesi -->
-<div id="loader" aria-hidden="true">
-  <div class="loader-bg"></div>
-  <div class="loader-mark" id="loader-mark"><span>H</span><span>O</span><span>P</span><span>P</span><span>E</span><span>L</span></div>
-</div>
-
-<!-- 01 · Başlangıç -->
-<header class="hero" id="s-start" data-name-tr="Başlangıç" data-name-en="Start">
-  <div class="topbar">
-    <span>Hoppel</span>
-    <span class="muted hide-s"><span lang="tr">Almanca kelime oyunu</span><span lang="en">A German word game</span></span>
-    <span class="muted right"><span lang="tr">Sınıf saati</span><span lang="en">Class time</span> <span class="clock" id="clock">--:--</span></span>
+  <!-- 00 · Yükleme perdesi -->
+  <div id="loader" aria-hidden="true">
+    <div class="loader-bg"></div>
+    <div class="loader-mark" id="loader-mark">
+      <span>H</span>
+      <span>O</span>
+      <span>P</span>
+      <span>P</span>
+      <span>E</span>
+      <span>L</span>
+    </div>
   </div>
-  <div class="hl" style="top:56px" aria-hidden="true"></div>
 
-  <div class="mark-wrap">
-    <h1 class="wordmark" id="wordmark" aria-label="Hoppel"><span aria-hidden="true">H</span><span aria-hidden="true">O</span><span aria-hidden="true">P</span><span aria-hidden="true">P</span><span aria-hidden="true">E</span><span aria-hidden="true">L</span></h1>
-    <button class="bunny" id="bunny" type="button" data-aria-tr="Tavşanı zıplat" data-aria-en="Make the bunny hop" aria-label="Tavşanı zıplat"><svg viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg></button>
-    <div class="carrot-slot hero-slot" data-carrot="hero" aria-hidden="true"></div>
-  </div>
-
-  <div class="hero-low">
-    <div class="hl" style="top:0" aria-hidden="true"></div>
-    <div class="stickers" aria-hidden="true">
-      <div class="sticker round s1"><span lang="tr">Tamamen<br>ücretsiz</span><span lang="en">Totally<br>free</span></div>
-      <div class="sticker s2" lang="de">der · die · das</div>
-      <div class="sticker s3">WINDOWS 10 / 11</div>
+  <!-- 01 · Başlangıç -->
+  <header class="hero" id="s-start" data-name-tr="Başlangıç" data-name-en="Start">
+    <div class="topbar">
+      <span>Hoppel</span>
+      <span class="muted hide-s"><span lang="tr">Almanca kelime oyunu</span><span lang="en">A German word game</span></span>
+      <span class="muted right"><span lang="tr">Sınıf saati</span><span lang="en">Class time</span> <span class="clock" id="clock">--:--</span></span>
     </div>
-    <div class="hero-copy">
-      <p class="claim"><span lang="tr">Resme bak. Artikeli bul. Havuca zıpla.</span><span lang="en">See the picture. Find the article. Hop to the carrot.</span></p>
-      <p class="lede"><span lang="tr">Sınıfta projeksiyonda oynanan bir Almanca kelime oyunu. İki oyuncu, altı renkli düğme, bir havuç.</span><span lang="en">A German word game for the classroom projector. Two players, six coloured buttons, one carrot.</span></p>
-      <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span></a>
-      <ul class="facts"><li>Hoppel.exe · 68 MB</li><li><span lang="tr">Kurulum yok</span><span lang="en">No installer</span></li></ul>
+    <div class="hl" style="top:56px" aria-hidden="true"></div>
+    <div class="mark-wrap">
+      <h1 class="wordmark" id="wordmark" aria-label="Hoppel">
+        <span aria-hidden="true">H</span>
+        <span aria-hidden="true">O</span>
+        <span aria-hidden="true">P</span>
+        <span aria-hidden="true">P</span>
+        <span aria-hidden="true">E</span>
+        <span aria-hidden="true">L</span>
+      </h1>
+      <button class="bunny" id="bunny" type="button" data-aria-tr="Tavşanı zıplat" data-aria-en="Make the bunny hop" aria-label="Tavşanı zıplat">
+        <svg viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg>
+      </button>
+      <div class="carrot-slot hero-slot" data-carrot="hero" aria-hidden="true"></div>
     </div>
-  </div>
-
-  <svg class="grass" id="grass" aria-hidden="true" focusable="false"></svg>
-</header>
-
-<main id="main">
-
-  <!-- 02 · Oyundan kareler: resimler üstüne uçar -->
-  <!-- Gerçek ekran görüntüsü için aynı adla site/img/ içine koyun / drop real screenshots with the same name into site/img/ to replace these -->
-  <section class="shots" id="s-shots" data-name-tr="Oyundan kareler" data-name-en="Inside the game" aria-labelledby="shots-h">
-    <div class="shots-stage" id="shots-stage">
-      <figure class="shot-card card-img" data-m="1" data-big="1"><img src="img/screen-solo.webp" width="920" height="518" alt="Hoppel: Tek oyuncu ekranı" data-alt-tr="Hoppel: Tek oyuncu ekranı" data-alt-en="Hoppel: One-player screen" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-ill ill-butter " data-m="1" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-happy"/></svg></figure>
-      <figure class="shot-card card-img"><img src="img/screen-menu.webp" width="920" height="518" alt="Hoppel: Ana menü" data-alt-tr="Hoppel: Ana menü" data-alt-en="Hoppel: Main menu" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-ill ill-grass " data-m="1" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></figure>
-      <figure class="shot-card card-img" data-m="1"><img src="img/screen-versus.webp" width="920" height="518" alt="Hoppel: İki oyuncu bölünmüş ekran" data-alt-tr="Hoppel: İki oyuncu bölünmüş ekran" data-alt-en="Hoppel: Two-player split screen" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-ill ill-cream chips" data-m="1" aria-hidden="true" lang="de"><span class="chip c-der">der</span><span class="chip c-die">die</span><span class="chip c-das">das</span></figure>
-      <figure class="shot-card card-img" data-m="1" data-big="1"><img src="img/screen-topics.webp" width="920" height="518" alt="Hoppel: Konu seçimi" data-alt-tr="Hoppel: Konu seçimi" data-alt-en="Hoppel: Topic picker" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-ill ill-sky wide" data-m="1" aria-hidden="true"><svg viewBox="0 0 270 130"><use href="#plane"/></svg></figure>
-      <figure class="shot-card card-img" data-m="1"><img src="img/screen-steps.webp" width="920" height="518" alt="Hoppel: Havuca kaç adım olacağı" data-alt-tr="Hoppel: Havuca kaç adım olacağı" data-alt-en="Hoppel: Steps to the carrot" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-ill ill-sun " aria-hidden="true"><svg viewBox="0 0 100 110"><use href="#apple"/></svg></figure>
-      <figure class="shot-card card-img" data-big="1"><img src="img/screen-results.webp" width="920" height="518" alt="Hoppel: Sonuç ekranı" data-alt-tr="Hoppel: Sonuç ekranı" data-alt-en="Hoppel: Results screen" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-ill ill-coral wide" aria-hidden="true"><svg viewBox="0 0 200 90"><use href="#cloud"/></svg></figure>
-      <figure class="shot-card card-img"><img src="img/screen-intro.webp" width="920" height="518" alt="Hoppel: Açılış ekranı" data-alt-tr="Hoppel: Açılış ekranı" data-alt-en="Hoppel: Title screen" loading="lazy" decoding="async"></figure>
-      <figure class="shot-card card-img"><img src="img/screen-settings.webp" width="920" height="518" alt="Hoppel: Ayarlar" data-alt-tr="Hoppel: Ayarlar" data-alt-en="Hoppel: Settings" loading="lazy" decoding="async"></figure>
-    </div>
-    <div class="shots-copy">
-      <div class="shots-copy-in">
-        <div class="carrot-slot shots-slot" data-carrot="shots" aria-hidden="true"></div>
-        <h2 class="claim-xl" id="shots-h"><span lang="tr"><span class="l">Bir resim.</span> <span class="l accent">Üç kelime.</span></span><span lang="en"><span class="l">One picture.</span> <span class="l accent">Three words.</span></span></h2>
-        <p class="lede"><span lang="tr">Her soruda bir resim ve üç cevap var. Doğrusunu bul, tavşan havuca bir adım yaklaşsın.</span><span lang="en">Every question is one picture and three answers. Find the right one and the bunny gets a step closer to the carrot.</span></p>
-        <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span></a>
+    <div class="hero-low">
+      <div class="hl" style="top:0" aria-hidden="true"></div>
+      <div class="stickers" aria-hidden="true">
+        <div class="sticker round s1">
+          <span lang="tr">Tamamen<br>ücretsiz</span>
+          <span lang="en">Totally<br>free</span>
+        </div>
+        <div class="sticker s2" lang="de">der · die · das</div>
+        <div class="sticker s3">WINDOWS 10 / 11</div>
+      </div>
+      <div class="hero-copy">
+        <p class="claim">
+          <span lang="tr">Resme bak. Artikeli bul. Havuca zıpla.</span>
+          <span lang="en">See the picture. Find the article. Hop to the carrot.</span>
+        </p>
+        <p class="lede">
+          <span lang="tr">Sınıfta projeksiyonda oynanan bir Almanca kelime oyunu. İki oyuncu, altı renkli düğme, bir havuç.</span>
+          <span lang="en">A German word game for the classroom projector. Two players, six coloured buttons, one carrot.</span>
+        </p>
+        <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
+          <span lang="tr">Windows için indir</span>
+          <span lang="en">Download for Windows</span>
+        </a>
+        <ul class="facts">
+          <li>Hoppel.exe · 68 MB</li>
+          <li><span lang="tr">Kurulum yok</span><span lang="en">No installer</span></li>
+        </ul>
       </div>
     </div>
-  </section>
+    <svg class="grass" id="grass" aria-hidden="true" focusable="false"></svg>
+  </header>
+  <main id="main">
+    <!-- 02 · Oyundan kareler: resimler üstüne uçar -->
 
-  <!-- 03 · der / die / das tüneli -->
-  <section class="tunnel" id="s-tunnel" data-name-tr="Der, die, das" data-name-en="Der, die, das" aria-labelledby="tunnel-h">
-    <div class="stage" id="stage">
-      <div class="room" id="room" lang="de" aria-hidden="true">
-        <div class="wall" data-wall="left"></div>
-        <div class="wall" data-wall="right"></div>
-        <div class="wall" data-wall="top"></div>
-        <div class="wall" data-wall="bottom"></div>
+    <!-- Gerçek ekran görüntüsü için aynı adla site/img/ içine koyun / drop real screenshots with the same name into site/img/ to replace these -->
+    <section class="shots" id="s-shots" data-name-tr="Oyundan kareler" data-name-en="Inside the game" aria-labelledby="shots-h">
+      <div class="shots-stage" id="shots-stage">
+        <figure class="shot-card card-img" data-m="1" data-big="1">
+          <img src="img/screen-solo.webp" width="920" height="518" alt="Hoppel: Tek oyuncu ekranı" data-alt-tr="Hoppel: Tek oyuncu ekranı" data-alt-en="Hoppel: One-player screen" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-ill ill-butter " data-m="1" aria-hidden="true">
+          <svg viewBox="0 0 200 252"><use href="#b-happy"/></svg>
+        </figure>
+        <figure class="shot-card card-img">
+          <img src="img/screen-menu.webp" width="920" height="518" alt="Hoppel: Ana menü" data-alt-tr="Hoppel: Ana menü" data-alt-en="Hoppel: Main menu" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-ill ill-grass " data-m="1" aria-hidden="true">
+          <svg viewBox="0 0 90 140"><use href="#carrot"/></svg>
+        </figure>
+        <figure class="shot-card card-img" data-m="1">
+          <img src="img/screen-versus.webp" width="920" height="518" alt="Hoppel: İki oyuncu bölünmüş ekran" data-alt-tr="Hoppel: İki oyuncu bölünmüş ekran" data-alt-en="Hoppel: Two-player split screen" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-ill ill-cream chips" data-m="1" aria-hidden="true" lang="de">
+          <span class="chip c-der">der</span>
+          <span class="chip c-die">die</span>
+          <span class="chip c-das">das</span>
+        </figure>
+        <figure class="shot-card card-img" data-m="1" data-big="1">
+          <img src="img/screen-topics.webp" width="920" height="518" alt="Hoppel: Konu seçimi" data-alt-tr="Hoppel: Konu seçimi" data-alt-en="Hoppel: Topic picker" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-ill ill-sky wide" data-m="1" aria-hidden="true">
+          <svg viewBox="0 0 270 130"><use href="#plane"/></svg>
+        </figure>
+        <figure class="shot-card card-img" data-m="1">
+          <img src="img/screen-steps.webp" width="920" height="518" alt="Hoppel: Havuca kaç adım olacağı" data-alt-tr="Hoppel: Havuca kaç adım olacağı" data-alt-en="Hoppel: Steps to the carrot" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-ill ill-sun " aria-hidden="true">
+          <svg viewBox="0 0 100 110"><use href="#apple"/></svg>
+        </figure>
+        <figure class="shot-card card-img" data-big="1">
+          <img src="img/screen-results.webp" width="920" height="518" alt="Hoppel: Sonuç ekranı" data-alt-tr="Hoppel: Sonuç ekranı" data-alt-en="Hoppel: Results screen" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-ill ill-coral wide" aria-hidden="true">
+          <svg viewBox="0 0 200 90"><use href="#cloud"/></svg>
+        </figure>
+        <figure class="shot-card card-img">
+          <img src="img/screen-intro.webp" width="920" height="518" alt="Hoppel: Açılış ekranı" data-alt-tr="Hoppel: Açılış ekranı" data-alt-en="Hoppel: Title screen" loading="lazy" decoding="async">
+        </figure>
+        <figure class="shot-card card-img">
+          <img src="img/screen-settings.webp" width="920" height="518" alt="Hoppel: Ayarlar" data-alt-tr="Hoppel: Ayarlar" data-alt-en="Hoppel: Settings" loading="lazy" decoding="async">
+        </figure>
       </div>
-      <div class="tunnel-copy">
-        <div class="box" id="tunnel-box">
-          <h2 id="tunnel-h" lang="de"><span class="w-der">der</span> · <span class="w-die">die</span> · <span class="w-das">das</span>?</h2>
-          <p><span lang="tr">Her resimde üç cevap var. Doğrusunu seç, tavşan bir taş ilerlesin. Yanlışta bir taş geri.</span><span lang="en">Every picture has three answers. Pick the right one and the bunny moves a stone ahead. A wrong one sends it back.</span></p>
-          <span class="num"><span lang="tr">74 kelime · 5 konu</span><span lang="en">74 words · 5 topics</span></span>
+      <div class="shots-copy">
+        <div class="shots-copy-in">
+          <div class="carrot-slot shots-slot" data-carrot="shots" aria-hidden="true"></div>
+          <h2 class="claim-xl" id="shots-h">
+            <span lang="tr"><span class="l">Bir resim.</span> <span class="l accent">Üç kelime.</span></span>
+            <span lang="en"><span class="l">One picture.</span> <span class="l accent">Three words.</span></span>
+          </h2>
+          <p class="lede">
+            <span lang="tr">Her soruda bir resim ve üç cevap var. Doğrusunu bul, tavşan havuca bir adım yaklaşsın.</span>
+            <span lang="en">Every question is one picture and three answers. Find the right one and the bunny gets a step closer to the carrot.</span>
+          </p>
+          <a class="btn" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
+            <span lang="tr">Windows için indir</span>
+            <span lang="en">Download for Windows</span>
+          </a>
         </div>
       </div>
-      <div class="carrot-slot tunnel-slot" data-carrot="tunnel" aria-hidden="true"></div>
-    </div>
-  </section>
-
-  <!-- 04 · Konular: ring-binder kitap -->
-  <section class="book-sec" id="s-topics" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="topics-h">
-    <header class="sec-head">
-      <div class="sec-title">
-        <p class="eyebrow">04 · <span lang="tr">Konular</span><span lang="en">Topics</span></p>
-        <h2 class="claim-xl sm" id="topics-h"><span lang="tr">Beş konu, 74 kelime.</span><span lang="en">Five topics, 74 words.</span></h2>
-        <div class="carrot-slot topics-slot" data-carrot="topics" aria-hidden="true"></div>
-      </div>
-      <div class="stepper">
-        <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">05</span></p>
-        <div class="line" aria-hidden="true"><i></i></div>
-        <div class="rbtns">
-          <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
-      </div>
-    </header>
-    <div class="book-stage">
-      <div class="book" id="book">
-        <div class="stack l" aria-hidden="true"></div>
-        <div class="stack r" aria-hidden="true"><div class="pg pg-text" style="--tc:var(--sun);--tl:var(--sun-lip)"><div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-colors"/></svg></div><div class="tx"><span class="no">05</span><h3><span lang="tr">Renkler</span><span lang="en">Colors</span></h3><p class="cnt"><span lang="tr">10 kelime</span><span lang="en">10 words</span></p><ul class="words chips"><li lang="de" class="chipw c-b1">Blau</li><li lang="de" class="chipw c-sun">Gelb</li><li lang="de" class="chipw c-b2">Grün</li><li lang="de" class="chipw c-b4">Rot</li></ul></div></div></div>
-        <div class="sheet" data-k="4"><div class="face front" aria-hidden="true"><div class="pg pg-text" style="--tc:var(--grass);--tl:var(--grass-lip)"><div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-animals"/></svg></div><div class="tx"><span class="no">04</span><h3><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></h3><p class="cnt"><span lang="tr">10 kelime</span><span lang="en">10 words</span></p><ul class="words"><li lang="de"><span class="art der">der</span> Hund</li><li lang="de"><span class="art die">die</span> Katze</li><li lang="de"><span class="art das">das</span> Pferd</li><li lang="de"><span class="art der">der</span> Vogel</li></ul></div></div></div><div class="face back" aria-hidden="true"><div class="pg pg-ill" style="--tc:var(--sun);--tl:var(--sun-lip)"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-colors"/></svg></div></div></div>
-      <div class="sheet" data-k="3"><div class="face front" aria-hidden="true"><div class="pg pg-text" style="--tc:var(--sky);--tl:var(--sky-lip)"><div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-jobs"/></svg></div><div class="tx"><span class="no">03</span><h3><span lang="tr">Meslekler</span><span lang="en">Jobs</span></h3><p class="cnt"><span lang="tr">9 kelime</span><span lang="en">9 words</span></p><ul class="words"><li lang="de"><span class="art der">der</span> Koch</li><li lang="de"><span class="art der">der</span> Pilot</li><li lang="de"><span class="art die">die</span> Lehrerin</li><li lang="de"><span class="art die">die</span> Kellnerin</li></ul></div></div></div><div class="face back" aria-hidden="true"><div class="pg pg-ill" style="--tc:var(--grass);--tl:var(--grass-lip)"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-animals"/></svg></div></div></div>
-      <div class="sheet" data-k="2"><div class="face front" aria-hidden="true"><div class="pg pg-text" style="--tc:var(--orange);--tl:var(--orange-lip)"><div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-food"/></svg></div><div class="tx"><span class="no">02</span><h3><span lang="tr">Yiyecekler</span><span lang="en">Food</span></h3><p class="cnt"><span lang="tr">26 kelime</span><span lang="en">26 words</span></p><ul class="words"><li lang="de"><span class="art das">das</span> Brot</li><li lang="de"><span class="art das">das</span> Ei</li><li lang="de"><span class="art der">der</span> Apfel</li><li lang="de"><span class="art der">der</span> Kuchen</li></ul></div></div></div><div class="face back" aria-hidden="true"><div class="pg pg-ill" style="--tc:var(--sky);--tl:var(--sky-lip)"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-jobs"/></svg></div></div></div>
-      <div class="sheet" data-k="1"><div class="face front" aria-hidden="true"><div class="pg pg-text" style="--tc:var(--coral);--tl:var(--coral-lip)"><div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg></div><div class="tx"><span class="no">01</span><h3><span lang="tr">Giysiler</span><span lang="en">Clothes</span></h3><p class="cnt"><span lang="tr">19 kelime</span><span lang="en">19 words</span></p><ul class="words"><li lang="de"><span class="art der">der</span> Hut</li><li lang="de"><span class="art der">der</span> Pullover</li><li lang="de"><span class="art der">der</span> Handschuh</li><li lang="de"><span class="art das">das</span> T-Shirt</li></ul></div></div></div><div class="face back" aria-hidden="true"><div class="pg pg-ill" style="--tc:var(--orange);--tl:var(--orange-lip)"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-food"/></svg></div></div></div>
-      <div class="sheet cover" data-k="0"><div class="face front cov-front" aria-hidden="true"><div class="peek" style="--tc:var(--coral)"><svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg></div><svg class="frame" viewBox="0 0 520 551" preserveAspectRatio="none" focusable="false"><path fill-rule="evenodd" style="fill:var(--orange)" d="M0 0 H496 Q520 0 520 24 V527 Q520 551 496 551 H0 Z M70 112 H450 Q484 112 484 146 V300 Q484 334 450 334 H70 Q36 334 36 300 V146 Q36 112 70 112 Z"/><path d="M70 112 H450 Q484 112 484 146 V300 Q484 334 450 334 H70 Q36 334 36 300 V146 Q36 112 70 112 Z" fill="none" style="stroke:var(--orange-lip)" stroke-width="7"/></svg><span class="cov-brand">HOPPEL</span><h3 class="cov-title"><span lang="tr">Konular</span><span lang="en">Topics</span></h3><span class="cov-range">01 — 05</span></div><div class="face back inside" aria-hidden="true"><div class="pg pg-ill" style="--tc:var(--coral);--tl:var(--coral-lip)"><svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-clothes"/></svg></div></div></div>
-        <i class="ring" style="top:12%"></i><i class="ring" style="top:37%"></i><i class="ring" style="top:63%"></i><i class="ring" style="top:88%"></i>
-        <div class="tabs" role="group" data-aria-tr="Konular" data-aria-en="Topics" aria-label="Konular"><button class="tab" type="button" data-step="1" style="--tc:var(--coral);--tl:var(--coral-lip)"><span class="tn" aria-hidden="true">01</span><span class="tl"><span lang="tr">Giysiler</span><span lang="en">Clothes</span></span></button><button class="tab" type="button" data-step="2" style="--tc:var(--orange);--tl:var(--orange-lip)"><span class="tn" aria-hidden="true">02</span><span class="tl"><span lang="tr">Yiyecekler</span><span lang="en">Food</span></span></button><button class="tab" type="button" data-step="3" style="--tc:var(--sky);--tl:var(--sky-lip)"><span class="tn" aria-hidden="true">03</span><span class="tl"><span lang="tr">Meslekler</span><span lang="en">Jobs</span></span></button><button class="tab" type="button" data-step="4" style="--tc:var(--grass);--tl:var(--grass-lip)"><span class="tn" aria-hidden="true">04</span><span class="tl"><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></span></button><button class="tab" type="button" data-step="5" style="--tc:var(--sun);--tl:var(--sun-lip)"><span class="tn" aria-hidden="true">05</span><span class="tl"><span lang="tr">Renkler</span><span lang="en">Colors</span></span></button></div>
-      </div>
-    </div>
-    <ul class="soon">
-      <li class="soon-l"><span lang="tr">Yakında</span><span lang="en">Coming soon</span></li><li><span lang="tr">Eşyalar</span><span lang="en">Things</span></li><li><span lang="tr">Tarihler</span><span lang="en">Dates</span></li><li><span lang="tr">Sayılar</span><span lang="en">Numbers</span></li><li><span lang="tr">Araçlar</span><span lang="en">Vehicles</span></li><li><span lang="tr">Mobilyalar</span><span lang="en">Furniture</span></li><li><span lang="tr">Sıfatlar</span><span lang="en">Adjectives</span></li>
-    </ul>
-    <ul class="sr-only"><li><span lang="tr">Giysiler: 19 kelime</span><span lang="en">Clothes: 19 words</span>, <span lang="de">der Hut</span>, <span lang="de">der Pullover</span>, <span lang="de">der Handschuh</span>, <span lang="de">das T-Shirt</span></li><li><span lang="tr">Yiyecekler: 26 kelime</span><span lang="en">Food: 26 words</span>, <span lang="de">das Brot</span>, <span lang="de">das Ei</span>, <span lang="de">der Apfel</span>, <span lang="de">der Kuchen</span></li><li><span lang="tr">Meslekler: 9 kelime</span><span lang="en">Jobs: 9 words</span>, <span lang="de">der Koch</span>, <span lang="de">der Pilot</span>, <span lang="de">die Lehrerin</span>, <span lang="de">die Kellnerin</span></li><li><span lang="tr">Hayvanlar: 10 kelime</span><span lang="en">Animals: 10 words</span>, <span lang="de">der Hund</span>, <span lang="de">die Katze</span>, <span lang="de">das Pferd</span>, <span lang="de">der Vogel</span></li><li><span lang="tr">Renkler: 10 kelime</span><span lang="en">Colors: 10 words</span>, <span lang="de">Blau</span>, <span lang="de">Gelb</span>, <span lang="de">Grün</span>, <span lang="de">Rot</span></li></ul>
-  </section>
-
-  <!-- 05 · Nasıl oynanır -->
-  <section class="quotes" id="s-how" data-name-tr="Nasıl oynanır" data-name-en="How to play" aria-labelledby="how-h">
-    <header class="sec-head">
-      <div class="sec-title">
-        <h2 class="eyebrow" id="how-h">05 · <span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></h2>
-      </div>
-      <div class="stepper"><div class="carrot-slot how-slot" data-carrot="how" aria-hidden="true"></div>
-        <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">04</span></p>
-        <div class="line" aria-hidden="true"><i></i></div>
-        <div class="rbtns">
-          <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
-      </div>
-    </header>
-    <div class="q-stage">
-      <ol class="q-list">
-        <li class="q-item"><p class="statement"><span lang="tr">Düğmeleri bir kez Windows’un Bluetooth ayarlarından eşle. Klavye gibi çalışırlar; oyunda bağlantı adımı yok.</span><span lang="en">Pair the buttons once in Windows Bluetooth settings. They act as a keyboard, so the game has no connect step.</span></p><div class="who"><span class="av av-btns" aria-hidden="true"><i class="d1"></i><i class="d4"></i></span><span class="who-t"><b><span lang="tr">Düğmeler</span><span lang="en">The buttons</span></b><span><span lang="tr">Varsayılan: mavi 1–3, kırmızı 4–6 · Ayarlar › Düğmeleri tanıt</span><span lang="en">Default: blue 1–3, red 4–6 · Settings › Set up buttons</span></span></span></div></li>
-        <li class="q-item"><p class="statement"><span lang="tr">Tek oyuncu mu, iki oyuncu mu? Birini seç.</span><span lang="en">One player or two players? Pick one.</span></p><div class="who"><span class="av av-sky" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span><span class="who-t"><b><span lang="tr">Oyun türü</span><span lang="en">Mode</span></b><span><span lang="tr">İkide ekran ikiye bölünür</span><span lang="en">With two, the screen splits in half</span></span></span></div></li>
-        <li class="q-item"><p class="statement"><span lang="tr">Konuları seç, sonra havuca kaç adım olacağını.</span><span lang="en">Pick the topics, then how many steps to the carrot.</span></p><div class="who"><span class="av av-butter" aria-hidden="true"><svg viewBox="0 0 90 140"><use href="#carrot"/></svg></span><span class="who-t"><b><span lang="tr">Konular ve adımlar</span><span lang="en">Topics and steps</span></b><span><span lang="tr">5 ile 30 adım arası</span><span lang="en">Between 5 and 30 steps</span></span></span></div></li>
-        <li class="q-item"><p class="statement"><span lang="tr">Her doğru cevap tavşanı bir taş ileri, her yanlış bir taş geri götürür. Havuca ilk varan kazanır.</span><span lang="en">Each right answer moves the bunny one stone forward, each wrong one sends it one back. First to the carrot wins.</span></p><div class="who"><span class="av av-grass" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-happy"/></svg></span><span class="who-t"><b><span lang="tr">Kazanmak</span><span lang="en">Winning</span></b><span><span lang="tr">Yanlışta doğru cevap hep gösterilir</span><span lang="en">After a wrong answer the right one is always shown</span></span></span></div></li>
-        </ol>
-    </div>
-  </section>
-  <!-- Yorumlar: main.js içindeki reviews dizisi boşken hiçbir şey çizilmez / nothing renders while the array is empty -->
-  <template id="tpl-reviews">
-    <section class="quotes" id="s-reviews" data-name-tr="Yorumlar" data-name-en="Reviews" aria-labelledby="reviews-h">
-      <header class="sec-head">
-        <div class="sec-title"><h2 class="eyebrow" id="reviews-h"><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></h2></div>
-        <div class="stepper">
-        <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">01</span></p>
-        <div class="line" aria-hidden="true"><i></i></div>
-        <div class="rbtns">
-          <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
-      </div>
-      </header>
-      <div class="q-stage"><ol class="q-list"></ol></div>
     </section>
-  </template>
 
-  <!-- 06 · Oyun türleri -->
-  <section class="modes" id="s-modes" data-name-tr="Oyun türleri" data-name-en="Ways to play" aria-labelledby="modes-h">
-    <div class="modes-head">
-      <h2 class="claim-xl" id="modes-h"><span lang="tr"><span class="l">İki yol,</span> <span class="l">bir havuç.</span></span><span lang="en"><span class="l">Two ways,</span> <span class="l">one carrot.</span></span></h2>
-      <div class="carrot-slot modes-slot" data-carrot="modes" aria-hidden="true"></div>
-    </div>
-    <div class="modes-grid">
-      <article class="mode-card solo-card" data-reveal>
-        <div class="scene solo" data-track="solo" role="img" aria-label="Tek oyuncu: tavşan taşlardan geçip havuca zıplıyor" data-aria-tr="Tek oyuncu: tavşan taşlardan geçip havuca zıplıyor" data-aria-en="One player: the bunny hops across the stones to the carrot">
-  <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
-  <svg class="cloud c2" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
-  <div class="grass-strip"></div>
-  <div class="track">
-    <i class="stone" style="left:9.0%"></i><i class="stone" style="left:20.5%"></i><i class="stone" style="left:32.0%"></i><i class="stone" style="left:43.5%"></i><i class="stone" style="left:55.0%"></i><i class="stone" style="left:66.5%"></i><i class="stone" style="left:78.0%"></i>
-    <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
-    <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg>
-  </div>
-</div>
-        <h3><span lang="tr">Tek oyuncu</span><span lang="en">One player</span></h3>
-        <p><span lang="tr">Kendi hızında oyna. Konuları ve havuca kaç adım olacağını sen seç.</span><span lang="en">Play at your own pace. You choose the topics and how many steps to the carrot.</span></p>
-      </article>
-      <article class="mode-card versus-card" data-reveal>
-        <div class="scene versus" role="img" aria-label="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-tr="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-en="Two players: a blue and a red bunny race on a split screen">
-    <div class="half blue" data-track="blue">
-      <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
-      <div class="grass-strip"></div>
-      <span class="tag"><i></i><span lang="tr">Mavi</span><span lang="en">Blue</span></span>
-      <div class="track">
-        <i class="stone" style="left:12%"></i><i class="stone" style="left:27%"></i><i class="stone" style="left:42%"></i><i class="stone" style="left:57%"></i><i class="stone" style="left:72%"></i>
-        <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
-        <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play-m"/></svg>
+    <!-- 03 · der / die / das tüneli -->
+    <section class="tunnel" id="s-tunnel" data-name-tr="Der, die, das" data-name-en="Der, die, das" aria-labelledby="tunnel-h">
+      <div class="stage" id="stage">
+        <div class="room" id="room" lang="de" aria-hidden="true">
+          <div class="wall" data-wall="left"></div>
+          <div class="wall" data-wall="right"></div>
+          <div class="wall" data-wall="top"></div>
+          <div class="wall" data-wall="bottom"></div>
+        </div>
+        <div class="tunnel-copy">
+          <div class="box" id="tunnel-box">
+            <h2 id="tunnel-h" lang="de"><span class="w-der">der</span> · <span class="w-die">die</span> · <span class="w-das">das</span>?</h2>
+            <p>
+              <span lang="tr">Her resimde üç cevap var. Doğrusunu seç, tavşan bir taş ilerlesin. Yanlışta bir taş geri.</span>
+              <span lang="en">Every picture has three answers. Pick the right one and the bunny moves a stone ahead. A wrong one sends it back.</span>
+            </p>
+            <span class="num"><span lang="tr">74 kelime · 5 konu</span><span lang="en">74 words · 5 topics</span></span>
+          </div>
+        </div>
+        <div class="carrot-slot tunnel-slot" data-carrot="tunnel" aria-hidden="true"></div>
       </div>
-    </div>
-    <div class="half red" data-track="red">
-      <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
-      <div class="grass-strip"></div>
-      <span class="tag"><i></i><span lang="tr">Kırmızı</span><span lang="en">Red</span></span>
-      <div class="track">
-        <i class="stone" style="left:12%"></i><i class="stone" style="left:27%"></i><i class="stone" style="left:42%"></i><i class="stone" style="left:57%"></i><i class="stone" style="left:72%"></i>
-        <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
-        <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play-m"/></svg>
-      </div>
-    </div>
-  </div>
-        <h3><span lang="tr">İki oyuncu</span><span lang="en">Two players</span></h3>
-        <p><span lang="tr">Ekran ikiye bölünür: mavi solda, kırmızı sağda. Herkesin kendi soruları ve kendi düğmeleri var. Havuca ilk varan kazanır.</span><span lang="en">The screen splits in two: blue on the left, red on the right. Each player has their own questions and their own buttons. First to the carrot wins.</span></p>
-      </article>
-    </div>
-  </section>
+    </section>
 
-  <!-- 07 · Sorular -->
-  <section class="faq" id="s-faq" data-name-tr="Sorular" data-name-en="Questions" aria-labelledby="faq-h">
-    <div class="faq-head">
-      <h2 class="claim-xl" id="faq-h" data-reveal><span lang="tr">Sık sorulanlar</span><span lang="en">Questions</span></h2>
-      <div class="carrot-slot faq-slot" data-carrot="faq" aria-hidden="true"></div>
-    </div>
-    <div class="faq-list" id="faq-list">
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q1" aria-expanded="false" aria-controls="faq-a1"><span class="q-text"><span lang="tr">Ücretsiz mi?</span><span lang="en">Is it free?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1"><div class="faq-a-in"><p><span lang="tr">Evet, tamamen ücretsiz. Kaynak kodu <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a>’da.</span><span lang="en">Yes, completely free. The source code is on <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a>.</span></p></div></div>
+    <!-- 04 · Konular: ring-binder kitap -->
+    <section class="book-sec" id="s-topics" data-name-tr="Konular" data-name-en="Topics" aria-labelledby="topics-h">
+      <header class="sec-head">
+        <div class="sec-title">
+          <p class="eyebrow">04 · <span lang="tr">Konular</span><span lang="en">Topics</span></p>
+          <h2 class="claim-xl sm" id="topics-h">
+            <span lang="tr">Beş konu, 74 kelime.</span>
+            <span lang="en">Five topics, 74 words.</span>
+          </h2>
+          <div class="carrot-slot topics-slot" data-carrot="topics" aria-hidden="true"></div>
+        </div>
+        <div class="stepper">
+          <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">05</span></p>
+          <div class="line" aria-hidden="true"><i></i></div>
+          <div class="rbtns">
+            <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div class="book-stage">
+        <div class="book" id="book">
+          <div class="stack l" aria-hidden="true"></div>
+          <div class="stack r" aria-hidden="true">
+            <div class="pg pg-text" style="--tc:var(--sun);--tl:var(--sun-lip)">
+              <div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-colors"/></svg></div>
+              <div class="tx">
+                <span class="no">05</span>
+                <h3><span lang="tr">Renkler</span><span lang="en">Colors</span></h3>
+                <p class="cnt"><span lang="tr">10 kelime</span><span lang="en">10 words</span></p>
+                <ul class="words chips">
+                  <li lang="de" class="chipw c-b1">Blau</li>
+                  <li lang="de" class="chipw c-sun">Gelb</li>
+                  <li lang="de" class="chipw c-b2">Grün</li>
+                  <li lang="de" class="chipw c-b4">Rot</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="sheet" data-k="4">
+            <div class="face front" aria-hidden="true">
+              <div class="pg pg-text" style="--tc:var(--grass);--tl:var(--grass-lip)">
+                <div class="mob-ill" aria-hidden="true">
+                  <svg viewBox="0 0 240 240"><use href="#ill-animals"/></svg>
+                </div>
+                <div class="tx">
+                  <span class="no">04</span>
+                  <h3><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></h3>
+                  <p class="cnt"><span lang="tr">10 kelime</span><span lang="en">10 words</span></p>
+                  <ul class="words">
+                    <li lang="de"><span class="art der">der</span> Hund</li>
+                    <li lang="de"><span class="art die">die</span> Katze</li>
+                    <li lang="de"><span class="art das">das</span> Pferd</li>
+                    <li lang="de"><span class="art der">der</span> Vogel</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="face back" aria-hidden="true">
+              <div class="pg pg-ill" style="--tc:var(--sun);--tl:var(--sun-lip)">
+                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-colors"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="sheet" data-k="3">
+            <div class="face front" aria-hidden="true">
+              <div class="pg pg-text" style="--tc:var(--sky);--tl:var(--sky-lip)">
+                <div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-jobs"/></svg></div>
+                <div class="tx">
+                  <span class="no">03</span>
+                  <h3><span lang="tr">Meslekler</span><span lang="en">Jobs</span></h3>
+                  <p class="cnt"><span lang="tr">9 kelime</span><span lang="en">9 words</span></p>
+                  <ul class="words">
+                    <li lang="de"><span class="art der">der</span> Koch</li>
+                    <li lang="de"><span class="art der">der</span> Pilot</li>
+                    <li lang="de"><span class="art die">die</span> Lehrerin</li>
+                    <li lang="de"><span class="art die">die</span> Kellnerin</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="face back" aria-hidden="true">
+              <div class="pg pg-ill" style="--tc:var(--grass);--tl:var(--grass-lip)">
+                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-animals"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="sheet" data-k="2">
+            <div class="face front" aria-hidden="true">
+              <div class="pg pg-text" style="--tc:var(--orange);--tl:var(--orange-lip)">
+                <div class="mob-ill" aria-hidden="true"><svg viewBox="0 0 240 240"><use href="#ill-food"/></svg></div>
+                <div class="tx">
+                  <span class="no">02</span>
+                  <h3><span lang="tr">Yiyecekler</span><span lang="en">Food</span></h3>
+                  <p class="cnt"><span lang="tr">26 kelime</span><span lang="en">26 words</span></p>
+                  <ul class="words">
+                    <li lang="de"><span class="art das">das</span> Brot</li>
+                    <li lang="de"><span class="art das">das</span> Ei</li>
+                    <li lang="de"><span class="art der">der</span> Apfel</li>
+                    <li lang="de"><span class="art der">der</span> Kuchen</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="face back" aria-hidden="true">
+              <div class="pg pg-ill" style="--tc:var(--sky);--tl:var(--sky-lip)">
+                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-jobs"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="sheet" data-k="1">
+            <div class="face front" aria-hidden="true">
+              <div class="pg pg-text" style="--tc:var(--coral);--tl:var(--coral-lip)">
+                <div class="mob-ill" aria-hidden="true">
+                  <svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg>
+                </div>
+                <div class="tx">
+                  <span class="no">01</span>
+                  <h3><span lang="tr">Giysiler</span><span lang="en">Clothes</span></h3>
+                  <p class="cnt"><span lang="tr">19 kelime</span><span lang="en">19 words</span></p>
+                  <ul class="words">
+                    <li lang="de"><span class="art der">der</span> Hut</li>
+                    <li lang="de"><span class="art der">der</span> Pullover</li>
+                    <li lang="de"><span class="art der">der</span> Handschuh</li>
+                    <li lang="de"><span class="art das">das</span> T-Shirt</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="face back" aria-hidden="true">
+              <div class="pg pg-ill" style="--tc:var(--orange);--tl:var(--orange-lip)">
+                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-food"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="sheet cover" data-k="0">
+            <div class="face front cov-front" aria-hidden="true">
+              <div class="peek" style="--tc:var(--coral)">
+                <svg viewBox="0 0 240 240"><use href="#ill-clothes"/></svg>
+              </div>
+              <svg class="frame" viewBox="0 0 520 551" preserveAspectRatio="none" focusable="false">
+                <path fill-rule="evenodd" style="fill:var(--orange)" d="M0 0 H496 Q520 0 520 24 V527 Q520 551 496 551 H0 Z M70 112 H450 Q484 112 484 146 V300 Q484 334 450 334 H70 Q36 334 36 300 V146 Q36 112 70 112 Z"/>
+                <path d="M70 112 H450 Q484 112 484 146 V300 Q484 334 450 334 H70 Q36 334 36 300 V146 Q36 112 70 112 Z" fill="none" style="stroke:var(--orange-lip)" stroke-width="7"/>
+              </svg>
+              <span class="cov-brand">HOPPEL</span>
+              <h3 class="cov-title"><span lang="tr">Konular</span><span lang="en">Topics</span></h3>
+              <span class="cov-range">01 — 05</span>
+            </div>
+            <div class="face back inside" aria-hidden="true">
+              <div class="pg pg-ill" style="--tc:var(--coral);--tl:var(--coral-lip)">
+                <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#ill-clothes"/></svg>
+              </div>
+            </div>
+          </div>
+          <i class="ring" style="top:12%"></i>
+          <i class="ring" style="top:37%"></i>
+          <i class="ring" style="top:63%"></i>
+          <i class="ring" style="top:88%"></i>
+          <div class="tabs" role="group" data-aria-tr="Konular" data-aria-en="Topics" aria-label="Konular">
+            <button class="tab" type="button" data-step="1" style="--tc:var(--coral);--tl:var(--coral-lip)"><span class="tn" aria-hidden="true">01</span><span class="tl"><span lang="tr">Giysiler</span><span lang="en">Clothes</span></span></button>
+            <button class="tab" type="button" data-step="2" style="--tc:var(--orange);--tl:var(--orange-lip)"><span class="tn" aria-hidden="true">02</span><span class="tl"><span lang="tr">Yiyecekler</span><span lang="en">Food</span></span></button>
+            <button class="tab" type="button" data-step="3" style="--tc:var(--sky);--tl:var(--sky-lip)"><span class="tn" aria-hidden="true">03</span><span class="tl"><span lang="tr">Meslekler</span><span lang="en">Jobs</span></span></button>
+            <button class="tab" type="button" data-step="4" style="--tc:var(--grass);--tl:var(--grass-lip)"><span class="tn" aria-hidden="true">04</span><span class="tl"><span lang="tr">Hayvanlar</span><span lang="en">Animals</span></span></button>
+            <button class="tab" type="button" data-step="5" style="--tc:var(--sun);--tl:var(--sun-lip)"><span class="tn" aria-hidden="true">05</span><span class="tl"><span lang="tr">Renkler</span><span lang="en">Colors</span></span></button>
+          </div>
+        </div>
       </div>
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q2" aria-expanded="false" aria-controls="faq-a2"><span class="q-text"><span lang="tr">Bluetooth düğmeler şart mı?</span><span lang="en">Do I need the Bluetooth buttons?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2"><div class="faq-a-in"><p><span lang="tr">Hayır. Fareyle, dokunmatik ekranla ya da klavyeyle de oynanır: mavi oyuncu <kbd class="k-b">1</kbd><kbd class="k-b">2</kbd><kbd class="k-b">3</kbd>, kırmızı oyuncu <kbd class="k-r">4</kbd><kbd class="k-r">5</kbd><kbd class="k-r">6</kbd>.</span><span lang="en">No. You can also play with a mouse, a touch screen or the keyboard: blue player <kbd class="k-b">1</kbd><kbd class="k-b">2</kbd><kbd class="k-b">3</kbd>, red player <kbd class="k-r">4</kbd><kbd class="k-r">5</kbd><kbd class="k-r">6</kbd>.</span></p></div></div>
-      </div>
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-a3"><span class="q-text"><span lang="tr">Düğmeler nasıl bağlanır?</span><span lang="en">How do the buttons connect?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3"><div class="faq-a-in"><p><span lang="tr">Düğmeleri bir kez Windows’un Bluetooth ayarlarından eşle. Windows onları klavye olarak görür, oyunda ayrıca bağlantı adımı yoktur. Düğmelerin başka tuşlar gönderiyorsa Ayarlar › Düğmeleri tanıt ile her düğmeye bas, oyun kaydeder (vazgeçmek için Esc).</span><span lang="en">Pair the buttons once in Windows Bluetooth settings. Windows sees them as a keyboard, so there is no connect step in the game. If your buttons send other keys, go to Settings › Set up buttons and press each one; the game remembers them (Esc cancels).</span></p></div></div>
-      </div>
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q4" aria-expanded="false" aria-controls="faq-a4"><span class="q-text"><span lang="tr">Hangi dilde?</span><span lang="en">What language is it in?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4"><div class="faq-a-in"><p><span lang="tr">Menüler Türkçe ve İngilizce. Öğrettiği kelimeler Almanca.</span><span lang="en">The menus are in Turkish and English. The words it teaches are German.</span></p></div></div>
-      </div>
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q5" aria-expanded="false" aria-controls="faq-a5"><span class="q-text"><span lang="tr">Sistem gereksinimleri neler?</span><span lang="en">What does it need?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5"><div class="faq-a-in"><p><span lang="tr">64 bit Windows 10 veya 11 ve Microsoft Edge WebView2 (çoğu bilgisayarda zaten kurulu; değilse <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">buradan</a> indir). İndirme: Hoppel.exe, 68 MB.</span><span lang="en">64-bit Windows 10 or 11 and Microsoft Edge WebView2 (already on most PCs; if not, get it <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">here</a>). Download: Hoppel.exe, 68 MB.</span></p></div></div>
-      </div>
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q6" aria-expanded="false" aria-controls="faq-a6"><span class="q-text"><span lang="tr">Kurulum gerekiyor mu?</span><span lang="en">Do I have to install it?</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-q6"><div class="faq-a-in"><p><span lang="tr">Hayır. Kurulum yok, tek dosya: indir ve çift tıkla. İlk açılış birkaç saniye sürer.</span><span lang="en">No. There is no installer, just one file: download it and double-click. The first launch takes a few seconds.</span></p></div></div>
-      </div>
-      <div class="faq-item" data-reveal>
-        <h3><button class="faq-q" type="button" id="faq-q7" aria-expanded="false" aria-controls="faq-a7"><span class="q-text"><span lang="tr">Windows bir uyarı gösterdi.</span><span lang="en">Windows showed a warning.</span></span><span class="plus" aria-hidden="true"></span></button></h3>
-        <div class="faq-a" id="faq-a7" role="region" aria-labelledby="faq-q7"><div class="faq-a-in"><p><span lang="tr">“Windows kişisel bilgisayarınızı korudu” penceresinde <b>Ek bilgi</b>, sonra <b>Yine de çalıştır</b>’a tıkla. Uygulama imzasız olduğu için bu uyarı çıkar.</span><span lang="en">In the “Windows protected your PC” window, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app isn’t signed.</span></p></div></div>
-      </div>
-    </div>
-  </section>
+      <ul class="soon">
+        <li class="soon-l"><span lang="tr">Yakında</span><span lang="en">Coming soon</span></li>
+        <li><span lang="tr">Eşyalar</span><span lang="en">Things</span></li>
+        <li><span lang="tr">Tarihler</span><span lang="en">Dates</span></li>
+        <li><span lang="tr">Sayılar</span><span lang="en">Numbers</span></li>
+        <li><span lang="tr">Araçlar</span><span lang="en">Vehicles</span></li>
+        <li><span lang="tr">Mobilyalar</span><span lang="en">Furniture</span></li>
+        <li><span lang="tr">Sıfatlar</span><span lang="en">Adjectives</span></li>
+      </ul>
+      <ul class="sr-only">
+        <li><span lang="tr">Giysiler: 19 kelime</span><span lang="en">Clothes: 19 words</span>, <span lang="de">der Hut</span>, <span lang="de">der Pullover</span>, <span lang="de">der Handschuh</span>, <span lang="de">das T-Shirt</span></li>
+        <li><span lang="tr">Yiyecekler: 26 kelime</span><span lang="en">Food: 26 words</span>, <span lang="de">das Brot</span>, <span lang="de">das Ei</span>, <span lang="de">der Apfel</span>, <span lang="de">der Kuchen</span></li>
+        <li><span lang="tr">Meslekler: 9 kelime</span><span lang="en">Jobs: 9 words</span>, <span lang="de">der Koch</span>, <span lang="de">der Pilot</span>, <span lang="de">die Lehrerin</span>, <span lang="de">die Kellnerin</span></li>
+        <li><span lang="tr">Hayvanlar: 10 kelime</span><span lang="en">Animals: 10 words</span>, <span lang="de">der Hund</span>, <span lang="de">die Katze</span>, <span lang="de">das Pferd</span>, <span lang="de">der Vogel</span></li>
+        <li><span lang="tr">Renkler: 10 kelime</span><span lang="en">Colors: 10 words</span>, <span lang="de">Blau</span>, <span lang="de">Gelb</span>, <span lang="de">Grün</span>, <span lang="de">Rot</span></li>
+      </ul>
+    </section>
 
-  <!-- 08 · Dalga + İndir -->
-  <div class="wave" id="wave" aria-hidden="true">
+    <!-- 05 · Nasıl oynanır -->
+    <section class="quotes" id="s-how" data-name-tr="Nasıl oynanır" data-name-en="How to play" aria-labelledby="how-h">
+      <header class="sec-head">
+        <div class="sec-title">
+          <h2 class="eyebrow" id="how-h">05 · <span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></h2>
+        </div>
+        <div class="stepper">
+          <div class="carrot-slot how-slot" data-carrot="how" aria-hidden="true"></div>
+          <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">04</span></p>
+          <div class="line" aria-hidden="true"><i></i></div>
+          <div class="rbtns">
+            <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div class="q-stage">
+        <ol class="q-list">
+          <li class="q-item">
+            <p class="statement">
+              <span lang="tr">Düğmeleri bir kez Windows’un Bluetooth ayarlarından eşle. Klavye gibi çalışırlar; oyunda bağlantı adımı yok.</span>
+              <span lang="en">Pair the buttons once in Windows Bluetooth settings. They act as a keyboard, so the game has no connect step.</span>
+            </p>
+            <div class="who">
+              <span class="av av-btns" aria-hidden="true"><i class="d1"></i><i class="d4"></i></span>
+              <span class="who-t">
+                <b><span lang="tr">Düğmeler</span><span lang="en">The buttons</span></b>
+                <span><span lang="tr">Varsayılan: mavi 1–3, kırmızı 4–6 · Ayarlar › Düğmeleri tanıt</span><span lang="en">Default: blue 1–3, red 4–6 · Settings › Set up buttons</span></span>
+              </span>
+            </div>
+          </li>
+          <li class="q-item">
+            <p class="statement">
+              <span lang="tr">Tek oyuncu mu, iki oyuncu mu? Birini seç.</span>
+              <span lang="en">One player or two players? Pick one.</span>
+            </p>
+            <div class="who">
+              <span class="av av-sky" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span>
+              <span class="who-t">
+                <b><span lang="tr">Oyun türü</span><span lang="en">Mode</span></b>
+                <span><span lang="tr">İkide ekran ikiye bölünür</span><span lang="en">With two, the screen splits in half</span></span>
+              </span>
+            </div>
+          </li>
+          <li class="q-item">
+            <p class="statement">
+              <span lang="tr">Konuları seç, sonra havuca kaç adım olacağını.</span>
+              <span lang="en">Pick the topics, then how many steps to the carrot.</span>
+            </p>
+            <div class="who">
+              <span class="av av-butter" aria-hidden="true">
+                <svg viewBox="0 0 90 140"><use href="#carrot"/></svg>
+              </span>
+              <span class="who-t">
+                <b><span lang="tr">Konular ve adımlar</span><span lang="en">Topics and steps</span></b>
+                <span><span lang="tr">5 ile 30 adım arası</span><span lang="en">Between 5 and 30 steps</span></span>
+              </span>
+            </div>
+          </li>
+          <li class="q-item">
+            <p class="statement">
+              <span lang="tr">Her doğru cevap tavşanı bir taş ileri, her yanlış bir taş geri götürür. Havuca ilk varan kazanır.</span>
+              <span lang="en">Each right answer moves the bunny one stone forward, each wrong one sends it one back. First to the carrot wins.</span>
+            </p>
+            <div class="who">
+              <span class="av av-grass" aria-hidden="true">
+                <svg viewBox="0 0 200 252"><use href="#b-happy"/></svg>
+              </span>
+              <span class="who-t">
+                <b><span lang="tr">Kazanmak</span><span lang="en">Winning</span></b>
+                <span><span lang="tr">Yanlışta doğru cevap hep gösterilir</span><span lang="en">After a wrong answer the right one is always shown</span></span>
+              </span>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Yorumlar: main.js içindeki reviews dizisi boşken hiçbir şey çizilmez / nothing renders while the array is empty -->
+    <template id="tpl-reviews">
+      <section class="quotes" id="s-reviews" data-name-tr="Yorumlar" data-name-en="Reviews" aria-labelledby="reviews-h">
+        <header class="sec-head">
+          <div class="sec-title">
+            <h2 class="eyebrow" id="reviews-h"><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></h2>
+          </div>
+          <div class="stepper">
+            <p class="count" aria-hidden="true"><b class="cur">01</b><span class="dash"> — </span><span class="tot">01</span></p>
+            <div class="line" aria-hidden="true"><i></i></div>
+            <div class="rbtns">
+              <button class="rbtn prev" type="button" data-aria-tr="Önceki" data-aria-en="Previous" aria-label="Önceki">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="rbtn next" type="button" data-aria-tr="Sonraki" data-aria-en="Next" aria-label="Sonraki">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="q-stage"><ol class="q-list"></ol></div>
+      </section>
+    </template>
+
+    <!-- 06 · Oyun türleri -->
+    <section class="modes" id="s-modes" data-name-tr="Oyun türleri" data-name-en="Ways to play" aria-labelledby="modes-h">
+      <div class="modes-head">
+        <h2 class="claim-xl" id="modes-h">
+          <span lang="tr"><span class="l">İki yol,</span> <span class="l">bir havuç.</span></span>
+          <span lang="en"><span class="l">Two ways,</span> <span class="l">one carrot.</span></span>
+        </h2>
+        <div class="carrot-slot modes-slot" data-carrot="modes" aria-hidden="true"></div>
+      </div>
+      <div class="modes-grid">
+        <article class="mode-card solo-card" data-reveal>
+          <div class="scene solo" data-track="solo" role="img" aria-label="Tek oyuncu: tavşan taşlardan geçip havuca zıplıyor" data-aria-tr="Tek oyuncu: tavşan taşlardan geçip havuca zıplıyor" data-aria-en="One player: the bunny hops across the stones to the carrot">
+            <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+            <svg class="cloud c2" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+            <div class="grass-strip"></div>
+            <div class="track">
+              <i class="stone" style="left:9.0%"></i>
+              <i class="stone" style="left:20.5%"></i>
+              <i class="stone" style="left:32.0%"></i>
+              <i class="stone" style="left:43.5%"></i>
+              <i class="stone" style="left:55.0%"></i>
+              <i class="stone" style="left:66.5%"></i>
+              <i class="stone" style="left:78.0%"></i>
+              <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+              <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg>
+            </div>
+          </div>
+          <h3><span lang="tr">Tek oyuncu</span><span lang="en">One player</span></h3>
+          <p>
+            <span lang="tr">Kendi hızında oyna. Konuları ve havuca kaç adım olacağını sen seç.</span>
+            <span lang="en">Play at your own pace. You choose the topics and how many steps to the carrot.</span>
+          </p>
+        </article>
+        <article class="mode-card versus-card" data-reveal>
+          <div class="scene versus" role="img" aria-label="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-tr="İki oyuncu: bölünmüş ekranda mavi ve kırmızı tavşan yarışıyor" data-aria-en="Two players: a blue and a red bunny race on a split screen">
+            <div class="half blue" data-track="blue">
+              <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+              <div class="grass-strip"></div>
+              <span class="tag"><i></i><span lang="tr">Mavi</span><span lang="en">Blue</span></span>
+              <div class="track">
+                <i class="stone" style="left:12%"></i>
+                <i class="stone" style="left:27%"></i>
+                <i class="stone" style="left:42%"></i>
+                <i class="stone" style="left:57%"></i>
+                <i class="stone" style="left:72%"></i>
+                <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+                <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play-m"/></svg>
+              </div>
+            </div>
+            <div class="half red" data-track="red">
+              <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+              <div class="grass-strip"></div>
+              <span class="tag"><i></i><span lang="tr">Kırmızı</span><span lang="en">Red</span></span>
+              <div class="track">
+                <i class="stone" style="left:12%"></i>
+                <i class="stone" style="left:27%"></i>
+                <i class="stone" style="left:42%"></i>
+                <i class="stone" style="left:57%"></i>
+                <i class="stone" style="left:72%"></i>
+                <svg class="goal" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+                <svg class="hopper" viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play-m"/></svg>
+              </div>
+            </div>
+          </div>
+          <h3><span lang="tr">İki oyuncu</span><span lang="en">Two players</span></h3>
+          <p>
+            <span lang="tr">Ekran ikiye bölünür: mavi solda, kırmızı sağda. Herkesin kendi soruları ve kendi düğmeleri var. Havuca ilk varan kazanır.</span>
+            <span lang="en">The screen splits in two: blue on the left, red on the right. Each player has their own questions and their own buttons. First to the carrot wins.</span>
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 07 · Sorular -->
+    <section class="faq" id="s-faq" data-name-tr="Sorular" data-name-en="Questions" aria-labelledby="faq-h">
+      <div class="faq-head">
+        <h2 class="claim-xl" id="faq-h" data-reveal>
+          <span lang="tr">Sık sorulanlar</span>
+          <span lang="en">Questions</span>
+        </h2>
+        <div class="carrot-slot faq-slot" data-carrot="faq" aria-hidden="true"></div>
+      </div>
+      <div class="faq-list" id="faq-list">
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q1" aria-expanded="false" aria-controls="faq-a1">
+              <span class="q-text"><span lang="tr">Ücretsiz mi?</span><span lang="en">Is it free?</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">Evet, tamamen ücretsiz. Kaynak kodu <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a>’da.</span>
+                <span lang="en">Yes, completely free. The source code is on <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a>.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q2" aria-expanded="false" aria-controls="faq-a2">
+              <span class="q-text"><span lang="tr">Bluetooth düğmeler şart mı?</span><span lang="en">Do I need the Bluetooth buttons?</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">Hayır. Fareyle, dokunmatik ekranla ya da klavyeyle de oynanır: mavi oyuncu <kbd class="k-b">1</kbd><kbd class="k-b">2</kbd><kbd class="k-b">3</kbd>, kırmızı oyuncu <kbd class="k-r">4</kbd><kbd class="k-r">5</kbd><kbd class="k-r">6</kbd>.</span>
+                <span lang="en">No. You can also play with a mouse, a touch screen or the keyboard: blue player <kbd class="k-b">1</kbd><kbd class="k-b">2</kbd><kbd class="k-b">3</kbd>, red player <kbd class="k-r">4</kbd><kbd class="k-r">5</kbd><kbd class="k-r">6</kbd>.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-a3">
+              <span class="q-text"><span lang="tr">Düğmeler nasıl bağlanır?</span><span lang="en">How do the buttons connect?</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">Düğmeleri bir kez Windows’un Bluetooth ayarlarından eşle. Windows onları klavye olarak görür, oyunda ayrıca bağlantı adımı yoktur. Düğmelerin başka tuşlar gönderiyorsa Ayarlar › Düğmeleri tanıt ile her düğmeye bas, oyun kaydeder (vazgeçmek için Esc).</span>
+                <span lang="en">Pair the buttons once in Windows Bluetooth settings. Windows sees them as a keyboard, so there is no connect step in the game. If your buttons send other keys, go to Settings › Set up buttons and press each one; the game remembers them (Esc cancels).</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q4" aria-expanded="false" aria-controls="faq-a4">
+              <span class="q-text"><span lang="tr">Hangi dilde?</span><span lang="en">What language is it in?</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">Menüler Türkçe ve İngilizce. Öğrettiği kelimeler Almanca.</span>
+                <span lang="en">The menus are in Turkish and English. The words it teaches are German.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q5" aria-expanded="false" aria-controls="faq-a5">
+              <span class="q-text"><span lang="tr">Sistem gereksinimleri neler?</span><span lang="en">What does it need?</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">64 bit Windows 10 veya 11 ve Microsoft Edge WebView2 (çoğu bilgisayarda zaten kurulu; değilse <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">buradan</a> indir). İndirme: Hoppel.exe, 68 MB.</span>
+                <span lang="en">64-bit Windows 10 or 11 and Microsoft Edge WebView2 (already on most PCs; if not, get it <a href="https://developer.microsoft.com/microsoft-edge/webview2/" rel="noopener">here</a>). Download: Hoppel.exe, 68 MB.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q6" aria-expanded="false" aria-controls="faq-a6">
+              <span class="q-text"><span lang="tr">Kurulum gerekiyor mu?</span><span lang="en">Do I have to install it?</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-q6">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">Hayır. Kurulum yok, tek dosya: indir ve çift tıkla. İlk açılış birkaç saniye sürer.</span>
+                <span lang="en">No. There is no installer, just one file: download it and double-click. The first launch takes a few seconds.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="faq-item" data-reveal>
+          <h3>
+            <button class="faq-q" type="button" id="faq-q7" aria-expanded="false" aria-controls="faq-a7">
+              <span class="q-text"><span lang="tr">Windows bir uyarı gösterdi.</span><span lang="en">Windows showed a warning.</span></span>
+              <span class="plus" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <div class="faq-a" id="faq-a7" role="region" aria-labelledby="faq-q7">
+            <div class="faq-a-in">
+              <p>
+                <span lang="tr">“Windows kişisel bilgisayarınızı korudu” penceresinde <b>Ek bilgi</b>, sonra <b>Yine de çalıştır</b>’a tıkla. Uygulama imzasız olduğu için bu uyarı çıkar.</span>
+                <span lang="en">In the “Windows protected your PC” window, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app isn’t signed.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 · Dalga + İndir -->
+    <div class="wave" id="wave" aria-hidden="true">
     <svg class="w-back" viewBox="0 0 2880 160" preserveAspectRatio="none" focusable="false"><path d="M0 70 Q180 10 360 70 T720 70 T1080 70 T1440 70 T1800 70 T2160 70 T2520 70 T2880 70 V160 H0 Z"/></svg>
     <svg class="w-front" viewBox="0 0 2880 160" preserveAspectRatio="none" focusable="false"><path d="M0 96 Q180 36 360 96 T720 96 T1080 96 T1440 96 T1800 96 T2160 96 T2520 96 T2880 96 V160 H0 Z"/></svg>
   </div>
-  <section class="close" id="s-close" data-name-tr="İndir" data-name-en="Download" aria-labelledby="close-h">
-    <div class="close-in">
-      <h2 id="close-h" data-reveal><span lang="tr">Sıra sende.</span><span lang="en">Your turn.</span></h2>
-      <p class="lede"><span lang="tr">Ücretsiz indir, projeksiyona bağla, düğmeleri dağıt.</span><span lang="en">Download it free, plug in the projector, hand out the buttons.</span></p>
-      <div class="close-row">
-        <a class="btn dark" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg><span lang="tr">Windows için indir</span><span lang="en">Download for Windows</span></a>
-        <div class="catch" id="catch-bunny" aria-hidden="true">
-          <svg viewBox="0 0 200 252"><use href="#b-play"/></svg>
-          <div class="carrot-slot catch-slot" data-carrot="close"></div>
+    <section class="close" id="s-close" data-name-tr="İndir" data-name-en="Download" aria-labelledby="close-h">
+      <div class="close-in">
+        <h2 id="close-h" data-reveal><span lang="tr">Sıra sende.</span><span lang="en">Your turn.</span></h2>
+        <p class="lede">
+          <span lang="tr">Ücretsiz indir, projeksiyona bağla, düğmeleri dağıt.</span>
+          <span lang="en">Download it free, plug in the projector, hand out the buttons.</span>
+        </p>
+        <div class="close-row">
+          <a class="btn dark" href="https://github.com/DemoTost/Almanca-Proje/releases/latest/download/Hoppel.exe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>
+            <span lang="tr">Windows için indir</span>
+            <span lang="en">Download for Windows</span>
+          </a>
+          <div class="catch" id="catch-bunny" aria-hidden="true">
+            <svg viewBox="0 0 200 252"><use href="#b-play"/></svg>
+            <div class="carrot-slot catch-slot" data-carrot="close"></div>
+          </div>
         </div>
+        <ul class="facts"><li>Hoppel.exe · 68 MB</li><li>Windows 10 / 11</li></ul>
       </div>
-      <ul class="facts"><li>Hoppel.exe · 68 MB</li><li>Windows 10 / 11</li></ul>
-    </div>
-  </section>
-</main>
-
-<footer class="foot">
-  <svg class="foot-carrot" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
-  <p>Hoppel · <span lang="tr">Almanca kelime oyunu</span><span lang="en">a German word game</span> · <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a></p>
-</footer>
-
-<nav class="menu" id="menu" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
-  <ol>
-    <li><a href="#s-start"><small>01</small><span lang="tr">Başlangıç</span><span lang="en">Start</span></a></li>
-    <li><a href="#s-shots"><small>02</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a></li>
-    <li><a href="#s-tunnel"><small>03</small><span lang="de">Der, die, das</span></a></li>
-    <li><a href="#s-topics"><small>04</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
-    <li><a href="#s-how"><small>05</small><span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></a></li>
-    <li><a href="#s-modes"><small>06</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a></li>
-    <li><a href="#s-faq"><small>07</small><span lang="tr">Sorular</span><span lang="en">Questions</span></a></li>
-    <li><a href="#s-close"><small>08</small><span lang="tr">İndir</span><span lang="en">Download</span></a></li>
-  </ol>
-</nav>
-<div class="dock" id="dock">
-  <span class="me" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span>
-  <span class="where"><small><span lang="tr">Şu an buradasın</span><span lang="en">You are here</span></small><b id="where">Başlangıç</b></span>
-  <button class="sw" id="night" type="button" aria-pressed="false" data-aria-tr="Gece modu" data-aria-en="Night mode" aria-label="Gece modu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle id="sun-core" cx="12" cy="12" r="5" fill="#FFC93C"/><g id="sun-rays" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg></button>
-  <button id="lang" type="button" data-aria-tr="Dili değiştir: English" data-aria-en="Switch language: Türkçe" aria-label="Dili değiştir: English">EN</button>
-  <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span lang="tr">Menü</span><span lang="en">Menu</span></button>
-</div>
-
+    </section>
+  </main>
+  <footer class="foot">
+    <svg class="foot-carrot" viewBox="0 0 90 140" aria-hidden="true"><use href="#carrot"/></svg>
+    <p>Hoppel · <span lang="tr">Almanca kelime oyunu</span><span lang="en">a German word game</span> · <a href="https://github.com/DemoTost/Almanca-Proje" rel="noopener">GitHub</a></p>
+  </footer>
+  <nav class="menu" id="menu" aria-label="Menü" data-aria-tr="Menü" data-aria-en="Menu">
+    <ol>
+      <li><a href="#s-start"><small>01</small><span lang="tr">Başlangıç</span><span lang="en">Start</span></a></li>
+      <li>
+        <a href="#s-shots"><small>02</small><span lang="tr">Oyundan kareler</span><span lang="en">Inside the game</span></a>
+      </li>
+      <li><a href="#s-tunnel"><small>03</small><span lang="de">Der, die, das</span></a></li>
+      <li><a href="#s-topics"><small>04</small><span lang="tr">Konular</span><span lang="en">Topics</span></a></li>
+      <li>
+        <a href="#s-how"><small>05</small><span lang="tr">Nasıl oynanır</span><span lang="en">How to play</span></a>
+      </li>
+      <li>
+        <a href="#s-modes"><small>06</small><span lang="tr">Oyun türleri</span><span lang="en">Ways to play</span></a>
+      </li>
+      <li><a href="#s-faq"><small>07</small><span lang="tr">Sorular</span><span lang="en">Questions</span></a></li>
+      <li><a href="#s-close"><small>08</small><span lang="tr">İndir</span><span lang="en">Download</span></a></li>
+    </ol>
+  </nav>
+  <div class="dock" id="dock">
+    <span class="me" aria-hidden="true"><svg viewBox="0 0 200 252"><use href="#b-play"/></svg></span>
+    <span class="where">
+      <small><span lang="tr">Şu an buradasın</span><span lang="en">You are here</span></small>
+      <b id="where">Başlangıç</b>
+    </span>
+    <button class="sw" id="night" type="button" aria-pressed="false" data-aria-tr="Gece modu" data-aria-en="Night mode" aria-label="Gece modu">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle id="sun-core" cx="12" cy="12" r="5" fill="#FFC93C"/>
+        <g id="sun-rays" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round">
+          <path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>
+        </g>
+      </svg>
+    </button>
+    <button id="lang" type="button" data-aria-tr="Dili değiştir: English" data-aria-en="Switch language: Türkçe" aria-label="Dili değiştir: English">EN</button>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu">
+      <span lang="tr">Menü</span>
+      <span lang="en">Menu</span>
+    </button>
+  </div>
 </body>
 </html>

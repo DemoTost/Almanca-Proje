@@ -1,4 +1,4 @@
-/* Hoppel site: tek klasik script (defer). 3B havuç ayrı modül (carrot.js, 3. aşama).
+/* Hoppel site: tek klasik script (defer). 3B havuç ayrı modül (carrot.js), tembel yüklenir.
    Her bölümün kendi init fonksiyonu var; dışarıya sadece window.Hoppel açılır. */
 (() => {
   'use strict';
@@ -456,17 +456,37 @@
     const stp = makeStepper(sec, n);
     $('.tot', sec).textContent = String(n).padStart(2, '0');
     const stage = $('.q-stage', sec), mob = matchMedia('(max-width: 719px)'), idStr = sec.id;
-    let curT = 0, active = -1;
+    let curT = 0, active = -1, widths = [];
+
+    // Kutuyu en uzun satıra göre daralt: komşu ifadenin görünen ucu kutunun gerçek ucu olur (boş kenar kalmaz).
+    function fit() {
+      const rg = document.createRange();
+      widths = els.map((el) => {
+        el.style.width = '';
+        const p = $('.statement', el) || el, box = el.getBoundingClientRect();
+        rg.selectNodeContents(p);
+        let r = 0; for (const q of rg.getClientRects()) r = Math.max(r, q.right);
+        const w = Math.ceil((r - box.left) / ((box.width / el.offsetWidth) || 1)) + 3; // dönüşüm ölçeğini geri al
+        el.style.width = w + 'px';
+        return w;
+      });
+    }
 
     function render(t) {
       curT = t;
       const W = stage.clientWidth, m = mob.matches;
-      const w = els[0].offsetWidth, x0 = W * (m ? .10 : .13), step = w + W * (m ? .04 : .05);
+      if (widths.length !== n) fit();
+      const x0 = W * (m ? .10 : .19), gap = W * (m ? .05 : .04);
+      // Her ifadenin sol kenarı yan yana dizilir; geçerli konum t ile kaydırılır.
+      const pos = []; let acc = 0;
+      widths.forEach((w, i) => { pos[i] = acc; acc += w + gap; });
+      const f = Math.floor(clamp(0, n - 1, t)), fr = clamp(0, n - 1, t) - f;
+      const shift = pos[f] + (f < n - 1 ? (pos[f + 1] - pos[f]) * fr : 0);
       els.forEach((el, i) => {
         const d = i - t, ad = Math.min(1, Math.abs(d));
-        el.style.transform = `translate3d(${(x0 + d * step).toFixed(1)}px,-50%,0) scale(${(1 - .12 * ad).toFixed(3)})`;
-        el.style.opacity = (1 - .75 * ad).toFixed(3);
-        el.style.filter = ad > .01 ? `blur(${(6 * ad).toFixed(1)}px)` : 'none';
+        el.style.transform = `translate3d(${(x0 + pos[i] - shift).toFixed(1)}px,-50%,0) scale(${(1 - .12 * ad).toFixed(3)})`;
+        el.style.opacity = (1 - .7 * ad).toFixed(3);
+        el.style.filter = ad > .01 ? `blur(${(5 * ad).toFixed(1)}px)` : 'none';
         el.style.zIndex = ad < .5 ? 2 : 1;
       });
       const c = clamp(0, n - 1, Math.round(t));
@@ -481,8 +501,9 @@
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       const proxy = { t: 0 };
       render(0);
-      const onRefresh = () => render(proxy.t);
+      const onRefresh = () => { fit(); render(proxy.t); };
       ScrollTrigger.addEventListener('refresh', onRefresh);
+      Hoppel.onLang(() => { fit(); render(proxy.t); });
       gsap.to(proxy, {
         t: n - 1, ease: 'none', onUpdate: () => render(proxy.t),
         scrollTrigger: {
@@ -497,7 +518,7 @@
       };
       return () => {
         ScrollTrigger.removeEventListener('refresh', onRefresh);
-        els.forEach((el) => { el.style.cssText = ''; el.removeAttribute('aria-current'); });
+        widths = []; els.forEach((el) => { el.style.cssText = ''; el.removeAttribute('aria-current'); });
       };
     });
   }
@@ -509,16 +530,19 @@
 
   function initQuotes() {
     const how = $('#s-how');
-    if (how) quoteReveal(how);
     // Yorum yoksa şablon hiç sayfaya girmez: ne bölüm, ne menü satırı.
     const tpl = $('#tpl-reviews');
-    if (!reviews.length || !tpl || !how) return;
-    const sec = tpl.content.firstElementChild.cloneNode(true);
-    how.after(sec);
-    quoteReveal(sec, reviews);
-    const menuLi = document.createElement('li');
-    menuLi.innerHTML = '<a href="#s-reviews"><small>·</small><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></a>';
-    $('#menu li a[href="#s-how"]').closest('li').after(menuLi);
+    let sec = null;
+    if (reviews.length && tpl && how) {
+      // Yorum bölümü, how'un pin'i kurulmadan ÖNCE eklenir (yoksa pin-spacer'ın içine düşüp yan yana dizilir).
+      sec = tpl.content.firstElementChild.cloneNode(true);
+      how.after(sec);
+      const menuLi = document.createElement('li');
+      menuLi.innerHTML = '<a href="#s-reviews"><small>·</small><span lang="tr">Yorumlar</span><span lang="en">Reviews</span></a>';
+      $('#menu li a[href="#s-how"]').closest('li').after(menuLi);
+    }
+    if (how) quoteReveal(how);
+    if (sec) quoteReveal(sec, reviews);
   }
 
   /* ------------------------------------------------------------------
@@ -691,6 +715,90 @@
   }
 
   /* ------------------------------------------------------------------
+     Havuç: yakalama + kemirme (#s-close) ve 3B modülün tembel yüklenmesi
+     ------------------------------------------------------------------ */
+  let carrotCtl = null;   // carrot.js yüklenince dolar
+
+  function initCatch() {
+    const box = $('#catch-bunny');
+    if (!box) return { arrive() {}, leave() {}, still() {} };
+    const svg = $('svg', box), use = $('use', svg), CRUMB = ['#FF9F1C', '#DD7A00'];
+    let tl = null;
+
+    // Isırık kırıntıları: ağızdan fırlar, düşer (ağız ≈ simgenin %50, %51 noktası)
+    function crumbs() {
+      const mx = box.offsetWidth / 2, my = box.offsetWidth * 252 / 200 * .51;
+      for (let i = 0, n = 4 + Math.floor(Math.random() * 3); i < n; i++) {
+        const c = document.createElement('i');
+        c.className = 'crumb';
+        c.style.cssText = `left:${mx - 3}px;top:${my}px;background:${CRUMB[i % 2]}`;
+        box.appendChild(c);
+        const dx = (Math.random() - .5) * 70, rise = 10 + Math.random() * 16, fall = 50 + Math.random() * 40;
+        gsap.to(c, { x: dx, duration: .8, ease: 'power1.out' });
+        gsap.to(c, { y: -rise, duration: .16, ease: 'power2.out', onComplete: () => gsap.to(c, { y: fall, opacity: 0, duration: .6, ease: 'power2.in', onComplete: () => c.remove() }) });
+      }
+    }
+    const squash = (t) => t.to(svg, { scaleY: .94, scaleX: 1.04, duration: .07, ease: 'power1.out' }).to(svg, { scaleY: 1, scaleX: 1, duration: .16, ease: 'back.out(3)' });
+
+    return {
+      arrive() {
+        if (tl) tl.kill();
+        gsap.set(svg, { transformOrigin: '50% 100%' });
+        tl = gsap.timeline();
+        // havuç pençelere değdi: küçük yakalama zıplaması; aynı anda 3B havuç gizlenir, tavşan havucu tutar
+        tl.to(svg, { scaleY: .86, scaleX: 1.1, duration: .1, ease: 'power2.out' })
+          .add(() => { if (carrotCtl) carrotCtl.hide(); use.setAttribute('href', '#b-nib0'); })
+          .to(svg, { y: -24, scaleY: 1.07, scaleX: .95, duration: .2, ease: 'power2.out' })
+          .to(svg, { y: 0, scaleY: 1, scaleX: 1, duration: .34, ease: 'bounce.out' });
+        ['#b-nib1', '#b-nib2', '#b-nib3'].forEach((h, i) => {
+          tl.add(() => { use.setAttribute('href', h); crumbs(); }, i === 0 ? '+=.2' : '+=.45');
+          squash(tl);
+        });
+        tl.add(() => use.setAttribute('href', '#b-happy'), '+=.5');
+      },
+      leave() {
+        if (tl) { tl.kill(); tl = null; }
+        $$('.crumb', box).forEach((c) => { gsap.killTweensOf(c); c.remove(); });
+        gsap.set(svg, { clearProps: 'transform' });
+        use.setAttribute('href', '#b-play');
+        if (carrotCtl) carrotCtl.show();
+      },
+      still() { use.setAttribute('href', '#b-nib1'); }   // hareket azaltma / WebGL yok: ısırılmış havuç tutan tavşan
+    };
+  }
+
+  function webglOK() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      const lose = gl && gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      return !!gl;
+    } catch (e) { return false; }
+  }
+
+  function initCarrot(loaderDone, catcher) {
+    // Yedek: tuval yok. Hero'da durağan SVG havuç, kapanışta ısırılmış havuçlu tavşan.
+    const fallback = () => {
+      if (root.classList.contains('no-3d')) return;
+      root.classList.add('no-3d');
+      const cv = $('#carrot-canvas'); if (cv) cv.remove();
+      const slot = $('.hero-slot');
+      if (slot && !$('.carrot-fb', slot)) slot.insertAdjacentHTML('beforeend', '<svg class="carrot-fb" viewBox="0 0 90 140" aria-hidden="true" focusable="false"><use href="#carrot"/></svg>');
+      carrotCtl = null;
+      catcher.still();
+    };
+    if (reduce || !webglOK()) { fallback(); return; }
+    const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 600));
+    loaderDone.then(() => idle(() => {
+      import('./carrot.js')
+        .then((m) => m.init({ arrive: catcher.arrive, leave: catcher.leave, fail: fallback }))
+        .then((ctl) => { carrotCtl = ctl; window.Hoppel.carrot = ctl; })
+        .catch(fallback);
+    }));
+  }
+
+  /* ------------------------------------------------------------------
      Başlat
      ------------------------------------------------------------------ */
   initLang();
@@ -712,6 +820,7 @@
     initWave();
     initReveal();
     initDock();
+    initCarrot(loaderDone, initCatch());
 
     let rz;
     addEventListener('resize', () => {
