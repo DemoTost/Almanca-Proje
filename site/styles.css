@@ -46,7 +46,7 @@ html.night {
 }
 
 * { box-sizing: border-box; }
-html { background: var(--page); color: var(--page-ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; transition: background-color .6s, color .6s; scrollbar-gutter: stable; scrollbar-color: var(--orange) var(--butter); }
+html { background: var(--page); color: var(--page-ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; scrollbar-gutter: stable; scrollbar-color: var(--orange) var(--butter); }
 html.loading { overflow: hidden; }
 body { margin: 0; overflow-x: clip; }
 ::selection { background: var(--sun); color: var(--ink); }
@@ -88,7 +88,8 @@ main, header, footer, section { position: relative; }
 .mark-wrap { position: relative; padding: 10.5vw 1.4vw 0; }
 .wordmark { margin: 0; display: flex; justify-content: space-between; font: 700 23.5vw/.78 var(--font-display); color: var(--orange); letter-spacing: -.01em; text-shadow: 0 .045em 0 var(--orange-lip); user-select: none; }
 .wordmark span { display: inline-block; transform-origin: 50% 100%; }
-.bunny { position: absolute; border: 0; padding: 0; background: none; width: 9vw; min-width: 70px; aspect-ratio: 200 / 252; transform-origin: 50% 100%; z-index: 3; }
+.bunny-ride { position: absolute; width: 9vw; min-width: 70px; aspect-ratio: 200 / 252; z-index: 3; }   /* O harfinin hareketini GSAP ile izler */
+.bunny { display: block; border: 0; padding: 0; background: none; width: 100%; height: 100%; transform-origin: 50% 100%; }
 .bunny svg { width: 100%; height: 100%; overflow: visible; }
 .hero-slot { left: calc(41% - 10.5vw); top: 26vw; width: 21vw; height: 36vw; }   /* yazının altında, çıkartmalarla metin arasındaki boşlukta: HOPPEL okunur kalır */
 
@@ -108,14 +109,22 @@ main, header, footer, section { position: relative; }
 .night .grass { filter: brightness(.62) saturate(.8); }
 
 /* ---------- YÜKLEME PERDESİ ---------- */
-#loader { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; background: var(--orange); overflow: hidden; touch-action: none; }
-html.loading #loader { display: grid; }
+#loader { position: fixed; inset: 0; z-index: 100; display: none; overflow: hidden; touch-action: none; }
+html.loading #loader { display: block; }
+html.loading #carrot-canvas { z-index: 101; }   /* açılışta havuç perdenin üstünde */
+.loader-art { position: absolute; inset: 0; display: grid; place-items: center; background: var(--orange); overflow: hidden; }
 .loader-bg { position: absolute; inset: -25%; opacity: .16; transform: rotate(-14deg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg transform='translate(75 75) rotate(25) scale(.55) translate(-45 -70)'%3E%3Cpath d='M44 40 C30 30 22 16 26 4 C38 10 46 24 46 38 Z M46 38 C46 22 50 8 58 2 C64 14 58 30 48 40 Z M48 41 C56 28 70 22 82 24 C78 36 64 42 50 43 Z M20 44 C30 36 62 36 72 46 C70 70 56 110 48 132 C46 137 42 137 40 132 C32 110 20 70 20 44 Z' fill='%23DD7A00'/%3E%3C/g%3E%3C/svg%3E"); background-size: 150px 150px; }
 .loader-mark { position: relative; display: flex; font: 700 clamp(64px, 17vw, 300px)/1 var(--font-display); color: var(--cream); letter-spacing: -.01em; text-shadow: 0 .05em 0 var(--orange-lip); user-select: none; }
 .loader-mark span { display: inline-block; }
+.loader-cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.loader-cracks path { fill: none; stroke: var(--cream); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.loader-shards { position: absolute; inset: 0; perspective: 1100px; pointer-events: none; }
+.shard { position: absolute; left: 0; top: 0; overflow: hidden; will-change: transform, opacity; }
+.shard .loader-art { inset: auto; }
+.loader-carrot { display: none; position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; filter: drop-shadow(.3vw 0 0 var(--cream)) drop-shadow(-.3vw 0 0 var(--cream)) drop-shadow(0 .3vw 0 var(--cream)) drop-shadow(0 -.3vw 0 var(--cream)); }
 
 /* ---------- OYUNDAN KARELER (resimler üstüne uçar) ---------- */
-.shots { position: relative; padding: 14vh 24px 140px; background: var(--shots-bg); transition: background-color .6s; }
+.shots { position: relative; padding: 14vh 24px 140px; background: var(--shots-bg); }
 .shots-copy-in { position: relative; text-align: center; width: fit-content; max-width: 100%; margin: 0 auto; }
 .shots-slot { right: 100%; top: -5vw; width: 15vw; height: 24vw; margin-right: 1vw; }
 
@@ -173,7 +182,6 @@ html.loading #loader { display: grid; }
 .tunnel-copy { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
 .tunnel-copy .box { width: min(560px, 88vw); padding: 34px 36px 30px; border-radius: 36px; background: var(--ink); box-shadow: 0 10px 0 var(--ink-lip), 0 0 0 10px rgba(58, 46, 74, .55); }
 .tunnel-copy h2 { margin: 0; font: 700 clamp(34px, 4.6vw, 68px)/1 var(--font-display); white-space: nowrap; }
-.tunnel-copy .num { display: block; margin-top: 20px; font: 600 14px var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--sun); }
 .tunnel-slot { right: 9%; top: 6%; width: 12vw; height: 19.5vw; }
 
 /* ---------- OYUN TÜRLERİ ---------- */
@@ -188,13 +196,12 @@ html.loading #loader { display: grid; }
 
 .scene { position: relative; container-type: inline-size; border-radius: 24px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%); }
 .grass-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: var(--grass); box-shadow: inset 0 .9cqw 0 var(--grass-lip); }
-.scene .cloud { position: absolute; width: 20cqw; height: auto; opacity: .95; animation: drift 46s linear infinite; }
+.scene .cloud { position: absolute; width: 20cqw; height: auto; opacity: .95; }
 .scene .c1 { top: 7%; left: 0; }
-.scene .c2 { top: 20%; left: 0; width: 15cqw; animation-duration: 64s; animation-delay: -30s; }
-@keyframes drift { from { transform: translateX(-24cqw); } to { transform: translateX(104cqw); } }
+.scene .c2 { top: 20%; left: 0; width: 15cqw; }
 .track { position: absolute; left: 0; right: 0; top: 78%; height: 0; }
-.stone { position: absolute; top: 0; width: 3.4cqw; height: 3.4cqw; margin: -1.7cqw 0 0 -1.7cqw; border-radius: 50%; background: var(--grass-deep-lip); box-shadow: inset 0 .55cqw 0 rgb(0 0 0 / .18); transition: background-color .2s, box-shadow .2s, transform .2s; }
-.stone.done { transform: scale(1.3); background: var(--orange); box-shadow: inset 0 -.8cqw 0 var(--orange-lip); }
+.stone { position: absolute; top: 0; width: 3.4cqw; height: 3.4cqw; margin: -1.7cqw 0 0 -1.7cqw; border-radius: 50%; background: var(--grass-deep-lip); box-shadow: inset 0 .55cqw 0 rgb(0 0 0 / .18); }
+.stone.done { background: var(--orange); box-shadow: inset 0 -.8cqw 0 var(--orange-lip); }
 .goal { position: absolute; left: 84cqw; bottom: -.8cqw; width: 11cqw; height: auto; }
 .hopper { position: absolute; left: 0; bottom: -1.2cqw; width: 13cqw; height: auto; overflow: visible; transform-origin: 50% 100%; z-index: 2; }
 
@@ -202,7 +209,7 @@ html.loading #loader { display: grid; }
 .scene.versus { display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 16 / 9; background: none; }
 .half { position: relative; container-type: inline-size; overflow: hidden; background: linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%); }
 .half + .half::before { content: ""; position: absolute; z-index: 4; left: 0; top: 0; bottom: 0; border-left: 4px dashed rgb(255 255 255 / .9); }
-.half .cloud { position: absolute; top: 14%; left: 0; width: 38cqw; animation: drift 38s linear infinite; }
+.half .cloud { position: absolute; top: 14%; left: 0; width: 38cqw; }
 .half .grass-strip { box-shadow: inset 0 1.6cqw 0 var(--grass-lip); }
 .half .tag { position: absolute; z-index: 3; top: 4cqw; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 2.4cqw; padding: 1.2cqw 5cqw 1.6cqw 3.4cqw; border-radius: 999px; background: var(--white); color: var(--ink); box-shadow: 0 .8cqw 0 var(--white-lip); font: 600 max(13px, 5.4cqw)/1 var(--font-display); white-space: nowrap; }
 .half .tag i { width: 3.6cqw; height: 3.6cqw; border-radius: 50%; }
@@ -223,31 +230,26 @@ html.loading #loader { display: grid; }
 .faq-item { border-radius: 24px; background: var(--white); color: var(--ink); box-shadow: 0 8px 0 var(--white-lip); }
 .faq-item h3 { margin: 0; }
 .faq-q { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; padding: 20px 20px 20px 28px; border: 0; background: none; border-radius: 24px; text-align: left; font: 600 clamp(19px, 1.7vw, 26px)/1.2 var(--font-display); color: var(--ink); }
-.plus { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--sun); box-shadow: inset 0 -5px 0 var(--sun-lip); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.plus { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--sun); box-shadow: inset 0 -5px 0 var(--sun-lip); }
 .plus::before, .plus::after { content: ""; position: absolute; left: 50%; top: calc(50% - 2px); width: 18px; height: 4px; margin: -2px 0 0 -9px; border-radius: 2px; background: var(--ink); }
 .plus::after { transform: rotate(90deg); }
-.faq-q[aria-expanded="true"] .plus { transform: rotate(135deg); }
-.faq-a { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s cubic-bezier(.3, .9, .3, 1), visibility 0s .4s; }
-.faq-item.open .faq-a { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .4s cubic-bezier(.3, .9, .3, 1), visibility 0s; }
-.faq-a-in { min-height: 0; overflow: hidden; }
+.faq-a { visibility: hidden; }   /* açılıp kapanma main.js'te GSAP height tweeni */
+.faq-a-in { height: 0; overflow: hidden; }
 .faq-a p { margin: 0; padding: 0 28px 26px; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.6; color: var(--ink-soft); max-width: 62ch; }
 .faq-a a { color: var(--orange-text); font-weight: 600; }
 .faq-a b { color: var(--ink); }
 kbd { font-family: var(--font-display); font-weight: 600; background: var(--white); border-radius: 8px; padding: 1px 9px; margin: 0 2px; color: var(--ink); font-size: .95em; box-shadow: 0 3px 0 var(--white-lip), inset 0 0 0 2px var(--cream-lip); }
 .k-b { box-shadow: 0 3px 0 var(--b1), inset 0 0 0 2px var(--b1); }
 .k-r { box-shadow: 0 3px 0 var(--b4), inset 0 0 0 2px var(--b4); }
-html:not(.js) .faq-a { grid-template-rows: 1fr; visibility: visible; }
+html:not(.js) .faq-a { visibility: visible; }
+html:not(.js) .faq-a-in { height: auto; }
 html:not(.js) .plus { display: none; }
 
 /* ---------- DALGA + İNDİR + ALT BİLGİ ---------- */
 .wave { position: relative; height: clamp(70px, 9vw, 150px); margin-bottom: -1px; overflow: hidden; }
-.wave svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; animation: wave 14s linear infinite; }
-.w-back { fill: var(--orange-lip); transform: translateY(-9%); }
-.w-front { fill: var(--orange); animation-duration: 20s; animation-direction: reverse; }
-@keyframes wave { to { transform: translateX(-50%); } }
-.wave.paused svg { animation-play-state: paused; }
-.w-back { animation-name: wave-back; }
-@keyframes wave-back { from { transform: translate(0, -9%); } to { transform: translate(-50%, -9%); } }
+.wave svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 100%; }
+.w-back { fill: var(--orange-lip); }
+.w-front { fill: var(--orange); }
 
 .close { --ring: var(--ink); background: var(--orange); color: var(--ink); padding: 8vh 24px 24px; text-align: center; overflow: hidden; }
 .close-in { position: relative; z-index: 1; }
@@ -358,14 +360,13 @@ h2.eyebrow { font-size: clamp(18px, 1.6vw, 24px); margin: 0; }
 .line i { display: block; height: 100%; background: var(--orange); transform-origin: 0 50%; transform: scaleX(0); }
 .rbtns { display: flex; gap: 10px; }
 .rbtn { width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--sun); color: var(--ink); box-shadow: 0 5px 0 var(--sun-lip); transition: transform .14s ease-out, box-shadow .14s ease-out, opacity .2s; }
-.rbtn svg { width: 24px; height: 24px; transition: transform .25s; }
+.rbtn svg { width: 24px; height: 24px; }
 .rbtn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--sun-lip); }
 .rbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--sun-lip); }
 .rbtn.prev { background: var(--white); box-shadow: 0 5px 0 var(--white-lip); }
 .rbtn.prev:hover { box-shadow: 0 7px 0 var(--white-lip); } .rbtn.prev:active { box-shadow: 0 2px 0 var(--white-lip); }
 .rbtn.prev svg { transform: rotate(180deg); }
 .rbtn:disabled { opacity: .35; pointer-events: none; }
-.rbtn.next.end svg { transform: rotate(90deg); }
 
 /* ---------- KONULAR: havuç sayfayı yırtar ---------- */
 /* Sayfa iki kopya halinde çizilir (üst/alt yarı); main.js --clip ile tamamlayıcı zikzak poligonlar verir. Zemin sayfa rengi: yarılar düşünce sonraki bölümün zemini görünür. */
@@ -480,14 +481,12 @@ html.carrot-grabbing, html.carrot-grabbing * { cursor: grabbing !important; }
 
 /* ---------- Hareket azaltma ---------- */
 @media (prefers-reduced-motion: reduce) {
-  html { transition: none; scroll-behavior: auto; }
-  #loader { display: none !important; }
-  .btn, .stone, .plus { transition: none; }
-  .scene .cloud, .half .cloud, .wave svg { animation: none; }
+  html { scroll-behavior: auto; }
+  .btn { transition: none; }
   .wave svg { width: 100%; }
-  .faq-a, .faq-item.open .faq-a { transition: none; }
+  .w-back { transform: translateY(-9%); }
   .tunnel { height: auto; }
-  .rbtn, .rbtn svg, .shots { transition: none; }
+  .rbtn { transition: none; }
   .stage { position: relative; height: 100vh; height: 100svh; }
 }
 

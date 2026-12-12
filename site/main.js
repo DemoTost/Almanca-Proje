@@ -1,4 +1,4 @@
-/* Hoppel site: tek klasik script (defer). 3B havuç ayrı modül (carrot.js), tembel yüklenir.
+/* Hoppel site: tek klasik script (defer). 3B havuç ayrı modül (carrot.js), açılışta hemen yüklenir.
    Her bölümün kendi init fonksiyonu var; dışarıya sadece window.Hoppel açılır. */
 (() => {
   'use strict';
@@ -16,15 +16,19 @@
   const smooth = (x) => { x = clamp(0, 1, x); return x * x * (3 - 2 * x); };
 
   /* ------------------------------------------------------------------
-     Ortak: sadece ekrandayken ve sekme görünürken çalışan rAF döngüsü
+     Ortak: sadece ekrandayken ve sekme görünürken çalışan gsap.ticker döngüsü
      ------------------------------------------------------------------ */
   function visibleLoop(el, fn) {
-    let vis = false, raf = 0;
-    const tick = (t) => { raf = 0; if (!vis || document.hidden) return; fn(t); raf = requestAnimationFrame(tick); };
-    const kick = () => { if (!raf && vis && !document.hidden) raf = requestAnimationFrame(tick); };
-    new IntersectionObserver(([e]) => { vis = e.isIntersecting; kick(); }, { rootMargin: '120px' }).observe(el);
-    document.addEventListener('visibilitychange', kick);
-    return kick;
+    let vis = false, on = false;
+    const tick = () => fn(performance.now());
+    const sync = () => {
+      const want = vis && !document.hidden;
+      if (want && !on) { on = true; gsap.ticker.add(tick); }
+      else if (!want && on) { on = false; gsap.ticker.remove(tick); }
+    };
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; sync(); }, { rootMargin: '120px' }).observe(el);
+    document.addEventListener('visibilitychange', sync);
+    return sync;
   }
 
   // Sabitlenmiş (pin) bölümlerde doğru başlangıca kaydırır; diğerlerinde bölümün üstüne.
@@ -72,36 +76,10 @@
     $('#lang').addEventListener('click', () => {
       apply(curLang() === 'tr' ? 'en' : 'tr', true);
       // Metin uzunlukları değişti: pin/tetik konumlarını yeniden hesapla.
-      requestAnimationFrame(() => ScrollTrigger.refresh());
+      gsap.delayedCall(0, () => ScrollTrigger.refresh());
     });
     // 3B havuç modülü için küçük köprü
     window.Hoppel = { reduce, lang: curLang, onLang: (cb) => { langCbs.push(cb); } };
-  }
-
-  /* ------------------------------------------------------------------
-     Yükleme perdesi
-     ------------------------------------------------------------------ */
-  function initLoader(fontsReady) {
-    const loader = $('#loader');
-    return new Promise((resolve) => {
-      if (reduce || !loader || !root.classList.contains('loading')) { root.classList.remove('loading'); resolve(); return; }
-      const wait = new Promise((r) => setTimeout(r, 700));
-      const cap = new Promise((r) => setTimeout(r, 2500));
-      Promise.race([Promise.all([fontsReady, wait]), cap]).then(() => {
-        const letters = $$('#loader-mark span');
-        const tl = gsap.timeline({
-          onComplete: () => {
-            root.classList.remove('loading');
-            gsap.set(loader, { clearProps: 'all' });
-            ScrollTrigger.refresh();
-          }
-        });
-        tl.to(letters, { y: -34, rotation: () => gsap.utils.random(-8, 8), duration: .2, ease: 'power2.out', stagger: .05 })
-          .to(letters, { y: 0, rotation: 0, duration: .5, ease: 'bounce.out', stagger: .05 }, '<+=.2')
-          .to(loader, { yPercent: -100, duration: .9, ease: 'power3.inOut' }, '+=.1')
-          .call(resolve, null, '<+=.4'); // intro, perde yarı yoldayken başlasın
-      });
-    });
   }
 
   /* ------------------------------------------------------------------
@@ -110,17 +88,36 @@
   function initHero() {
     const bunny = $('#bunny'), letters = $$('#wordmark span');
 
-    // Tavşan "O" harfinin üstünde. offset* değerleri transformdan etkilenmez (giriş animasyonu sırasında da doğru).
+    // Tavşan "O" harfinin üstünde: #bunny-ride sarmalayıcısı konumu taşır ve O'nun GSAP dönüşümünü izler, #bunny düğmesi kendi zıplamasını yapar.
+    // offset* değerleri transformdan etkilenmez (giriş animasyonu sırasında da doğru).
+    const ride = $('#bunny-ride'), oLet = letters[1];
     function placeBunny() {
-      const o = letters[1], w = bunny.offsetWidth;
-      bunny.style.left = (o.offsetLeft + o.offsetWidth / 2 - w / 2) + 'px';
-      bunny.style.top = (o.offsetTop - w * 1.26 + o.offsetHeight * 0.16) + 'px';
+      const w = ride.offsetWidth;
+      ride.style.left = (oLet.offsetLeft + oLet.offsetWidth / 2 - w / 2) + 'px';
+      ride.style.top = (oLet.offsetTop - w * 1.26 + oLet.offsetHeight * 0.16) + 'px';
     }
     placeBunny();
 
-    let hopping = false;
+    // O'nun üst-orta noktasının yer değiştirmesi (dönüş/ölçek alt-orta çıkış noktasından): dx = h·sy·sinθ, dy = h·(1 − sy·cosθ), üstüne öteleme.
+    gsap.set(ride, { transformOrigin: '50% 100%' });
+    const setRX = gsap.quickSetter(ride, 'x', 'px'), setRY = gsap.quickSetter(ride, 'y', 'px'), setRR = gsap.quickSetter(ride, 'rotation', 'deg');
+    let rx0 = NaN, ry0 = NaN, rr0 = NaN;
+    function follow() {
+      const g = gsap.getProperty, hh = oLet.offsetHeight, ww = oLet.offsetWidth;
+      const sy = g(oLet, 'scaleY'), th = g(oLet, 'rotation') * D2R;
+      const x = g(oLet, 'x') + g(oLet, 'xPercent') * ww / 100 + hh * sy * Math.sin(th);
+      const y = g(oLet, 'y') + g(oLet, 'yPercent') * hh / 100 + hh * (1 - sy * Math.cos(th));
+      const r = g(oLet, 'rotation');
+      if (x !== rx0) { rx0 = x; setRX(x); }
+      if (y !== ry0) { ry0 = y; setRY(y); }
+      if (r !== rr0) { rr0 = r; setRR(r); }
+    }
+    follow();
+
+    let hopping = false, mini = null;
     bunny.addEventListener('click', () => {
       if (hopping) return; hopping = true;
+      if (mini) { mini.kill(); mini = null; gsap.set(bunny, { y: 0, scaleX: 1, scaleY: 1 }); }
       const use = $('use', bunny); use.setAttribute('href', '#b-happy');
       const tl = gsap.timeline({ onComplete: () => { hopping = false; use.setAttribute('href', '#b-play'); } });
       tl.to(bunny, { scaleY: .82, scaleX: 1.12, duration: .12, ease: 'power2.out' })
@@ -128,9 +125,16 @@
         .to(bunny, { y: 0, scaleY: 1, scaleX: 1, rotation: 0, duration: .34, ease: 'bounce.out' })
         .to(letters[1], { scaleY: .9, duration: .08, yoyo: true, repeat: 1, ease: 'power1.inOut' }, '-=.2');
     });
+    // O zıplayınca tavşan onunla gider; ardından küçük gecikmeli kendi zıplaması (tıklama zıplamasıyla çakışmaz)
     letters.forEach((el) => el.addEventListener('pointerenter', () => {
       if (reduce || gsap.isTweening(el)) return;
-      gsap.timeline().to(el, { y: '-6%', scaleY: 1.05, duration: .16, ease: 'power2.out' }).to(el, { y: 0, scaleY: 1, duration: .5, ease: 'elastic.out(1, .4)' });
+      gsap.timeline().to(el, { yPercent: -6, scaleY: 1.05, duration: .16, ease: 'power2.out' }).to(el, { yPercent: 0, scaleY: 1, duration: .5, ease: 'elastic.out(1, .4)' });
+      if (el === oLet && !hopping && !(mini && mini.isActive())) {
+        mini = gsap.timeline({ delay: .1, onComplete: () => { mini = null; } })
+          .to(bunny, { y: '-20%', scaleY: 1.08, scaleX: .95, duration: .18, ease: 'power2.out' })
+          .to(bunny, { y: 0, scaleY: .88, scaleX: 1.1, duration: .14, ease: 'power2.in' })
+          .to(bunny, { scaleY: 1, scaleX: 1, duration: .5, ease: 'elastic.out(1, .4)' });
+      }
     }));
 
     // Çıkartmalar: sürükle ve fırlat
@@ -188,9 +192,9 @@
       }
     }
     buildGrass();
-    if (!reduce) visibleLoop($('#s-start'), drawGrass);
+    if (!reduce) { visibleLoop($('#s-start'), drawGrass); visibleLoop($('#s-start'), follow); }
 
-    // Giriş animasyonu: duraklatılmış kurulur (başlangıç hali hemen uygulanır), perde kalkarken oynar.
+    // Giriş animasyonu: duraklatılmış kurulur (başlangıç hali hemen uygulanır), perde parçalanırken oynar.
     const intro = gsap.timeline({ paused: true });
     if (!reduce) {
       intro.from(letters, { yPercent: 110, rotation: () => gsap.utils.random(-14, 14), duration: .9, ease: 'back.out(1.5)', stagger: .07 }, 0)
@@ -200,7 +204,11 @@
         .from('#dock', { y: 120, duration: .8, ease: 'back.out(1.4)' }, 1.1);
     }
 
-    return { play: () => intro.play(), relayout: () => { placeBunny(); buildGrass(); } };
+    return {
+      play: () => intro.play(),
+      finish: () => { intro.progress(1).pause(); },
+      relayout: () => { placeBunny(); follow(); buildGrass(); }
+    };
   }
 
   /* ------------------------------------------------------------------
@@ -330,7 +338,7 @@
             const s = document.createElement('div'); s.className = 'strip'; s.style.fontSize = fs + 'px'; s.style.top = (r * H / rows - fs * .04) + 'px';
             s.innerHTML = unitHtml.repeat(reps);
             wall.appendChild(s);
-            walls.push({ el: s, unit: u, axis: 'x', dir: side === 'left' ? -1 : 1, base: side === 'left' ? 0 : -(reps * u - D) + u });
+            walls.push({ el: s, set: gsap.quickSetter(s, 'x', 'px'), unit: u, dir: side === 'left' ? -1 : 1, base: side === 'left' ? 0 : -(reps * u - D) + u });
           }
         } else {
           const fs = W / 6.2;
@@ -339,7 +347,7 @@
           const s = document.createElement('div'); s.className = 'strip col'; s.style.fontSize = fs + 'px'; s.style.width = W + 'px';
           s.innerHTML = Array.from({ length: reps * 3 }, (_, k) => line(k + wi)).join('');
           wall.appendChild(s);
-          walls.push({ el: s, unit: u, axis: 'y', dir: side === 'bottom' ? 1 : -1, base: side === 'bottom' ? -(reps * u - D) + u : 0 });
+          walls.push({ el: s, set: gsap.quickSetter(s, 'y', 'px'), unit: u, dir: side === 'bottom' ? 1 : -1, base: side === 'bottom' ? -(reps * u - D) + u : 0 });
         }
       });
     }
@@ -347,6 +355,7 @@
     // Kaydırma hedefe her karede yumuşakça yaklaşır (üstel sönüm, kare hızından bağımsız); üstüne yavaş sabit akış biner.
     // Fare tekerinin tek tıkı kelimeleri bir anda ~90 px sıçratmasın diye.
     let cur = 0, drift = 0, prevT = 0;
+    const setBoxO = gsap.quickSetter(box, 'opacity'), setBoxS = gsap.quickSetter(box, 'scale');
     function draw(now) {
       let p = 0;
       if (!reduce) { const r = tunnel.getBoundingClientRect(); p = clamp(0, 1, -r.top / (r.height - innerHeight)); }
@@ -361,11 +370,10 @@
       }
       const travel = cur + drift;
       for (const w of walls) {
-        const off = w.base + w.dir * (travel % w.unit);
-        w.el.style.transform = w.axis === 'x' ? `translate3d(${off}px,0,0)` : `translate3d(0,${off}px,0)`;
+        w.set(w.base + w.dir * (travel % w.unit));
       }
       const a = reduce ? 1 : clamp(0, 1, (p - .12) / .25), b = reduce ? 1 : 1 - clamp(0, 1, (p - .9) / .1);
-      box.style.opacity = Math.min(a, b); box.style.transform = `scale(${.86 + a * .14})`;
+      setBoxO(Math.min(a, b)); setBoxS(.86 + a * .14);
     }
 
     build(); draw(performance.now());
@@ -551,7 +559,7 @@
     layout();
     if (reduce) {
       renderStatic();
-      let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderStatic, 150); });
+      let rz; addEventListener('resize', () => { if (rz) rz.kill(); rz = gsap.delayedCall(.15, renderStatic); });
       return;
     }
     let stRip = null;
@@ -569,7 +577,7 @@
     ScrollTrigger.addEventListener('refresh', () => {
       layout();
       render(stRip.progress);
-      requestAnimationFrame(() => render(stRip.progress));   // pin konumu oturduktan sonra bir kez daha
+      gsap.delayedCall(0, () => render(stRip.progress));   // pin konumu oturduktan sonra bir kez daha
     });
   }
 
@@ -720,15 +728,23 @@
     const track = $('.track', scene), stones = $$('.stone', track), hopper = $('.hopper', track), goal = $('.goal', track), use = $('use', hopper);
     const baseHref = kind === 'solo' ? '#b-play' : '#b-play-m';
     const n = stones.length, last = n - 1;
-    let idx = 0, timer = 0, tl = null, running = false, vis = false;
+    let idx = 0, timer = null, tl = null, running = false, vis = false;
 
     const centre = (el) => { const r = el.getBoundingClientRect(), t = track.getBoundingClientRect(); return r.left - t.left + r.width / 2; };
     const hopW = () => parseFloat(getComputedStyle(hopper).width) || 0;
     const stoneX = (i) => centre(stones[i]) - hopW() / 2;
     const goalX = () => centre(goal) - hopW() / 2;
     const lift = () => scene.clientWidth * (kind === 'solo' ? .07 : .12);
-    const paint = () => stones.forEach((s, i) => s.classList.toggle('done', i < idx));
-    const place = () => { gsap.set(hopper, { x: idx >= n ? goalX() : stoneX(idx), y: 0, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, transformOrigin: '50% 100%' }); paint(); };
+    // taş geçilince renk sınıfla, büyüme (ölçek) GSAP ile
+    const paint = (instant) => stones.forEach((s, i) => {
+      const on = i < idx;
+      if (s._on === on) return;
+      s._on = on; s.classList.toggle('done', on);
+      gsap.to(s, { scale: on ? 1.3 : 1, duration: instant || reduce ? 0 : .35, ease: 'back.out(2.2)', overwrite: true });
+    });
+    const clearTimer = () => { if (timer) { timer.kill(); timer = null; } };
+    const later = (ms, fn) => { clearTimer(); timer = gsap.delayedCall(ms / 1000, fn); };
+    const place = () => { gsap.set(hopper, { x: idx >= n ? goalX() : stoneX(idx), y: 0, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, transformOrigin: '50% 100%' }); paint(true); };
 
     function hop(x, cb) {
       tl = gsap.timeline({ onComplete: cb });
@@ -749,28 +765,36 @@
           gsap.timeline().to(hopper, { rotation: -9, duration: .06, yoyo: true, repeat: 3, ease: 'sine.inOut' }).to(hopper, { rotation: 0, duration: .05 });
           idx--; hop(stoneX(idx), paint);
         } else { idx++; hop(stoneX(idx), paint); }
-        timer = setTimeout(step, gap());
+        later(gap(), step);
       } else {
         // Son taştan havuca: kazandı, sevinç, sonra başa dön
         hop(goalX(), () => { use.setAttribute('href', '#b-happy'); idx = n; paint(); });
-        timer = setTimeout(() => {
+        later(2000, () => {
           gsap.to(hopper, { opacity: 0, duration: .25, onComplete: () => {
             idx = 0; use.setAttribute('href', baseHref); place(); gsap.set(hopper, { opacity: 0 }); gsap.to(hopper, { opacity: 1, duration: .3 });
-            timer = setTimeout(step, 700);
+            later(700, step);
           } });
-        }, 2000);
+        });
       }
     }
-    const start = () => { if (running) return; running = true; timer = setTimeout(step, 500); };
-    const stop = () => { running = false; clearTimeout(timer); if (tl) tl.progress(1); gsap.killTweensOf(hopper, 'opacity'); gsap.set(hopper, { opacity: 1 }); };
+    const start = () => { if (running) return; running = true; later(500, step); };
+    const stop = () => { running = false; clearTimer(); if (tl) tl.progress(1); gsap.killTweensOf(hopper, 'opacity'); gsap.set(hopper, { opacity: 1 }); };
     const sync = () => (vis && !document.hidden ? start() : stop());
 
     // Hareketsiz görünüm (hareket azaltma / ekran dışı): bir yerde duran tavşan
     idx = reduce ? { solo: 3, blue: 2, red: 3 }[kind] : 0;
     place();
 
+    // Bulutlar: kutunun genişliğine göre soldan sağa süzülür (xPercent: bulutun kendi genişliğinin yüzdesi)
+    const drifts = reduce ? [] : $$('.cloud', scene).map((c, i) => {
+      const cw = (c.getBoundingClientRect().width / (c.parentElement.clientWidth || 1)) * 100 || 20;
+      const dur = kind === 'solo' ? (i ? 64 : 46) : 38;
+      const t = gsap.fromTo(c, { xPercent: -24 / cw * 100 }, { xPercent: 104 / cw * 100, duration: dur, ease: 'none', repeat: -1, paused: true });
+      if (i) t.time(30);
+      return t;
+    });
     if (!reduce) {
-      new IntersectionObserver(([e]) => { vis = e.isIntersecting; sync(); }, { threshold: .25 }).observe(scene);
+      new IntersectionObserver(([e]) => { vis = e.isIntersecting; sync(); drifts.forEach((t) => t.paused(!vis)); }, { threshold: .25 }).observe(scene);
       document.addEventListener('visibilitychange', sync);
     }
     return { relayout: () => { if (tl) tl.progress(1); place(); } };
@@ -786,29 +810,50 @@
      ------------------------------------------------------------------ */
   function initFaq() {
     const items = $$('.faq-item');
+    let refreshCall = null;
+    const D = reduce ? 0 : .4;
+    // Açılıp kapanma: .faq-a-in yüksekliği 0 ↔ auto, artı işareti döner
+    function setOpen(item, state) {
+      const btn = $('.faq-q', item), a = $('.faq-a', item), inner = $('.faq-a-in', item), plus = $('.plus', item);
+      btn.setAttribute('aria-expanded', String(state));
+      item.classList.toggle('open', state);
+      gsap.killTweensOf([inner, plus]);
+      if (state) {
+        gsap.set(a, { visibility: 'visible' });
+        gsap.to(inner, { height: 'auto', duration: D, ease: 'power3.out' });
+        gsap.to(plus, { rotation: 135, duration: reduce ? 0 : .35, ease: 'back.out(2)' });
+      } else {
+        gsap.to(inner, { height: 0, duration: D, ease: 'power3.inOut', onComplete: () => gsap.set(a, { visibility: 'hidden' }) });
+        gsap.to(plus, { rotation: 0, duration: reduce ? 0 : .3, ease: 'power2.out' });
+      }
+    }
     items.forEach((item) => {
-      const btn = $('.faq-q', item);
-      btn.addEventListener('click', () => {
-        const open = btn.getAttribute('aria-expanded') !== 'true';
+      $('.faq-q', item).addEventListener('click', () => {
+        const open = $('.faq-q', item).getAttribute('aria-expanded') !== 'true';
         items.forEach((o) => { // aynı anda bir tanesi açık
-          const b = $('.faq-q', o), isThis = o === item;
-          const state = isThis ? open : false;
-          b.setAttribute('aria-expanded', String(state));
-          o.classList.toggle('open', state);
+          const was = $('.faq-q', o).getAttribute('aria-expanded') === 'true', now = o === item ? open : false;
+          if (was !== now) setOpen(o, now);
         });
         // Sayfa boyu değişti: animasyon bitince pin/tetikleri güncelle
-        setTimeout(() => ScrollTrigger.refresh(), reduce ? 0 : 480);
+        if (refreshCall) refreshCall.kill();
+        refreshCall = gsap.delayedCall(D + .08, () => ScrollTrigger.refresh());
       });
     });
   }
 
   /* ------------------------------------------------------------------
-     07 · Dalga bölücü (CSS animasyonu; ekran dışında durur)
+     07 · Dalga bölücü (GSAP; ekran dışında durur)
      ------------------------------------------------------------------ */
   function initWave() {
     const wave = $('#wave');
     if (!wave || reduce) return;
-    new IntersectionObserver(([e]) => wave.classList.toggle('paused', !e.isIntersecting), { rootMargin: '80px' }).observe(wave);
+    const back = $('.w-back', wave), front = $('.w-front', wave);
+    gsap.set(back, { yPercent: -9 });
+    const tw = [
+      gsap.fromTo(back, { xPercent: 0 }, { xPercent: -50, duration: 14, ease: 'none', repeat: -1, paused: true }),
+      gsap.fromTo(front, { xPercent: -50 }, { xPercent: 0, duration: 20, ease: 'none', repeat: -1, paused: true })
+    ];
+    new IntersectionObserver(([e]) => tw.forEach((t) => t.paused(!e.isIntersecting)), { rootMargin: '80px' }).observe(wave);
   }
 
   /* Bölüm girişleri: aşağı doğru kayarak belirir */
@@ -829,7 +874,15 @@
     // gündüz / gece
     const nightBtn = $('#night'), themeMeta = $('meta[name="theme-color"]');
     nightBtn.addEventListener('click', () => {
+      // Renk geçişi GSAP ile: önce/sonra hesaplanmış renkler arasında
+      const themed = [root, ...$$('.shots')], snap = () => themed.map((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.color]; });
+      const before = snap();
       const on = root.classList.toggle('night');
+      const after = snap();
+      themed.forEach((el, i) => gsap.fromTo(el,
+        el === root ? { backgroundColor: before[i][0], color: before[i][1] } : { backgroundColor: before[i][0] },
+        el === root ? { backgroundColor: after[i][0], color: after[i][1], duration: reduce ? 0 : .6, ease: 'none', clearProps: 'backgroundColor,color', overwrite: true }
+          : { backgroundColor: after[i][0], duration: reduce ? 0 : .6, ease: 'none', clearProps: 'backgroundColor', overwrite: true }));
       nightBtn.setAttribute('aria-pressed', String(on));
       if (themeMeta) themeMeta.setAttribute('content', on ? '#2B2238' : '#FFF6E0');
       gsap.to('#sun-rays', { opacity: on ? 0 : 1, rotation: on ? 90 : 0, transformOrigin: '12px 12px', duration: .4 });
@@ -866,7 +919,7 @@
       goTo(id);
       history.replaceState(null, '', '#' + id);
     });
-    if (/^#s-/.test(location.hash)) setTimeout(() => goTo(location.hash.slice(1), 'auto'), 60);
+    if (/^#s-/.test(location.hash)) gsap.delayedCall(.06, () => goTo(location.hash.slice(1), 'auto'));
 
     // "şu an buradasın" etiketi
     const secs = $$('[data-name-tr]'), whereEl = $('#where');
@@ -891,7 +944,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Havuç: yakalama + kemirme (#s-close) ve 3B modülün tembel yüklenmesi
+     Havuç: yakalama + kemirme (#s-close) ve 3B modülün yüklenmesi
      ------------------------------------------------------------------ */
   let carrotCtl = null;   // carrot.js yüklenince dolar
 
@@ -953,7 +1006,8 @@
     } catch (e) { return false; }
   }
 
-  function initCarrot(loaderDone, catcher) {
+  // 3B modül açılışta hemen yüklenir (perde sürerken derlenir). WebGL yoksa / hata olursa SVG yedeğe geçilir; söz hep çözülür (null = 3B yok).
+  function loadCarrot(catcher) {
     // Yedek: tuval yok. Hero'da durağan SVG havuç, kapanışta ısırılmış havuçlu tavşan.
     const fallback = () => {
       if (root.classList.contains('no-3d')) return;
@@ -964,25 +1018,245 @@
       carrotCtl = null;
       catcher.still();
     };
-    if (reduce || !webglOK()) { fallback(); return; }
-    const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 600));
-    loaderDone.then(() => idle(() => {
-      import('./carrot.js')
-        .then((m) => m.init({ arrive: catcher.arrive, leave: catcher.leave, fail: fallback, rip: ripState }))
-        .then((ctl) => { carrotCtl = ctl; window.Hoppel.carrot = ctl; })
-        .catch(fallback);
-    }));
+    if (reduce || !webglOK()) { fallback(); return Promise.resolve(null); }
+    return import('./carrot.js')
+      .then((m) => m.init({ arrive: catcher.arrive, leave: catcher.leave, fail: fallback, rip: ripState, intro: introState }))
+      .then((ctl) => { carrotCtl = ctl; window.Hoppel.carrot = ctl; return ctl; })
+      .catch(() => { fallback(); return null; });
+  }
+
+  /* ------------------------------------------------------------------
+     00 · Açılış: havuç ekrana çakılır, turuncu perde parçalanır
+     Havuç (3B ya da SVG yedek) perdenin ortasına burnuyla düşer → sarsıntı + çatlaklar → perde 14–28 dilime ayrılıp uçar
+     → hero girişi araya biner → havuç çarpma noktasından hero çapasına uçar.
+     3B havuç introState üzerinden sürülür (carrot.js her karede okur); skip: tık / herhangi bir tuş.
+     ------------------------------------------------------------------ */
+  // hold: havuç bekler (görünmez, etkileşim kapalı) · drive: açılış sahnesi havucu sürer · w: 1 = uç (tipX, tipY)'de, 0 = normal çapa
+  // tipX/tipY: uç (ekran px) · h: boy · rx/ry/rz: duruş (rz=0: uç aşağı) · sx/sy: ezilme · snap: bir kare yumuşatmasız oturt
+  const introState = { hold: false, drive: false, w: 0, tipX: 0, tipY: 0, h: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, snap: false };
+  const TAU = Math.PI * 2;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  // Ekranı (W×H) çarpma noktasından (px, py) dilimlere böler: rastgele açılı ışınlar + her kamayı ışınlar arası kirişlerle 2–3 parçaya kesen çatlaklar.
+  // Kama köşeleri ortak ışınlar üzerinde olduğundan dilimler arasında boşluk kalmaz. Dönüş: { polys: [[x,y]...][], rays: [[açı, uzunluk]], chords: [[A, B]] }
+  function shatterGeometry(W, H, px, py, mobile) {
+    const rnd = gsap.utils.random, nRay = mobile ? 6 : 10;
+    const ang = Array.from({ length: nRay }, (_, i) => (i + rnd(-.28, .28)) / nRay * TAU);
+    const rayLen = (a) => {
+      const c = Math.cos(a), s = Math.sin(a);
+      return Math.min(c > 1e-9 ? (W - px) / c : c < -1e-9 ? -px / c : Infinity, s > 1e-9 ? (H - py) / s : s < -1e-9 ? -py / s : Infinity);
+    };
+    const at = (a, t) => [px + Math.cos(a) * t, py + Math.sin(a) * t];
+    const corners = [[0, 0], [W, 0], [W, H], [0, H]].map((c) => ({ c, a: Math.atan2(c[1] - py, c[0] - px) }));
+    const polys = [], rays = [], chords = [];
+    for (let i = 0; i < nRay; i++) {
+      const a0 = ang[i], a1 = i + 1 < nRay ? ang[i + 1] : ang[0] + TAU, L0 = rayLen(a0), L1 = rayLen(a1);
+      rays.push([a0, L0]);
+      const k = Math.random() < (mobile ? .35 : .5) ? 3 : 2;
+      const ta = Array.from({ length: k - 1 }, (_, j) => (j + 1) / k + rnd(-.12, .12)).sort((a, b) => a - b);
+      const A = ta.map((t) => at(a0, t * L0)), B = ta.map((t) => at(a1, clamp(.12, .9, t + rnd(-.1, .1)) * L1));
+      A.forEach((a, j) => chords.push([a, B[j]]));
+      const mid = [];   // bu kamanın içine düşen ekran köşeleri
+      corners.forEach((c) => [-1, 0, 1].forEach((m) => { const q = c.a + m * TAU; if (q > a0 + 1e-6 && q < a1 - 1e-6) mid.push([q, c.c]); }));
+      mid.sort((m, n) => m[0] - n[0]);
+      polys.push([[px, py], A[0], B[0]]);
+      for (let j = 1; j < k - 1; j++) polys.push([A[j - 1], A[j], B[j], B[j - 1]]);
+      polys.push([A[k - 2], at(a0, L0), ...mid.map((m) => m[1]), at(a1, L1), B[k - 2]]);
+    }
+    return { polys, rays, chords };
+  }
+
+  // Çatlak çizgileri (krem, altında koyu turuncu şerit) + kısa yan çatlaklar. Dönüş: { first: ışınlar, rest: kirişler + yan çatlaklar, flash }
+  function buildCracks(svg, geo, W, H, px, py, mobile) {
+    const rnd = gsap.utils.random, k = mobile ? .6 : 1, kw = clamp(.6, 1.6, W / 1100);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const first = [], rest = [];
+    const add = (pts, list) => {
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+      [['#DD7A00', 10 * kw, 4 * kw], ['#FFF4DC', 5 * kw, 0]].forEach(([col, w, dy]) => {
+        const el = document.createElementNS(SVGNS, 'path');
+        el.setAttribute('d', d); el.setAttribute('pathLength', '1'); el.setAttribute('transform', `translate(0 ${dy})`);
+        el.style.cssText = `stroke:${col};stroke-width:${w};stroke-dasharray:1 1;stroke-dashoffset:1`;
+        svg.appendChild(el); list.push(el);
+      });
+    };
+    const jag = (a, b, n, amp) => {   // a→b arası n ara noktalı kırık çizgi
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, pts = [a];
+      for (let i = 1; i <= n; i++) { const t = i / (n + 1) + rnd(-.04, .04), o = rnd(-amp, amp); pts.push([a[0] + dx * t - dy / len * o, a[1] + dy * t + dx / len * o]); }
+      pts.push(b); return pts;
+    };
+    geo.rays.forEach(([a, L]) => {
+      const end = [px + Math.cos(a) * L, py + Math.sin(a) * L];
+      add(jag([px, py], end, 3, 7 * k), first);
+      if (Math.random() < .65) {   // yan çatlak
+        const t = rnd(.25, .8) * L, b = a + rnd(.4, .85) * (Math.random() < .5 ? -1 : 1), l = rnd(.06, .15) * Math.min(W, H);
+        const o = [px + Math.cos(a) * t, py + Math.sin(a) * t];
+        add(jag(o, [o[0] + Math.cos(b) * l, o[1] + Math.sin(b) * l], 1, 4 * k), rest);
+      }
+    });
+    geo.chords.forEach(([a, b]) => add(jag(a, b, 2, 6 * k), rest));
+    const flash = document.createElementNS(SVGNS, 'circle');
+    flash.setAttribute('cx', px); flash.setAttribute('cy', py); flash.setAttribute('r', 0); flash.setAttribute('fill', '#FFF4DC'); flash.setAttribute('opacity', 0);
+    svg.appendChild(flash);
+    return { first, rest, flash };
+  }
+
+  // Her dilim: kendi sınır kutusunda, clip-path ile kesilmiş perde kopyası (turuncu zemin + HOPPEL yazısı)
+  function buildShards(box, art, geo, W, H, px, py) {
+    box.replaceChildren();
+    return geo.polys.map((poly) => {
+      const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+      const bx = Math.floor(Math.min(...xs)), by = Math.floor(Math.min(...ys)), bw = Math.ceil(Math.max(...xs)) - bx, bh = Math.ceil(Math.max(...ys)) - by;
+      const cx = xs.reduce((a, b) => a + b, 0) / xs.length, cy = ys.reduce((a, b) => a + b, 0) / ys.length;
+      const el = document.createElement('div');
+      el.className = 'shard';
+      el.style.cssText = `left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;transform-origin:${(cx - bx).toFixed(1)}px ${(cy - by).toFixed(1)}px;clip-path:polygon(${poly.map((p) => `${(p[0] - bx).toFixed(1)}px ${(p[1] - by).toFixed(1)}px`).join(',')})`;
+      const c = art.cloneNode(true);
+      c.removeAttribute('id'); [...c.querySelectorAll('[id]')].forEach((n) => n.removeAttribute('id'));
+      c.style.cssText = `left:${-bx}px;top:${-by}px;width:${W}px;height:${H}px`;
+      el.appendChild(c); box.appendChild(el);
+      return { el, cx, cy, d: Math.hypot(cx - px, cy - py) };
+    });
+  }
+
+  function initIntro(hero, carrotP) {
+    const loader = $('#loader'), art = $('#loader-art'), cracks = $('#loader-cracks'), box = $('#loader-shards'), svgEl = $('#loader-carrot');
+    const letters = $$('#loader-mark span'), fbEl = () => $('.hero-slot .carrot-fb');
+    const wait = (s) => new Promise((r) => gsap.delayedCall(s, r));
+    const rnd = gsap.utils.random;
+    let over = false, tl = null, shardTl = null, idle = null, settle = null, ctl = null;
+
+    // Tek çıkış: hem doğal bitiş hem atlama burada biter
+    function finish(skipped) {
+      if (over) return; over = true;
+      removeEventListener('pointerdown', onSkip, true); removeEventListener('keydown', onSkip, true); removeEventListener('resize', onSkip);
+      [tl, shardTl, idle, settle].forEach((t) => t && t.kill());
+      gsap.killTweensOf([loader, art, cracks, svgEl, ...letters]);
+      Object.assign(introState, { drive: false, hold: false, w: 0, sx: 1, sy: 1, snap: true });
+      const f = fbEl(); if (f) gsap.set(f, { clearProps: 'opacity' });
+      if (skipped) hero.finish();
+      root.classList.remove('loading');
+      box.replaceChildren(); cracks.replaceChildren();
+      gsap.set([loader, art, cracks, svgEl, ...letters], { clearProps: 'all' });
+      ScrollTrigger.refresh();
+    }
+    const onSkip = (e) => { if (e && e.type === 'pointerdown') e.stopPropagation(); finish(true); };   // atlayan tık havucu tutmasın
+
+    // Derin bağlantı (#...): açılış yok, doğrudan bitmiş hal
+    if (!root.classList.contains('loading') || !loader || !art) { introState.hold = false; hero.finish(); root.classList.remove('loading'); return; }
+
+    // Hareket azaltma: parçalanma yok, kısa solma
+    if (reduce) {
+      wait(.25).then(() => { introState.hold = false; hero.finish(); gsap.to(loader, { opacity: 0, duration: .35, ease: 'none', onComplete: () => finish(false) }); });
+      return;
+    }
+
+    // Yüklenirken harfler sallanır
+    idle = gsap.to(letters, { y: -16, rotation: (i) => (i % 2 ? 4 : -4), duration: .42, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: .08 });
+    addEventListener('pointerdown', onSkip, true); addEventListener('keydown', onSkip, true);
+    carrotP.then((c) => { ctl = c; });
+    // En az .7 sn perde; 3B havuç 1,2 sn içinde hazır değilse (ya da WebGL yoksa) aynı çarpma SVG havuçla yapılır
+    Promise.all([wait(.7), Promise.race([carrotP, wait(1.2)])]).then(() => {
+      if (over) return;
+      idle.kill();
+      settle = gsap.to(letters, { y: 0, rotation: 0, duration: .14, ease: 'power2.out', onComplete: go });
+    });
+
+    function go() {
+      if (over) return;
+      addEventListener('resize', onSkip);
+      const svgMode = !(ctl && !root.classList.contains('no-3d'));
+      const W = root.clientWidth, H = innerHeight, mobile = W < 720, px = W / 2, py = H / 2;
+      const h0 = clamp(220, 560, Math.min(H * .62, W * .8));
+      const act = { y: -H * .14, h: h0 * .52, rx: .28, ry: .35 - 2 * TAU, rz: 0, sx: 1, sy: 1, w: 1, emb: 0 };
+      const sh = { x: 0, y: 0 }, amp = clamp(3, 8, W * .012);
+      const geo = shatterGeometry(W, H, px, py, mobile);
+      const crk = buildCracks(cracks, geo, W, H, px, py, mobile);
+      const shards = buildShards(box, art, geo, W, H, px, py);
+      gsap.set(cracks, { opacity: 0 });
+      gsap.set(box, { visibility: 'hidden' });
+
+      // SVG yedek havuç: 3B ile aynı introState alanlarından yerleşir
+      const sw = h0 * .72 * 90 / 140, shh = h0 * .72;
+      const heroAnchor = () => { const r = $('.hero-slot').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; };
+      const placeSvg = () => {
+        const e = 1 - act.w, I = introState;
+        const cx0 = I.tipX - Math.sin(act.rz) * act.h / 2, cy0 = I.tipY - Math.cos(act.rz) * act.h / 2;
+        const A = heroAnchor(), dx = A.x - cx0, dy = A.y - cy0, dist = Math.hypot(dx, dy) || 1, arc = Math.sin(Math.PI * e) * Math.min(dist * .15, .14 * H);
+        const sc = lerp(act.h / h0, A.h / h0, e);
+        gsap.set(svgEl, {
+          x: lerp(cx0, A.x, e) - dy / dist * arc - sw / 2, y: lerp(cy0, A.y, e) + dx / dist * arc - shh / 2,
+          rotation: -lerp(act.rz, -.34, e) / D2R, scaleX: sc * act.sx, scaleY: sc * act.sy
+        });
+      };
+      if (svgMode) {
+        gsap.set(svgEl, { display: 'block', width: sw, height: shh, transformOrigin: '50% 50%' });
+        const f = fbEl(); if (f) gsap.set(f, { opacity: 0 });
+      }
+      // squash sırasında görünen uç sabit kalsın diye tipY'ye (1 − sy)·h/2 eklenir
+      const sync = () => {
+        Object.assign(introState, { tipX: px + sh.x, tipY: act.y + act.emb + sh.y + (1 - act.sy) * act.h / 2, h: act.h, rx: act.rx, ry: act.ry, rz: act.rz, sx: act.sx, sy: act.sy, w: act.w });
+        if (svgMode) placeSvg();
+      };
+      Object.assign(introState, { hold: true, drive: !svgMode, snap: true });
+      sync();
+
+      const applyShake = () => gsap.set([art, cracks], { x: sh.x, y: sh.y, scale: 1 + .03 * Math.min(1, Math.hypot(sh.x, sh.y) / amp) });
+      const burst = () => {
+        if (over) return;
+        gsap.set(art, { visibility: 'hidden' });
+        gsap.set(box, { visibility: 'visible' });
+        const maxD = Math.max(...shards.map((s) => s.d)) || 1, reach = Math.max(W, H) * (mobile ? .8 : 1);
+        shardTl = gsap.timeline({ onComplete: () => box.replaceChildren() });
+        shards.forEach(({ el, cx, cy, d }) => {
+          el.style.willChange = 'transform, opacity';
+          const ux = d > 1 ? (cx - px) / d : rnd(-1, 1), uy = d > 1 ? (cy - py) / d : rnd(-1, 1), m = rnd(.3, .7) * reach;
+          const D = rnd(.95, 1.3), t0 = .02 + d / maxD * .3 + rnd(0, .08);
+          shardTl.to(el, { x: ux * m, duration: D, ease: 'power1.out' }, t0)
+            .to(el, { y: uy * m * .5, duration: D * .4, ease: 'power2.out' }, t0)
+            .to(el, { y: '+=' + rnd(H * .8, H * 1.3), duration: D * .6, ease: 'power2.in' }, t0 + D * .4)
+            .to(el, { rotation: rnd(-200, 200), rotationX: rnd(-300, 300), rotationY: rnd(-300, 300), scale: rnd(.85, 1.2), duration: D, ease: 'power1.out' }, t0)
+            .to(el, { opacity: 0, duration: D * .35, ease: 'none' }, t0 + D * .65);
+        });
+      };
+
+      const drop = .56, T = 'shatter';
+      tl = gsap.timeline({ onUpdate: sync, onComplete: () => finish(false) });
+      tl.to(act, { y: py, duration: drop, ease: 'power3.in' }, 0)                 // burun önde düşüş
+        .to(act, { h: h0, duration: drop, ease: 'power2.in' }, 0)                 // arkadan gelip büyür
+        .to(act, { ry: .35, duration: drop, ease: 'none' }, 0)                    // matkap gibi döner
+        .addLabel('hit', drop)
+        .set(cracks, { opacity: 1 }, 'hit')
+        .to(act, { sx: 1.16, sy: .8, emb: h0 * .06, rz: .05, duration: .07, ease: 'power2.out' }, 'hit')    // ezil + göm
+        .to(act, { sx: 1, sy: 1, rz: 0, duration: .55, ease: 'elastic.out(1, .35)' }, 'hit+=.07')
+        .fromTo(crk.flash, { attr: { r: 0 }, opacity: .9 }, { attr: { r: Math.min(W, H) * .14 }, opacity: 0, duration: .32, ease: 'power2.out' }, 'hit')
+        .fromTo(crk.first, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .22, ease: 'power3.out', stagger: .006 }, 'hit')
+        .fromTo(crk.rest, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .2, ease: 'power2.out', stagger: .005 }, 'hit+=.06')
+        .to(sh, { x: () => rnd(-amp, amp), y: () => rnd(-amp * .7, amp * .7), duration: .035, repeat: 4, repeatRefresh: true, ease: 'none', onUpdate: applyShake }, 'hit')   // sarsıntı
+        .to(sh, { x: 0, y: 0, duration: .025, ease: 'none', onUpdate: applyShake }, 'hit+=.175')
+        .addLabel(T, drop + .2)
+        .to(cracks, { opacity: 0, duration: .1, ease: 'none' }, T)
+        .add(burst, T)
+        .add(() => { if (!over) hero.play(); }, T + '+=.05')                    // hero girişi parçalanmaya biner
+        .to(act, { emb: 0, duration: .5, ease: 'power2.out' }, T + '+=.4')
+        .to(act, { w: 0, ry: -.55 - TAU, duration: 1, ease: 'power3.inOut' }, T + '+=.45')   // havuç hero çapasına uçar
+        .to({}, { duration: .01 }, T + '+=1.8');
+      if (svgMode) tl.add(() => { const f = fbEl(); if (f) gsap.to(f, { opacity: 1, duration: .15 }); }, T + '+=1.35');
+    }
   }
 
   /* ------------------------------------------------------------------
      Başlat
      ------------------------------------------------------------------ */
   initLang();
+  // Tam yüklemede (ve #bağlantı yoksa) açılış oynar: havuç hazır olana kadar bekler (hold)
+  introState.hold = !reduce && root.classList.contains('loading');
+  const carrotP = loadCarrot(initCatch());
   const fontsReady = Promise.race([
     (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve(),
-    new Promise((r) => setTimeout(r, 2500))
+    new Promise((r) => gsap.delayedCall(2.5, r))
   ]);
-  const loaderDone = initLoader(fontsReady);
 
   fontsReady.then(() => {
     const hero = initHero();
@@ -994,14 +1268,13 @@
     initWave();
     initReveal();
     initDock();
-    initCarrot(loaderDone, initCatch());
 
     let rz;
     addEventListener('resize', () => {
-      clearTimeout(rz);
-      rz = setTimeout(() => { hero.relayout(); tunnel.relayout(); modes.relayout(); }, 150);
+      if (rz) rz.kill();
+      rz = gsap.delayedCall(.15, () => { hero.relayout(); tunnel.relayout(); modes.relayout(); });
     });
     addEventListener('load', () => ScrollTrigger.refresh());
-    loaderDone.then(() => hero.play());
+    initIntro(hero, carrotP);
   });
 })();

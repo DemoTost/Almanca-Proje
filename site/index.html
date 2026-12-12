@@ -27,10 +27,10 @@
       if (l !== 'tr' && l !== 'en') l = /^tr\b/i.test(navigator.language || '') ? 'tr' : 'en';
       d.lang = l;
       d.classList.add('js');
-      // Yükleme perdesi sadece hareket serbestse; 6 sn sonra ne olursa olsun kalkar.
-      if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      // Açılış perdesi her tam yüklemede (hareket azaltmada kısa solma); #bağlantı varsa doğrudan sayfa. 9 sn sonra ne olursa olsun kalkar.
+      if (!location.hash) {
         d.classList.add('loading');
-        setTimeout(function () { d.classList.remove('loading'); }, 6000);
+        setTimeout(function () { d.classList.remove('loading'); }, 9000);
       }
     })();
   </script>
@@ -622,15 +622,20 @@
 
   <!-- 00 · Yükleme perdesi -->
   <div id="loader" aria-hidden="true">
-    <div class="loader-bg"></div>
-    <div class="loader-mark" id="loader-mark">
-      <span>H</span>
-      <span>O</span>
-      <span>P</span>
-      <span>P</span>
-      <span>E</span>
-      <span>L</span>
+    <div class="loader-art" id="loader-art">
+      <div class="loader-bg"></div>
+      <div class="loader-mark" id="loader-mark">
+        <span>H</span>
+        <span>O</span>
+        <span>P</span>
+        <span>P</span>
+        <span>E</span>
+        <span>L</span>
+      </div>
     </div>
+    <svg class="loader-cracks" id="loader-cracks" focusable="false"></svg>
+    <div class="loader-shards" id="loader-shards"></div>
+    <svg class="loader-carrot" id="loader-carrot" viewBox="0 0 90 140" focusable="false"><use href="#carrot"/></svg>
   </div>
 
   <!-- 01 · Başlangıç -->
@@ -648,9 +653,11 @@
         <span aria-hidden="true">E</span>
         <span aria-hidden="true">L</span>
       </h1>
-      <button class="bunny" id="bunny" type="button" data-aria-tr="Tavşanı zıplat" data-aria-en="Make the bunny hop" aria-label="Tavşanı zıplat">
-        <svg viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg>
-      </button>
+      <div class="bunny-ride" id="bunny-ride">
+        <button class="bunny" id="bunny" type="button" data-aria-tr="Tavşanı zıplat" data-aria-en="Make the bunny hop" aria-label="Tavşanı zıplat">
+          <svg viewBox="0 0 200 252" aria-hidden="true"><use href="#b-play"/></svg>
+        </button>
+      </div>
       <div class="carrot-slot hero-slot" data-carrot="hero" aria-hidden="true"></div>
     </div>
     <div class="hero-low">
@@ -814,7 +821,6 @@
         <div class="tunnel-copy">
           <div class="box" id="tunnel-box">
             <h2 id="tunnel-h" lang="de"><span class="w-der">der</span> · <span class="w-die">die</span> · <span class="w-das">das</span>?</h2>
-            <span class="num"><span lang="tr">74 kelime · 5 konu</span><span lang="en">74 words · 5 topics</span></span>
           </div>
         </div>
         <div class="carrot-slot tunnel-slot" data-carrot="tunnel" aria-hidden="true"></div>
