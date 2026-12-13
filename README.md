@@ -7,6 +7,7 @@ A picture flies in on a plane, three answers appear, and players pick one with t
 - Before each match, choose how many steps to the carrot: 5, 10, 15, 20, 25 or 30
 - Menus in **Turkish and English**; the German words stay German
 - Designed for a classroom projector and for laptops: big text, high contrast, a **reduce motion** option and an **OpenDyslexic** font option
+- The download site has an animations on/off button in its top bar; it starts from the computer's reduce-motion setting and remembers your choice
 - Works with two sets of three Bluetooth buttons (blue, green, yellow), the keyboard (1–3 and 4–6) or the mouse
 - A short logo animation plays when the app opens (any button skips it; it is off when motion is reduced)
 

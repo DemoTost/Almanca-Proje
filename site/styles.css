@@ -157,18 +157,16 @@ html.loading #carrot-canvas { z-index: 101; }   /* açılışta havuç perdenin 
 .shots-stage { order: 2; }
 
 /* Hareketli yerleşim: 3B sahne + sabitlenmiş bölüm (JS ScrollTrigger ile pin eder) */
-@media (prefers-reduced-motion: no-preference) {
-  html.js .rip { display: block; height: 100vh; height: 100svh; overflow: hidden; }
-  html.js .rip-page { position: absolute; inset: 0; z-index: 2; height: auto; }
-  html.js .shots { position: absolute; inset: 0; z-index: 1; display: block; padding: 0; overflow: hidden; }
-  html.js .shots-stage { position: absolute; inset: 0; margin: 0; column-count: auto; perspective: 1000px; transform-style: preserve-3d; pointer-events: none; }
-  html.js .shots-stage .shot-card { position: absolute; left: 50%; top: 50%; margin: 0; width: min(36vw, 520px); opacity: 0; visibility: hidden; transform: translate(-50%, -50%); will-change: transform, opacity; }
-  html.js .shots-stage .card-img[data-big] { width: min(46vw, 680px); }
-  html.js .shots-stage .card-ill { width: min(16vw, 240px); }
-  html.js .shots-stage .card-ill.wide { width: min(18vw, 270px); }
-  html.js .shots-copy { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0 24px; pointer-events: none; }
-  html.js .shots-copy-in > * { pointer-events: auto; }
-}
+html.js:not(.still) .rip { display: block; height: 100vh; height: 100svh; overflow: hidden; }
+html.js:not(.still) .rip-page { position: absolute; inset: 0; z-index: 2; height: auto; }
+html.js:not(.still) .shots { position: absolute; inset: 0; z-index: 1; display: block; padding: 0; overflow: hidden; }
+html.js:not(.still) .shots-stage { position: absolute; inset: 0; margin: 0; column-count: auto; perspective: 1000px; transform-style: preserve-3d; pointer-events: none; }
+html.js:not(.still) .shots-stage .shot-card { position: absolute; left: 50%; top: 50%; margin: 0; width: min(36vw, 520px); opacity: 0; visibility: hidden; transform: translate(-50%, -50%); will-change: transform, opacity; }
+html.js:not(.still) .shots-stage .card-img[data-big] { width: min(46vw, 680px); }
+html.js:not(.still) .shots-stage .card-ill { width: min(16vw, 240px); }
+html.js:not(.still) .shots-stage .card-ill.wide { width: min(18vw, 270px); }
+html.js:not(.still) .shots-copy { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0 24px; pointer-events: none; }
+html.js:not(.still) .shots-copy-in > * { pointer-events: auto; }
 
 /* ---------- DER/DIE/DAS TÜNELİ ---------- */
 .tunnel { height: 340vh; background: var(--ink); color: var(--cream); }
@@ -277,6 +275,9 @@ html.menu-open .dock { box-shadow: inset 0 0 0 2px rgba(255, 246, 224, .22); }  
 .dock .menu-btn:hover { background: var(--white); }
 .dock .sw { width: 44px; padding: 0; display: grid; place-items: center; }
 .dock .sw svg { width: 22px; height: 22px; }
+#motion-play { display: none; }   /* animasyonlar açıkken ⏸, kapalıyken ▶ */
+html.still #motion-pause { display: none; }
+html.still #motion-play { display: inline; }
 /* ---------- Tam ekran menü ---------- */
 .menu { --ring: var(--sun); position: fixed; inset: 0; z-index: 49; display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 4vh, 40px); padding: max(96px, calc(env(safe-area-inset-top) + 84px)) clamp(24px, 7vw, 120px) max(28px, env(safe-area-inset-bottom)); background: var(--ink); color: var(--cream); overflow-y: auto; overscroll-behavior: contain; visibility: hidden; }
 html.night .menu { background: var(--ink-lip); color: var(--butter); }
@@ -346,12 +347,12 @@ html.night .menu-in a:hover, html.night .menu-in a:focus-visible, html.night .me
 }
 
 /* mobilde uçan kartlar: daha küçük, daha az */
-@media (prefers-reduced-motion: no-preference) and (max-width: 820px) {
-  html.js .shots-stage .shot-card, html.js .shots-stage .card-img[data-big] { width: 52vw; }
-  html.js .shots-stage .card-ill { width: 34vw; }
-  html.js .shots-stage .card-ill.wide { width: 40vw; }
-  html.js .shots-copy { padding-bottom: 110px; }
-  html.js .shots-slot { top: -46vw; }
+@media (max-width: 820px) {
+  html.js:not(.still) .shots-stage .shot-card, html.js:not(.still) .shots-stage .card-img[data-big] { width: 52vw; }
+  html.js:not(.still) .shots-stage .card-ill { width: 34vw; }
+  html.js:not(.still) .shots-stage .card-ill.wide { width: 40vw; }
+  html.js:not(.still) .shots-copy { padding-bottom: 110px; }
+  html.js:not(.still) .shots-slot { top: -46vw; }
 }
 
 
@@ -458,14 +459,12 @@ html:not(.js) .rip-edge { display: none; }
 .who-t b { font-weight: 700; color: var(--page-ink); }
 .who-t span { color: var(--page-soft); }
 
-@media (prefers-reduced-motion: no-preference) {
-  html.js .quotes { height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; padding: 5vh 24px 110px; }
-  html.js .quotes .stepper { display: flex; }
-  html.js .q-stage { position: relative; flex: 1; min-height: 0; }
-  html.js .q-list { position: absolute; inset: 0; margin: 0; display: block; }
-  html.js .statement { text-wrap: balance; }
-  html.js .q-item { position: absolute; left: 0; top: 50%; width: min(16em, 60vw); transform-origin: 0 50%; will-change: transform, opacity, filter; }
-}
+html.js:not(.still) .quotes { height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; padding: 5vh 24px 110px; }
+html.js:not(.still) .quotes .stepper { display: flex; }
+html.js:not(.still) .q-stage { position: relative; flex: 1; min-height: 0; }
+html.js:not(.still) .q-list { position: absolute; inset: 0; margin: 0; display: block; }
+html.js:not(.still) .statement { text-wrap: balance; }
+html.js:not(.still) .q-item { position: absolute; left: 0; top: 50%; width: min(16em, 60vw); transform-origin: 0 50%; will-change: transform, opacity, filter; }
 
 @media (max-width: 719px) {
   .stepper { width: 100%; }
@@ -473,8 +472,8 @@ html:not(.js) .rip-edge { display: none; }
   .quotes { padding-left: 20px; padding-right: 20px; }
   .q-item { font-size: 28px; }
 }
-@media (prefers-reduced-motion: no-preference) and (max-width: 719px) {
-  html.js .q-item { width: 76vw; top: 42%; font-size: clamp(28px, 8vw, 34px); }
+@media (max-width: 719px) {
+  html.js:not(.still) .q-item { width: 76vw; top: 42%; font-size: clamp(28px, 8vw, 34px); }
 }
 
 /* ---------- 3B havuç ---------- */
@@ -486,16 +485,14 @@ html:not(.js) .rip-edge { display: none; }
 html.carrot-grab, html.carrot-grab * { cursor: grab !important; }
 html.carrot-grabbing, html.carrot-grabbing * { cursor: grabbing !important; }
 
-/* ---------- Hareket azaltma ---------- */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .btn { transition: none; }
-  .wave svg { width: 100%; }
-  .w-back { transform: translateY(-9%); }
-  .tunnel { height: auto; }
-  .rbtn { transition: none; }
-  .stage { position: relative; height: 100vh; height: 100svh; }
-}
+/* ---------- Hareket azaltma (html.still: sistem ayarı ya da dock'taki Animasyonlar düğmesi) ---------- */
+html.still { scroll-behavior: auto; }
+html.still .btn { transition: none; }
+html.still .wave svg { width: 100%; }
+html.still .w-back { transform: translateY(-9%); }
+html.still .tunnel { height: auto; }
+html.still .rbtn { transition: none; }
+html.still .stage { position: relative; height: 100vh; height: 100svh; }
 
 /* Fredoka kerns uppercase "IV" so tightly that FIVE reads as FVE: switch kerning off for headings. */
 h2, h3, .claim { font-kerning: none; }
