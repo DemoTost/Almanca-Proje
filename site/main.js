@@ -4,9 +4,7 @@
   'use strict';
 
   const root = document.documentElement;
-  // Hareket azaltma: <head> betiği sistem ayarına ya da kayıtlı seçime göre html.still koyar (dock'taki Animasyonlar düğmesi).
-  const reduce = root.classList.contains('still');
-  const motionQ = (q) => (reduce ? 'not all' : q);   // gsap.matchMedia: animasyonlar kapalıyken hiç eşleşmez
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
@@ -78,28 +76,8 @@
       // Metin uzunlukları değişti: pin/tetik konumlarını yeniden hesapla.
       gsap.delayedCall(0, () => ScrollTrigger.refresh());
     });
-    initMotion();
     // 3B havuç modülü için küçük köprü
     window.Hoppel = { reduce, lang: curLang, onLang: (cb) => { langCbs.push(cb); } };
-  }
-
-  /* ------------------------------------------------------------------
-     Animasyonlar açık / kapalı (dock). Seçim kaydedilir; birçok bölüm yerleşimi
-     buna göre kurduğu için sayfa, açılış perdesi olmadan yeniden yüklenir.
-     ------------------------------------------------------------------ */
-  function initMotion() {
-    const btn = $('#motion'); if (!btn) return;
-    const T = { tr: ['Animasyonları durdur', 'Animasyonları başlat'], en: ['Stop animations', 'Start animations'] };
-    const label = () => { btn.title = T[curLang()][reduce ? 1 : 0]; };
-    btn.setAttribute('aria-pressed', String(!reduce));
-    label(); langCbs.push(label);
-    btn.addEventListener('click', () => {
-      try {
-        localStorage.setItem('hoppel-site-motion', reduce ? 'on' : 'off');
-        sessionStorage.setItem('hoppel-site-reload', '1');
-      } catch (e) { return; }   /* özel mod: seçim saklanamıyor */
-      location.reload();
-    });
   }
 
   /* ------------------------------------------------------------------
@@ -254,8 +232,8 @@
     const mm = gsap.matchMedia();
 
     mm.add({
-      desk: motionQ('(min-width: 821px)'),
-      mob: motionQ('(max-width: 820px)')
+      desk: '(prefers-reduced-motion: no-preference) and (min-width: 821px)',
+      mob: '(prefers-reduced-motion: no-preference) and (max-width: 820px)'
     }, (ctx) => {
       const mob = !!ctx.conditions.mob;
       const cards = mob ? all.filter((c) => c.dataset.m === '1') : all;
@@ -694,7 +672,7 @@
     stp.next.addEventListener('click', () => { const c = Math.round(curT); if (c >= n - 1) scrollToSection(nextSectionId(sec)); else go(c + 1); });
     stp.prev.addEventListener('click', () => go(Math.round(curT) - 1));
     const mm = gsap.matchMedia();
-    mm.add(motionQ('all'), () => {
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
       const proxy = { t: 0 };
       render(0);
       const onRefresh = () => { fit(); render(proxy.t); };
